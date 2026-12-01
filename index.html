@@ -4798,7 +4798,7 @@ const Caps = {
     // a filler remark only speaks when Bill is free right now: it never waits in line, never replaces anything,
     // and leaves the bar after a few seconds
     if (o.filler && !this.free()) return false;
-    const item = { text, min: Math.max(2.0, o.min || 0), at: S.rt + (o.delay || 0), prio: o.prio || 0, filler: o.filler || null, max: o.filler ? 2.8 : 0, tag: o.tag || null, stale: o.stale || null };
+    const item = { text, min: Math.max(2.0, o.min || 0), at: S.rt + (o.delay || 0), prio: o.prio || 0, filler: o.filler || null, max: o.filler ? 2.8 : 0, tag: o.tag || null, stale: o.stale || null, about: o.about || null };
     this.lastAt = Math.max(this.lastAt, item.at);
     // Bill never falls behind the action: a newer line replaces anything still waiting at the same or lower priority
     // (lines scheduled for later at the same priority are a planned sequence and stay)
@@ -4832,7 +4832,7 @@ const Caps = {
     this.queue = this.queue.filter(q => !q.stale || !q.stale(q.text));
     if (!this.cur) {
       const i = this.queue.findIndex(q => q.at <= now);
-      if (i >= 0) { this.cur = this.queue.splice(i, 1)[0]; this.curStart = now; this.cur.who = salvoWho(this.cur.text); salvoSeen(this.cur.text); Voice.speak(this.cur.text); }
+      if (i >= 0) { this.cur = this.queue.splice(i, 1)[0]; this.curStart = now; this.cur.who = salvoWho(this.cur.text) || salvoAbout(this.cur); salvoSeen(this.cur.text); Voice.speak(this.cur.text); }
     }
     this.bigs = this.bigs.filter(b => now < b.t0 + b.dur);
     if (this.bubble && now > this.bubble.t0 + this.bubble.dur) this.bubble = null;
@@ -7720,6 +7720,9 @@ function callStale(front, moving) {
 function salvoSay(pool, vars, o, gap) {
   // one voice at a time: Bill only starts a new salvo line when the last one has had its moment
   if (S.rt - SV.lineAt < (gap == null ? 2.4 : gap)) return null;
+  // a line about one duck remembers which (a line that names nobody, "WRONG WAY! WRONG WAY!", still gets its name tag)
+  const f = vars && vars.duck && !(o && o.about) ? SV.fl.find(x => x.pl.duck.name === vars.duck) : null;
+  if (f) o = Object.assign({}, o, { about: f.pl });
   const l = say(pool, vars, o);
   if (l) SV.lineAt = S.rt + ((o && o.delay) || 0);
   return l;
@@ -7751,6 +7754,8 @@ function salvoWho(text) {
   for (const h of hits) if (!h.byPlayer && !hits.some(o => o.byPlayer && o.f === h.f) && !out.includes(h.f.pl)) out.push(h.f.pl);
   return out.length ? out.slice(0, 2) : null;
 }
+// a line said about one duck that names no duck and no player: that duck's name tag goes on Bill's bar all the same
+function salvoAbout(c) { return c.about && SV.fl.length >= 2 && !salvoNamed(c.text).length && SV.fl.some(f => f.pl === c.about) ? [c.about] : null; }
 // who the show has pointed at this volley (a call-out over the duck, or Bill naming it or its player)
 function salvoSeen(text) { if (SV.seen) for (const h of salvoNamed(text)) SV.seen.add(h.f.pl.key); }
 function salvoSnd(name, gap, ...args) { if (S.rt - (SV.sndAt[name] || -9) < gap) return; SV.sndAt[name] = S.rt; SFX.play(name, ...args); }
