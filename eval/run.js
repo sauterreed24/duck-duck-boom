@@ -160,7 +160,7 @@ async function main() {
     for (const e of r.evFired) {
       if (e.kind === 'gag' || !e.kind) continue;
       told.n++;
-      if (r.drawnTags.some(x => x.key === e.key && x.T >= e.T - 0.5 && x.T <= e.T + 2.5) || r.bill.some(x => x.keys.includes(e.key) && x.T >= e.T - 0.5 && x.T <= e.T + 3) || (r.bigs || []).some(x => x.keys.includes(e.key) && x.T >= e.T - 0.5 && x.T <= e.T + 3)) told.k++;
+      if (r.drawnTags.some(x => x.key === e.key && x.T >= e.T - 0.5 && x.T <= e.T + 2.5) || r.bill.some(x => (x.keys.includes(e.key) || x.chip.includes(e.key)) && x.T >= e.T - 0.5 && x.T <= e.T + 3) || (r.bigs || []).some(x => x.keys.includes(e.key) && x.T >= e.T - 0.5 && x.T <= e.T + 3)) told.k++;
     }
   }
   card.drawnPointed = { shows: seen.length, mean: r2(mean(seen)), min: r2(Math.min(...seen)) };
