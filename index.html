@@ -48,6 +48,10 @@
   .touch #modal .btn { min-height: 84px; }
   .touch #modal .field label { display: flex; align-items: center; gap: 12px; }
   .touch #modal .keys { display: none; }
+  .touch #roster .top { position: sticky; top: -22px; z-index: 2; background: var(--paper); margin: -22px -28px 0; padding: 22px 28px 10px; }
+  .touch #roster .row .ammo, .touch #roster .row select { font-size: 34px; min-height: 84px; width: auto; padding: 2px 6px; }
+  .touch #roster #rundo { max-width: 600px; }
+  .touch #modal #smvol { width: 520px !important; }
   #turn b { display: block; font-size: 34px; line-height: 1.1; color: var(--gold); }
 
   /* ---------- shared form look (host screens) ---------- */
@@ -7097,12 +7101,15 @@ function drawLaunchHUD(ctx, V, t) {
 }
 // a quiet reminder of the host keys; on a phone or tablet (no keys) the same corner holds buttons for them
 // a touch button counts a double tap once (a second tap must not skip twice, or hit what took the spot)
-function touchTap(id, fn) { return () => { const at = S.tkAt || (S.tkAt = {}); if (S.rt - (at[id] == null ? -9 : at[id]) < 0.6) return; at[id] = S.rt; fn(); }; }
+// (on the wall clock: the show clock stands still while paused, so Pause right after Resume would count as a double tap)
+function touchTap(id, fn) { return () => { const at = S.tkAt || (S.tkAt = {}), now = performance.now(); if (now - (at[id] == null ? -1e9 : at[id]) < 600) return; at[id] = now; fn(); }; }
 // the reveal and results screens on a touch screen: Pause (the P menu) and Mute in the empty bottom-right corner
 function touchCorner(ctx) {
+  // (clear of the big button's label, however wide the phone's font draws it)
+  const pill = bigLabelBox(ctx), x0 = Math.max(1502, pill ? pill.x + pill.w + 16 : 0), w = Math.max(150, (1900 - x0 - 14) / 2);
   ctx.save(); ctx.globalAlpha = 0.92;
-  button(ctx, 'tkpause', 1502, 952, 192, 104, 'Pause', { px: 38, bg: '#fff8e6', fn: touchTap('tkpause', () => openSettings(false)) });
-  button(ctx, 'tkmute', 1708, 952, 192, 104, S.settings.muted ? 'Unmute' : 'Mute', { px: 38, bg: '#fff8e6', fn: touchTap('tkmute', toggleMute) });
+  button(ctx, 'tkpause', 1900 - 2 * w - 14, 952, w, 104, 'Pause', { px: 38, bg: '#fff8e6', fn: touchTap('tkpause', () => openSettings(false)) });
+  button(ctx, 'tkmute', 1900 - w, 952, w, 104, S.settings.muted ? 'Unmute' : 'Mute', { px: 38, bg: '#fff8e6', fn: touchTap('tkmute', toggleMute) });
   ctx.restore();
 }
 function hostKeys(ctx, ph, salvo) {
@@ -7114,7 +7121,7 @@ function hostKeys(ctx, ph, salvo) {
   // its second tap must not also land the ducks)
   const keys = [['tkpause', 'Pause', () => openSettings(true)],
     // (skip where it skips something; replay once there is a landed flight to replay)
-    (ph === 'flight' || ph === 'countdown' || ph === 'load' || ph === 'intro' || ph === 'ladder') && ['tkskip', 'Skip', () => { if (salvo) salvoSkip(); else skipFlight(); }],
+    (ph === 'flight' || ph === 'countdown' || ph === 'load' || ph === 'intro' || ph === 'ladder') && ['tkskip', 'Skip', () => { if (salvo) salvoSkip(); else if (L.phase === 'intro') setPhase('ladder'); else skipFlight(); }],
     done && (salvo ? SV.fl.length && SV.fl[0].tl : L.tl) && ['tkreplay', 'Replay', () => { if (salvo) salvoReplay(); else replayFlight(); }],
     ['tkmute', S.settings.muted ? 'Unmute' : 'Mute', toggleMute]];
   // as big as the corner allows (the stage is a third of its size on a phone): clear of Bill's bar and the big button
