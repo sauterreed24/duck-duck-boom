@@ -186,6 +186,12 @@ async function main() {
     check('a phone host (touch only) can pause, mute, skip (a double tap too) and replay the show', reach.size === 4, [...reach].join(', ') + ' (' + reach.size + '/4)');
     s5 = await host(s => s.crowned, 60 * 150);
     check('a phone host (touch only) reaches the crowning', s5.crowned, s5.screen + '/' + s5.phase);
+    // ...and can pause on the results screen too (the P menu), then carry on
+    await steps(v.page, 60 * 2);
+    const rp = await tapId('tkpause'); await steps(v.page, 5);
+    const rpOk = rp && await v.page.evaluate(() => Modal.isOpen && S.paused);
+    const sc2 = await v.page.$('#sclose'); if (sc2) await sc2.tap(); await steps(v.page, 10);
+    check('a phone host can pause on the results screen and resume', rpOk && await v.page.evaluate(() => !Modal.isOpen && !S.paused));
     errs += v.errors.length;
     await v.close();
     // held upright: the space under the show says to turn the phone; a desktop never shows it, nor the touch buttons
