@@ -173,6 +173,8 @@ async function main() {
   for (const p of ink) { const c = contrast(p.bg, p.ink); if (!(p.bg in worst) || c < worst[p.bg].c) worst[p.bg] = { c: r2(c), ink: p.ink }; }
   card.ink = { min: r2(Math.min(...Object.values(worst).map(w => w.c))), swatches: Object.keys(worst).length, worst };
   card.errors = g.errors.length;
+  // phone tap targets (eval/phone.js): a sideways iPhone, touch only
+  if (!quick) card.phone = await require('./phone').targets();
   card.secs = Math.round((Date.now() - t0) / 1000);
   await g.close();
   printCard(card);
@@ -195,6 +197,7 @@ function printCard(c) {
   L.push('11 results    highlights that say whose duck ' + s.hl.named + '; copied highlight ' + s.hl.copy + (c.n30 ? ' (n30 ' + c.n30.hl.named + ')' : '') + '; rows wrapped ' + s.hl.wrapped + ', cut off ' + s.hl.cut + (c.n30 ? ' (n30 cut ' + c.n30.hl.cut + ')' : ''));
   L.push('   award cards naming another duck that say whose ' + s.cards.named + '/' + s.cards.naming + '; cards cut off ' + s.cards.cut + (c.n30 ? ' (n30 ' + c.n30.cards.named + '/' + c.n30.cards.naming + ', cut ' + c.n30.cards.cut + ')' : ''));
   if (c.told) L.push('10 events told distance-changing events the audience is told about (drawn call-out, big caption or Bill) ' + c.told.share + ' of ' + c.told.events);
+  if (c.phone) L.push('13 phone taps  tap targets >= 24 px on a sideways iPhone ' + c.phone.ok + '/' + c.phone.n + ' (' + c.phone.share + '); median ' + c.phone.median + ' px, smallest ' + c.phone.min + ' px; roster header in view when scrolled: ' + c.phone.header);
   L.push('8 errors       ' + c.errors + ' page errors; one-by-one shows reaching the crowning ' + (c.classic || []).filter(Boolean).length + '/' + (c.classic || []).length + '   (' + c.secs + ' s)');
   console.log(L.join('\n'));
 }
