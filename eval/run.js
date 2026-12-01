@@ -46,6 +46,8 @@ function measure(r) {
   // commentary
   const ts = fl.map(b => b.T).concat([0, r.dur]).sort((a, b) => a - b);
   let gap = 0; for (let i = 1; i < ts.length; i++) gap = Math.max(gap, ts[i] - ts[i - 1]);
+  // lines about one duck that name nobody ("WRONG WAY! WRONG WAY!"): does the caption bar say whose duck?
+  const un = fl.filter(b => b.unnamed);
   const texts = r.bill.map(b => b.text), rep = texts.length - new Set(texts).size, trunc = r.bill.filter(b => b.trunc).length;
   // results page: a highlight row (and the copied text's highlight) says whose duck each duck it mentions is
   const hlOk = t => { const ds = (r.people || []).filter(p => mentions(t, p.duck)); return ds.every(p => mentions(t, p.name)); };
@@ -61,7 +63,7 @@ function measure(r) {
     pointed: pointed.size / keys.length, unseen: keys.length - pointed.size,
     lockFrac: Math.min(1, lockT / r.dur), leadChanges: Math.max(0, leads.length - 1),
     margin: r.res[0].d - r.res[1].d, closeFinish: (r.res[0].d - r.res[1].d) < 0.1 * Math.max(1, r.res[0].d),
-    dur: r.dur, toFire: r.toFire, gap, repeats: rep, trunc,
+    dur: r.dur, toFire: r.toFire, gap, repeats: rep, trunc, unN: un.length, unChip: un.filter(b => b.chip.length).length,
   };
 }
 
@@ -81,6 +83,7 @@ function summarize(ms) {
     gap: { p50: r1(q(col('gap'), 0.5)), p90: r1(q(col('gap'), 0.9)) },
     repeats: { total: col('repeats').reduce((a, b) => a + b, 0) },
     trunc: { total: col('trunc').reduce((a, b) => a + b, 0) },
+    unnamed: { n: col('unN').reduce((a, b) => a + b, 0), chip: col('unChip').reduce((a, b) => a + b, 0) },
     cards: { naming: col('cardsNamingDuck').reduce((a, b) => a + b, 0), named: col('cardsNamed').reduce((a, b) => a + b, 0), cut: col('cardsCut').reduce((a, b) => a + b, 0) },
     hl: { named: r2(mean(col('hlNamed'))), copy: r2(mean(col('copyNamed'))), cut: col('hlCut').reduce((a, b) => a + b, 0), wrapped: col('hlWrapped').reduce((a, b) => a + b, 0), rows: ms.length * 3 },
   };
@@ -187,6 +190,7 @@ function printCard(c) {
   const s = c.n12;
   L.push('Scorecard (' + c.set + ' seeds, ' + s.shows + ' twelve-duck shows' + (c.n30 ? ', ' + c.n30.shows + ' thirty-duck' : '') + ')');
   L.push('1 readability  Bill names whose duck (strict)  n12 ' + s.linkedStrict.mean + (c.n30 ? '  n30 ' + c.n30.linkedStrict.mean : '') + '   loose n12 ' + s.linkedLoose.mean + (c.n30 ? ' n30 ' + c.n30.linkedLoose.mean : ''));
+  L.push('1b unnamed    Bill lines about one duck that name nobody, with a name tag on his bar ' + s.unnamed.chip + '/' + s.unnamed.n + (c.n30 ? '  n30 ' + c.n30.unnamed.chip + '/' + c.n30.unnamed.n : ''));
   L.push('2 everyone     ducks pointed at in flight       n12 mean ' + s.pointed.mean + ' p10 ' + s.pointed.p10 + (c.n30 ? '  n30 mean ' + c.n30.pointed.mean + ' p10 ' + c.n30.pointed.p10 : '') + (c.n5 ? '  n5 ' + c.n5.pointed.mean : '') + (c.drawnPointed ? '  drawn n12 mean ' + c.drawnPointed.mean + ' min ' + c.drawnPointed.min : ''));
   L.push('3 tension      winner takes lead for good at    p25 ' + s.lockFrac.p25 + ' p50 ' + s.lockFrac.p50 + ' p75 ' + s.lockFrac.p75 + ' of flight; lead changes ' + s.leadChanges.mean + '; close finish ' + s.closeFinish + '; margin p50 ' + s.margin.p50 + ' ft');
   L.push('4 pacing       flight s p10/p50/p90/max         ' + [s.dur.p10, s.dur.p50, s.dur.p90, s.dur.max].join(' / ') + (c.n30 ? '  n30 p90 ' + c.n30.dur.p90 : '') + '; reveal->fire p50 ' + s.toFire.p50 + ' s');

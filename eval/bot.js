@@ -75,7 +75,10 @@
         // the caption bar wraps at 1250 px in two lines at most (a longer line is cut with an ellipsis)
         const mc = EVAL._mc || (EVAL._mc = document.createElement('canvas').getContext('2d')); mc.font = font(34, 800);
         const chip = Caps.cur.who ? Caps.cur.who.map(p => p.key) : [];
-        rec.bill.push({ T: tFire >= 0 ? S.rt - tFire : -(S.rt - tStart), text: lastCap, keys, chip, trunc: wrapText(mc, lastCap, 1250, 0).length > 2, screen: S.screen, phase: SV.phase });
+        // a line from a pool about one duck (one where other lines say {duck}) that names nobody: "WRONG WAY! WRONG WAY!"
+        const duckLines = EVAL._dl || (EVAL._dl = new Set([].concat(...Object.values(C.LINES).filter(a => a.some(x => /\{duck\}/.test(x))).map(a => a.filter(x => !/\{\w+\}/.test(x)).map(tidyDots)))));
+        const unnamed = tFire >= 0 && !keys.length && duckLines.has(lastCap);
+        rec.bill.push({ T: tFire >= 0 ? S.rt - tFire : -(S.rt - tStart), text: lastCap, keys, chip, unnamed, trunc: wrapText(mc, lastCap, 1250, 0).length > 2, screen: S.screen, phase: SV.phase });
       }
       if (S.screen === 'launch' && SV.phase === 'idle' && SV.result && !o.toResults) break;
       if (o.toResults && S.screen === 'results' && Big.label === 'DONE' && RS.crowned && RS.t - (RS.crownAt || 0) > 5) break;
