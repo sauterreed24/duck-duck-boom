@@ -24,9 +24,11 @@ async function targets() {
   const cv = where => page.evaluate(where => S.buttons.filter(b => b.fn).map(b => ({ where, id: b.id, w: b.w * VIEW.scale, h: b.h * VIEW.scale })), where);
   await page.evaluate(s => { S.dbg.seed = s; S.settings.autoAdvance = false; S.settings.practice = true; }, SEED);
   await steps(30); all.push(...await cv('title'));
-  await page.evaluate(names => { S.roster = names.map((name, i) => ({ name, team: i % 3, checked: true, day: localDayKey(), td: localDayKey() })); saveRoster(true); go('roster'); }, NAMES);
+  await page.evaluate(names => { S.roster = names.map((name, i) => ({ name, team: i % 3, checked: true, day: localDayKey(), td: localDayKey() })); S.settings.bonusAmmo = true; saveRoster(true); go('roster'); }, NAMES);   // (Bonus Ammo on: its pickers count too)
   await steps(30); all.push(...await dom('roster'));
-  await page.evaluate(() => { go('title'); openSettings(false); }); await steps(5); all.push(...await dom('settings'));
+  // the roster's header (count, warnings, Undo, Title, Settings) stays in view when the list is scrolled to the end
+  const header = await page.evaluate(() => { const r = document.getElementById('roster'); r.scrollTop = 1e6; const t = r.querySelector('.top').getBoundingClientRect(), b = r.getBoundingClientRect(); return t.top >= b.top - 1 && t.bottom <= b.bottom; });
+  await page.evaluate(() => { S.settings.bonusAmmo = false; go('title'); openSettings(false); }); await steps(5); all.push(...await dom('settings'));
   await page.evaluate(() => Modal.close()); await steps(5);
   await page.evaluate(() => { createRace(); go('reveal'); }); await steps(60 * 8); all.push(...await cv('reveal'));
   // to the show (host presses the big button whenever it is lit), then the results
@@ -43,11 +45,11 @@ async function targets() {
   const by = {};
   for (const t of all) { const k = t.where; by[k] = by[k] || { n: 0, ok: 0, min: 1e9 }; by[k].n++; if (Math.min(t.w, t.h) >= 24) by[k].ok++; by[k].min = Math.min(by[k].min, Math.min(t.w, t.h)); }
   const sorted = all.map(t => Math.min(t.w, t.h)).sort((a, b) => a - b);
-  return { n: all.length, ok: all.length - small.length, share: Math.round((all.length - small.length) / all.length * 100) / 100, median: Math.round(sorted[sorted.length >> 1]), min: Math.round(sorted[0]), by, smallest: small.sort((a, b) => Math.min(a.w, a.h) - Math.min(b.w, b.h)).slice(0, 12).map(t => t.where + ':' + t.id + ' ' + Math.round(t.w) + 'x' + Math.round(t.h)), errors: g.errors.length };
+  return { n: all.length, ok: all.length - small.length, share: Math.round((all.length - small.length) / all.length * 100) / 100, median: Math.round(sorted[sorted.length >> 1]), min: Math.round(sorted[0]), by, smallest: small.sort((a, b) => Math.min(a.w, a.h) - Math.min(b.w, b.h)).slice(0, 12).map(t => t.where + ':' + t.id + ' ' + Math.round(t.w) + 'x' + Math.round(t.h)), errors: g.errors.length, header };
 }
 module.exports = { targets };
 if (require.main === module) targets().then(r => {
-  console.log('13 phone taps  targets >= 24 px on a sideways iPhone: ' + r.ok + '/' + r.n + ' (' + r.share + '); median ' + r.median + ' px, smallest ' + r.min + ' px; errors ' + r.errors);
+  console.log('13 phone taps  targets >= 24 px on a sideways iPhone: ' + r.ok + '/' + r.n + ' (' + r.share + '); median ' + r.median + ' px, smallest ' + r.min + ' px; roster header in view when scrolled ' + r.header + '; errors ' + r.errors);
   console.log('   by screen: ' + Object.entries(r.by).map(([k, v]) => k + ' ' + v.ok + '/' + v.n + ' (min ' + Math.round(v.min) + ')').join(', '));
   console.log('   smallest: ' + r.smallest.join(', '));
 }).catch(e => { console.error(e); process.exit(1); });
