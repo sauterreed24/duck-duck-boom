@@ -22,7 +22,7 @@
     S.history = o.history || []; S.settings.practice = true; S.settings.autoAdvance = false; S.settings.salvo = o.mode !== 'classic';
     S.settings.turboDefault = !!o.turbo; S.settings.bonusAmmo = false;
     S.dbg.day = o.day; S.dbg.seed = o.seed >>> 0; S.dbg.ov = {}; S.dbg.force = ''; S.dbg.special = '';
-    S.roster = Array.from({ length: o.n }, (_, i) => ({ name: 'Player ' + (i + 1), team: i % 3, checked: true, day: o.day }));
+    S.roster = Array.from({ length: o.n }, (_, i) => ({ name: (o.lower ? 'player ' : 'Player ') + (i + 1), team: i % 3, checked: true, day: o.day }));
     S.race = null; Caps.reset(); Particles.clear(); S.paused = false;
   }
 
@@ -78,7 +78,12 @@
         // a line from a pool about one duck (one where other lines say {duck}) that names nobody: "WRONG WAY! WRONG WAY!"
         const duckLines = EVAL._dl || (EVAL._dl = new Set([].concat(...Object.values(C.LINES).filter(a => a.some(x => /\{duck\}/.test(x))).map(a => a.filter(x => !/\{\w+\}/.test(x)).map(tidyDots)))));
         const unnamed = tFire >= 0 && !keys.length && duckLines.has(lastCap);
-        rec.bill.push({ T: tFire >= 0 ? S.rt - tFire : -(S.rt - tStart), text: lastCap, keys, chip, unnamed, trunc: wrapText(mc, lastCap, 1250, 0).length > 2, screen: S.screen, phase: SV.phase });
+        // a race call about the whole flock ("Still 12 ducks on the move out there!") must not wear one player's tag
+        const flockRx = EVAL._fr || (EVAL._fr = C.LINES.salvoCall.filter(x => !/\{(duck|player)\}/.test(x)).map(x => new RegExp('^' + tidyDots(x).replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{n\}/g, '\\d+').replace(/\{distance\}/g, '.+') + '$')));
+        const flockTag = chip.length > 0 && flockRx.some(rx => rx.test(lastCap));
+        // a tag for a player the line already names (in any case: "max" is named in "Max's duck leads!")
+        const doubled = chip.some(k => (nameOf.get(k) || []).some(nm => nm && EVAL.mentions(lastCap.toLowerCase(), nm.toLowerCase())));
+        rec.bill.push({ T: tFire >= 0 ? S.rt - tFire : -(S.rt - tStart), text: lastCap, keys, chip, unnamed, flockTag, doubled, trunc: wrapText(mc, lastCap, 1250, 0).length > 2, screen: S.screen, phase: SV.phase });
       }
       if (S.screen === 'launch' && SV.phase === 'idle' && SV.result && !o.toResults) break;
       if (o.toResults && S.screen === 'results' && Big.label === 'DONE' && RS.crowned && RS.t - (RS.crownAt || 0) > 5) break;
