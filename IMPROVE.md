@@ -214,7 +214,7 @@ name in them): **0/299** carried any sign of whose duck (main, train; 0/214 held
   the new version re-measured with it: identical (0.982 / 0.966 on these seeds).
 Independent review (separate agent) found the first version wrong in three ways, from one cause (every line said with a
 duck got that duck, whatever the line was about): race calls about the whole flock ("Still 12 ducks on the move out
-there!") wore the leader's tag (7 on train); a roster typed in lowercase got the name twice (Bill capitalises "max" at
+there!") wore the leader's tag (7 on train); a roster typed in lowercase got the name twice (2 on the lowercase pass; Bill capitalises "max" at
 the start of a line, and the name match was case-sensitive); a player called "Bill" blocks a tag (pre-existing, accepted:
 Backlog 5). Fixed: no tag on race calls; the name check is case-blind. New wrong-tag checks fail on the first version
 and read 0 on the fix. My first doubled-name check was itself wrong (it counted tags for a duck named by its duck name,
