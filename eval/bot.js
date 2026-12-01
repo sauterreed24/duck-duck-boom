@@ -82,7 +82,8 @@
         const flockRx = EVAL._fr || (EVAL._fr = C.LINES.salvoCall.filter(x => !/\{(duck|player)\}/.test(x)).map(x => new RegExp('^' + tidyDots(x).replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\{n\}/g, '\\d+').replace(/\{distance\}/g, '.+') + '$')));
         const flockTag = chip.length > 0 && flockRx.some(rx => rx.test(lastCap));
         // a tag for a player the line already names (in any case: "max" is named in "Max's duck leads!")
-        const doubled = chip.some(k => (nameOf.get(k) || []).some(nm => nm && EVAL.mentions(lastCap.toLowerCase(), nm.toLowerCase())));
+        // (the player's name only: a tag for a duck the line names by its duck name is the point of the tag)
+        const doubled = chip.some(k => { const nm = (nameOf.get(k) || [])[1]; return !!nm && EVAL.mentions(lastCap.toLowerCase(), nm.toLowerCase()); });
         rec.bill.push({ T: tFire >= 0 ? S.rt - tFire : -(S.rt - tStart), text: lastCap, keys, chip, unnamed, flockTag, doubled, trunc: wrapText(mc, lastCap, 1250, 0).length > 2, screen: S.screen, phase: SV.phase });
       }
       if (S.screen === 'launch' && SV.phase === 'idle' && SV.result && !o.toResults) break;
