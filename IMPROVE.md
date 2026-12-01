@@ -48,7 +48,8 @@ measured, train seeds (held-out in brackets where it was run).
 | 7 | Frame time: mean draw ms per frame, 40-duck flight (headless software rendering; compare same machine, one process at a time) | responsiveness | no worse than +5% | 16.6 / 17.0 ms | 16.8 / 17.3 ms (noise ≈ ±3%). Session 4's machine is slower: 24.8 ms at start and end |
 | 12 | First look: a first-time visitor (empty browser) reaches the cannon firing; presses and characters typed before it | onboarding | possible without typing | needs names typed (≥ 2 names) | **5 presses, 0 typed** (sample ducks) |
 | 13 | Phone host (emulated iPhone 13, touch only): show controls a touch host can reach (pause, mute, skip, replay); share of an upright phone's screen the show covers; sound starts on the first tap | experience / platform | 4/4; hint or ≥ 0.9 with the trial; yes on a real phone | 0/4; 33%, no hint; unverifiable here | **4/4**; 33% + "turn sideways" hint (trial `sideways`: **96%**); fix built, **needs the owner's phone** |
-| 8 | Robustness: page errors; `eval/play.js` (23 checks since session 4); `DDB.selfTest()`; one-by-one shows reach the crowning | robustness | 0; all; pass; all | 0; 16/16; pass; 2/2 | 0; 23/23; pass; 2/2 |
+| 13b | Phone tap targets (`eval/phone.js`): controls ≥ 24 px (WCAG 2.2 minimum) on a sideways iPhone 13: roster (12 names, Bonus Ammo on), settings, title, reveal, show, results; the roster header stays in view when scrolled | accessibility / platform | ≥ 0.95; yes | 24/122 (0.20), median 10 px; n/a | **139/139 (1.00)**, median 27 px; **yes** |
+| 8 | Robustness: page errors; `eval/play.js` (24 checks since session 4); `DDB.selfTest()`; one-by-one shows reach the crowning | robustness | 0; all; pass; all | 0; 16/16; pass; 2/2 | 0; 24/24; pass; 2/2 |
 | 9 | Contrast: worst text-on-team-colour pair drawn in a flight (WCAG ratio) | accessibility | ≥ 3.0 | 2.25 (white on orange) | **4.36** |
 | 10 | Events told: distance-changing events whose duck got a call-out drawn while it was in the picture, a big impact caption naming it, or a Bill line naming it, within ~2 s (6 rendered shows) | readability (guard) | no worse | 0.982 (0.966) | 0.982 (0.966) |
 | 11 | Results readability: highlight rows (and the copied results' highlight) that say whose duck each mentioned duck is; rows cut off (2-line limit) | experience | ≥ 0.95; 0 cut | 0.00, 0.00; 0 cut | **1.00, 1.00** (1.00); 0 cut (also with 40-character names). Award cards naming another duck that say whose: 0/15 → **15/15** (16/16), 0 cut |
@@ -63,12 +64,10 @@ change feels better on a real screen share, **whether sound plays on a real phon
 enforce the phone autoplay rule, so the session 4 fix could not be shown failing or passing), and real touch feel.
 
 ## Backlog
-1. Phone roster: the 1920-wide roster is drawn at about a third of its size on a phone (checkboxes ≈ 11 px, small
-   buttons ≈ 10 px tall). The sample show sidesteps it; a real phone roster would need its own layout. Measure tap
-   target sizes before building anything.
-2. Phone: Copy results / Panorama / Settings buttons are ≈ 28 px tall sideways; fine, but check on the owner's phone.
-3. Touch host gaps (review, session 4): no Pause / Mute on the reveal and results screens, no skip of a one-by-one
-   intro, no turbo mid-show, no fullscreen button (Android).
+1. Phone: the volume sliders are 84 px tall but keep the browser's small thumb; on an iPhone they may still need a
+   careful drag. Check on the owner's phone; a custom thumb restyles the slider on desktop too.
+2. Touch host: no turbo mid-show; the team-name headers and count chips on the phone roster stay small (not taps).
+3. Typing on a phone (the on-screen keyboard over the roster) was never tested; only a real phone can.
 4. The sample banner pushes the roster down; the right column scrolls (its Tick all / Untick all row is below the fold
    on an empty roster, where it does nothing). Fine today; revisit if the banner grows.
 5. Bill's "WRONG WAY! WRONG WAY!" and "We've lost the duck" lines name no duck (the big caption and arrows do).
@@ -88,7 +87,7 @@ enforce the phone autoplay rule, so the session 4 fix could not be shown failing
 | Measurement fixes | 4 | 4 | Both found by screenshotting a "miss" before treating it as a game problem |
 | Accessibility (contrast) | 1 | 1 | Found by measuring every text-on-colour pair drawn |
 | Commentary routing (Bill) | 1 | 0 | Bill's channel is saturated; route new information visually instead |
-| Platform: phone (the owner's playtest device) | 4 (sound, touch controls, upright hint, sideways trial) | 3 + 1 trial | Found by playing on an emulated phone, touch only. A whole area no earlier round looked at |
+| Platform: phone (the owner's playtest device) | 6 (sound, touch controls, upright hint, sideways trial; phone roster, Pause on every screen) | 5 + 1 trial | Found by playing on an emulated phone, touch only. Measuring tap targets first (round 5) turned "the roster is small" into a number with a target. Each phone round's review still found 6 defects: the area is new, so reviews pay |
 | Tuning / mechanics / balance | 0 | 0 | Balance changes would make old pond records incomparable: owner decision |
 
 ## Playbook (confirmed in session 2 unless marked provisional)
@@ -109,7 +108,12 @@ enforce the phone autoplay rule, so the session 4 fix could not be shown failing
   (provisional)
 - Before treating a measured miss as a game problem, screenshot the moment: in session 2 the "untold" trip to space
   was told by a big caption the check didn't count. (provisional)
-- Play on an emulated phone (touch only, upright and sideways) every session: the owner playtests there. (provisional)
+- Play on an emulated phone (touch only, upright and sideways) every session: the owner playtests there. (confirmed
+  in round 5: it found the roster's 10 px targets)
+- A touch control must keep its slot and guard double taps on the wall clock (the show clock stands still while
+  paused). (provisional)
+- A measurement only covers what it switches on: turn optional controls on (Bonus Ammo, Undo, warnings) before
+  counting. (provisional)
 - Each session's evaluator run is slower or faster per machine: re-baseline frame time at the start of every session
   (session 4: 24.8 ms vs 17.3 ms last session, same code). (provisional)
 - A new invariant test, or playthrough check, must fail on a deliberately broken copy: session 2's first highlight
@@ -168,6 +172,33 @@ Process notes (why things failed this round):
 - The sound bug could not be reproduced: the only browser here is Chromium, which doesn't enforce the phone rule
   headless. Real-device checks go on the playtest card; no evaluator check claims them.
 - One wasted command: a syntax check (`node -e require(...)`) ran the playthroughs instead. Use `node --check`.
+
+### Session 4, round 5 (2026-12-01): a phone roster, Pause everywhere
+The owner said "continue", so a second round before merging. Backlog top (the phone roster) measured first: a new
+`eval/phone.js` counts every control a host taps on a sideways iPhone against WCAG 2.2's 24 px: **24/122**, median
+10 px (roster 1/81, settings 0/18; the volume sliders were 5 px tall).
+- **R1 phone roster and settings** (touch only, CSS): one scrolling column, controls ≈ 84 logical px (≈ 26 px under
+  a finger). Predicted ≥ 0.95. Measured **127/127**, median 27 px. A desktop is pixel-identical (review).
+- **R2 Pause and Mute on the reveal and results** (bottom-right corner, touch only), Skip in a one-by-one intro,
+  Fullscreen in the pause menu where allowed, no "or press SPACE" on a touch screen. New playthrough check (pause
+  on the results by touch) fails on the previous version. **Kept.**
+- Checks 1–12 identical on train and held-out; frame time old 21.1 / new 20.6 ms on the same machine (noise).
+Independent review (separate agent; desktop pixel-identical across every screen, 251 roster controls reachable on
+four devices, Pause tapped at every reveal moment). Defects found, all fixed in one commit:
+- the phone roster's header (count, the >40 warning, Undo) scrolled away with the list: now sticky; a new check
+  (header in view when scrolled) fails on the previous version;
+- Bonus Ammo pickers stayed 18 px (a CSS specificity loss), and my measurement never turned Bonus Ammo on, so it
+  missed them: the measurement now does (127/139 before the fix, **139/139** after);
+- the touch double-tap guard ran on the show clock, which stands still while paused: Pause right after Resume was
+  swallowed. Now the wall clock;
+- Skip in a one-by-one intro skipped the last duck's drumroll (the S key still does, as before); the corner buttons
+  now keep clear of the big button's label however wide the phone's font draws it; Undo's label and the music slider.
+- **Round gain:** the phone host's own screens became usable (tap targets 0.20 → 1.00). Two phone rounds in a row
+  brought real gains; the phone's remaining items need the owner's phone (Backlog 1–3), so next session should start
+  from the playtest notes, or change area (sound, or Backlog 5).
+Process notes:
+- The measurement missed a control it never switched on (Bonus Ammo): Playbook line added.
+- A guard written for the show (S.rt) was reused in a menu where S.rt stands still: check which clock a timer reads.
 
 ## Playtest notes
 (None yet. Add what the owner says after trying it, with dates.)
