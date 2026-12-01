@@ -25,6 +25,29 @@
   #turn { position: absolute; left: 0; right: 0; text-align: center; color: #fff8e6; font: 900 17px var(--font); padding: 0 16px; pointer-events: none; }
   /* a phone shows the 1920-wide stage at a third of its size: the sample show's button gets a finger-sized target */
   .touch #rsample { font-size: 34px; padding: 14px 26px; margin-right: 8px; }
+  /* a phone or tablet: the roster is one scrolling column (teams, then the boxes), every control finger-sized:
+     the stage is about a third of its size on a sideways phone, so 84 px here is about 26 px under a finger */
+  .touch #roster { overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .touch #roster .teams { display: flex; flex-direction: column; flex: none; }
+  .touch #roster .team, .touch #roster .list, .touch #roster .side { overflow: visible; flex: none; }
+  .touch #roster .btn.small, .touch #modal .btn.small, .touch #roster .stale .btn { font-size: 32px; min-height: 84px; min-width: 84px; padding: 0 24px; }
+  .touch #roster .team-head { font-size: 40px; }
+  .touch #roster .row { min-height: 96px; gap: 20px; font-size: 38px; }
+  .touch #roster .row .nm { font-size: 38px; min-height: 84px; }
+  .touch #roster .row .tm { width: 84px; height: 84px; border-width: 5px; }
+  .touch #roster .row .x { min-width: 84px; min-height: 84px; font-size: 52px; }
+  .touch #roster input[type=checkbox], .touch #modal input[type=checkbox] { width: 84px; height: 84px; }
+  .touch #roster input[type=text], .touch #roster select, .touch #modal input[type=text], .touch #modal select { font-size: 34px; min-height: 84px; }
+  .touch #roster textarea { font-size: 34px; }
+  .touch #roster .toggles label, .touch #roster .side .hint, .touch #roster .sub { font-size: 30px; }
+  .touch #modal .panel { max-height: 1040px; width: 1500px; }
+  .touch #modal .field, .touch #modal summary { font-size: 32px; min-height: 84px; }
+  .touch #modal .grid2 { grid-template-columns: 1fr; }
+  .touch #modal input[type=range] { height: 84px; width: 520px; }
+  .touch #modal .sw { width: 84px; height: 84px; }
+  .touch #modal .btn { min-height: 84px; }
+  .touch #modal .field label { display: flex; align-items: center; gap: 12px; }
+  .touch #modal .keys { display: none; }
   #turn b { display: block; font-size: 34px; line-height: 1.1; color: var(--gold); }
 
   /* ---------- shared form look (host screens) ---------- */
@@ -4752,7 +4775,7 @@ function drawBig(ctx, dt) {
     txt(ctx, Big.label, pill.x + pill.w / 2, pill.y + pill.h / 2 + 1, { px: 34, color: Big.enabled ? '#c22f1f' : '#6b6577', sw: 0, maxW: pill.w - 28 });
     ctx.globalAlpha = 1;
     // keyboard hint (only while SPACE would actually do something: "IN FLIGHT / or press SPACE" was a fib)
-    if (Big.enabled) txt(ctx, 'or press SPACE', pill.x + pill.w / 2, pill.y + pill.h + 22, { px: 20, color: '#fff', sw: 4 });
+    if (Big.enabled && !S.touch) txt(ctx, 'or press SPACE', pill.x + pill.w / 2, pill.y + pill.h + 22, { px: 20, color: '#fff', sw: 4 });
   }
   const hit = bigHitRect(ctx);
   S.buttons.push({ id: 'big', x: hit.x, y: hit.y, w: hit.w, h: hit.h, fn: () => primary(true) });
@@ -5063,7 +5086,8 @@ function openSettings(fromPause) {
     '<h3>Data</h3><div class="row"><button class="btn small blue" id="dexport">Export everything (JSON)</button><button class="btn small blue" id="dimport">Import…</button><input type="file" id="dfile" accept=".json,application/json" class="hidden"><button class="btn small ghost" id="dpaste">Paste import text…</button>' +
     (S.race ? '<button class="btn small danger" id="dabandon">' + (S.race.saved ? 'Close these results' : 'Abandon current show') + '</button>' : '') + '<button class="btn small danger" id="dwipe">Reset all data…</button></div>' +
     '<div class="note">Saved in this browser only (' + (Store.full ? '<b>browser storage is full, so new changes are not being saved: Export now, then clear some site data</b>' : Store.persistent ? 'localStorage, keys start with ddb.v1.' : 'storage is blocked here, so nothing persists after you close the tab: use Export') + '). ' + S.history.length + ' race' + (S.history.length === 1 ? '' : 's') + ' in the Waddle of Fame.</div>' +
-    '<div class="note">Keys: Space = big red button · R replay · T turbo · S skip · M mute · N music · F fullscreen · P pause</div>' +
+    (S.touch && document.fullscreenEnabled ? '<div class="row"><button class="btn small blue" id="sfull">Fullscreen</button></div>' : '') +
+    '<div class="note keys">Keys: Space = big red button · R replay · T turbo · S skip · M mute · N music · F fullscreen · P pause</div>' +
     '<div class="row" style="justify-content:flex-end"><button class="btn" id="sclose">' + (fromPause ? 'Resume show' : 'Done') + '</button></div>',
     el => {
       el.querySelectorAll('input[data-team]').forEach(inp => inp.oninput = () => { st.teams[+inp.dataset.team].name = cleanName(inp.value).slice(0, 24) || ('Team ' + (+inp.dataset.team + 1)); saveSettings(); });
@@ -5082,6 +5106,7 @@ function openSettings(fromPause) {
       el.querySelector('#sauto').onchange = e => { st.autoAdvance = e.target.checked; saveSettings(); };
       el.querySelector('#sbonus').onchange = e => { st.bonusAmmo = e.target.checked; saveSettings(); };
       el.querySelector('#dexport').onclick = exportData;
+      const fsb = el.querySelector('#sfull'); if (fsb) fsb.onclick = toggleFullscreen;
       const file = el.querySelector('#dfile');
       el.querySelector('#dimport').onclick = () => file.click();
       file.onchange = () => { const f = file.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => { if (importDataFromText(String(rd.result))) Modal.close(); }; rd.readAsText(f); };
@@ -7071,22 +7096,30 @@ function drawLaunchHUD(ctx, V, t) {
   else if (ph === 'armed' || ph === 'countdown' || ph === 'ladder') { const m = cannonMuzzle(L.barrel); Caps.drawBubble(ctx, V.sx(m.x) + 20, V.sy(m.y) - 40); }
 }
 // a quiet reminder of the host keys; on a phone or tablet (no keys) the same corner holds buttons for them
+// a touch button counts a double tap once (a second tap must not skip twice, or hit what took the spot)
+function touchTap(id, fn) { return () => { const at = S.tkAt || (S.tkAt = {}); if (S.rt - (at[id] == null ? -9 : at[id]) < 0.6) return; at[id] = S.rt; fn(); }; }
+// the reveal and results screens on a touch screen: Pause (the P menu) and Mute in the empty bottom-right corner
+function touchCorner(ctx) {
+  ctx.save(); ctx.globalAlpha = 0.92;
+  button(ctx, 'tkpause', 1502, 952, 192, 104, 'Pause', { px: 38, bg: '#fff8e6', fn: touchTap('tkpause', () => openSettings(false)) });
+  button(ctx, 'tkmute', 1708, 952, 192, 104, S.settings.muted ? 'Unmute' : 'Mute', { px: 38, bg: '#fff8e6', fn: touchTap('tkmute', toggleMute) });
+  ctx.restore();
+}
 function hostKeys(ctx, ph, salvo) {
-  if (!(ph === 'idle' || ph === 'result' || ph === 'flight' || ph === 'armed' || (S.touch && (ph === 'countdown' || ph === 'load')))) return;
+  if (!(ph === 'idle' || ph === 'result' || ph === 'flight' || ph === 'armed' || (S.touch && (ph === 'countdown' || ph === 'load' || ph === 'intro' || ph === 'ladder')))) return;
   if (!S.touch) { ctx.save(); ctx.globalAlpha = 0.85; txt(ctx, 'R replay · S skip · T turbo · M mute · N music · P pause', 40, 1050, { px: 21, color: '#fff', sw: 5, align: 'left' }); ctx.restore(); return; }
   const done = ph === 'idle' || ph === 'result';
   // every button keeps its own slot (an empty slot when it can't be used), so a second tap never lands on a different
   // button that moved into the spot; and a double tap on one button counts once (Skip in the countdown fires the cannon;
   // its second tap must not also land the ducks)
-  const tap = (id, fn) => () => { const at = S.tkAt || (S.tkAt = {}); if (S.rt - (at[id] == null ? -9 : at[id]) < 0.6) return; at[id] = S.rt; fn(); };
   const keys = [['tkpause', 'Pause', () => openSettings(true)],
     // (skip where it skips something; replay once there is a landed flight to replay)
-    (ph === 'flight' || ph === 'countdown' || ph === 'load') && ['tkskip', 'Skip', () => { if (salvo) salvoSkip(); else skipFlight(); }],
+    (ph === 'flight' || ph === 'countdown' || ph === 'load' || ph === 'intro' || ph === 'ladder') && ['tkskip', 'Skip', () => { if (salvo) salvoSkip(); else skipFlight(); }],
     done && (salvo ? SV.fl.length && SV.fl[0].tl : L.tl) && ['tkreplay', 'Replay', () => { if (salvo) salvoReplay(); else replayFlight(); }],
     ['tkmute', S.settings.muted ? 'Unmute' : 'Mute', toggleMute]];
   // as big as the corner allows (the stage is a third of its size on a phone): clear of Bill's bar and the big button
   ctx.save(); ctx.globalAlpha = 0.92;
-  keys.forEach((k, i) => { if (k) button(ctx, k[0], 20 + i * 206, 952, 192, 104, k[1], { px: 38, bg: '#fff8e6', fn: tap(k[0], k[2]) }); });
+  keys.forEach((k, i) => { if (k) button(ctx, k[0], 20 + i * 206, 952, 192, 104, k[1], { px: 38, bg: '#fff8e6', fn: touchTap(k[0], k[2]) }); });
   ctx.restore();
 }
 function rarityColor(r) { return C.RARITIES[RARITY_INDEX[r] || 0].color; }
@@ -8779,6 +8812,7 @@ function drawReveal(ctx, dt) {
   drawWorld(ctx, { cond: S.cond, course: { pieces: [] }, V, t, pieceState: () => ({ time: t }), space: 0, markers: false });
   ctx.fillStyle = 'rgba(31,26,46,0.35)'; ctx.fillRect(0, 0, 1920, 1080);
   txt(ctx, RV.shuf >= 0 ? (R.mode === 'salvo' ? 'INTO THE CANNON!' : 'LAUNCH ORDER') : "TODAY'S DUCKS", 960, 62, { px: 60, color: '#ffd23f', sw: 10 });
+  if (S.touch) touchCorner(ctx);
   const n = R.players.length;
   const grid = cardGrid(n);
   const pos = new Array(n);
@@ -9021,6 +9055,7 @@ function drawResults(ctx, dt) {
   }
   else if (RS.page === 1) drawAwards(ctx);
   else drawPanorama(ctx, st);
+  if (S.touch && RS.page < 2) touchCorner(ctx);
   Particles.draw(ctx, V, 'screen');
 }
 function drawPodium(ctx, st) {
