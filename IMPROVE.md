@@ -40,6 +40,7 @@ measured, train seeds (held-out in brackets where it was run).
 | # | Check | Kind | Target | Session 1 start | Now (session 2 end) |
 |---|---|---|---|---|---|
 | 1 | Readability: Bill's lines about a duck that also say whose duck it is (player's name in the line or on the caption bar), n12 / n30 | experience | ≥ 0.90 | 0.01 / 0.01 | **1.00 / 1.00** (1.00) |
+| 1b | Bill's lines about one duck that name nobody ("WRONG WAY! WRONG WAY!"): share with that player's name tag on his bar; wrong tags (on whole-flock race calls; for a player the line already names, also with a lowercase roster) | experience | ≥ 0.95; 0; 0 | 0/299 (0/214); 0; 0 | **299/299 (214/214)**; 0; 0 |
 | 2 | Everyone's moment: share of ducks pointed at during the flight (call-out or Bill naming it). Fast pass counts call-outs issued; **"drawn" counts only call-outs that reached the screen** (the honest one) | experience | drawn mean ≥ 0.95, worst show ≥ 0.85 | issued 0.87, drawn 0.78 / worst 0.58 (drawn 0.87 / 0.75) | issued 1.00, **drawn 1.00 / 1.00** (0.96 / 0.83) |
 | 3 | Tension: winner takes the lead for good at (fraction of flight, p50); lead changes; close finishes (< 10% margin); winning margin p50 | measurement only (balance is a decision for the owner) | no worse | 0.59; 3.3; 0.30; 523 ft | unchanged |
 | 4 | Pacing: flight length p10 / p50 / p90, 12 ducks; reveal → fire with a prompt host | experience | p90 ≤ 38 s | 23.6 / 31.2 / 37.2 s; 15 s | unchanged |
@@ -70,7 +71,7 @@ enforce the phone autoplay rule, so the session 4 fix could not be shown failing
 3. Typing on a phone (the on-screen keyboard over the roster) was never tested; only a real phone can.
 4. The sample banner pushes the roster down; the right column scrolls (its Tick all / Untick all row is below the fold
    on an empty roster, where it does nothing). Fine today; revisit if the banner grows.
-5. Bill's "WRONG WAY! WRONG WAY!" and "We've lost the duck" lines name no duck (the big caption and arrows do).
+5. A player whose name is a word in a line ("Bill", "Folks") still stops that line's name tag (review, round 6).
 6. Tension (check 3) cannot move without touching the flight sim; see Decisions.
 
 ## Alternatives
@@ -82,9 +83,9 @@ enforce the phone autoplay rule, so the session 4 fix could not be shown failing
 ## Strategy
 | Kind of change | Tried | Kept | Notes |
 |---|---|---|---|
-| Readability (who is who on screen) | 5 (A, A′, B3′, H1, C1) | 4 | Cheap, large measured gains; found by reading screenshots of every screen. Session 2's gain was smaller (one screen left) |
+| Readability (who is who on screen) | 6 (A, A′, B3′, H1, C1, U1) | 5 | Cheap, large measured gains; found by reading screenshots of every screen. Session 2's gain was smaller (one screen left) |
 | Onboarding (first-time host) | 2 | 2 | Found by playing from an empty browser; session 3's sample show was the bolder one |
-| Measurement fixes | 4 | 4 | Both found by screenshotting a "miss" before treating it as a game problem |
+| Measurement fixes | 6 | 6 | Both found by screenshotting a "miss" before treating it as a game problem |
 | Accessibility (contrast) | 1 | 1 | Found by measuring every text-on-colour pair drawn |
 | Commentary routing (Bill) | 1 | 0 | Bill's channel is saturated; route new information visually instead |
 | Platform: phone (the owner's playtest device) | 6 (sound, touch controls, upright hint, sideways trial; phone roster, Pause on every screen) | 5 + 1 trial | Found by playing on an emulated phone, touch only. Measuring tap targets first (round 5) turned "the roster is small" into a number with a target. Each phone round's review still found 6 defects: the area is new, so reviews pay |
@@ -102,6 +103,8 @@ enforce the phone autoplay rule, so the session 4 fix could not be shown failing
 - Screenshot every new on-screen element at the busiest moment it can appear (a pile-up near the end of a flight).
 - Every new hint or control gets both a keyboard and a pointer playthrough check. (confirmed: the session 3 review
   found no keyboard/pointer gap)
+- A change that routes something to more places (a tag to more lines) gets a check for the places it must not reach,
+  run on the old version too: a check that reads the same everywhere measures nothing. (provisional)
 - An evaluator check must measure the outcome itself, not re-run the game's rule (session 3: the copied fit rule
   inherited its bug). (provisional)
 - Edge-case tests generate hundreds of cases from the game's own generators (names, margins), not a handful.
@@ -199,6 +202,29 @@ four devices, Pause tapped at every reveal moment). Defects found, all fixed in 
 Process notes:
 - The measurement missed a control it never switched on (Bonus Ammo): Playbook line added.
 - A guard written for the show (S.rt) was reused in a menu where S.rt stands still: check which clock a timer reads.
+
+### Session 4, round 6 (2026-12-01): Bill's nameless lines
+The owner said "continue" again. Strategy said change area after two phone rounds; the backlog's next item was a
+readability one: Bill's lines about one duck that name nobody. New check 1b (lines from a pool about one duck, with no
+name in them): **0/299** carried any sign of whose duck (main, train; 0/214 held-out), about 4 a show.
+- **U1:** a line said about one duck remembers which; if it names no duck and no player, that player's name tag goes
+  on Bill's bar, as for lines that name the duck. Predicted 1b 0 → ≥ 0.95. Measured **299/299, held-out 214/214**;
+  every other check identical to main on train and held-out. **Kept.**
+- Check 10 corrected (own commit): a name tag on Bill's bar tells whose duck as much as a name in the line; main and
+  the new version re-measured with it: identical (0.982 / 0.966 on these seeds).
+Independent review (separate agent) found the first version wrong in three ways, from one cause (every line said with a
+duck got that duck, whatever the line was about): race calls about the whole flock ("Still 12 ducks on the move out
+there!") wore the leader's tag (7 on train); a roster typed in lowercase got the name twice (2 on the lowercase pass; Bill capitalises "max" at
+the start of a line, and the name match was case-sensitive); a player called "Bill" blocks a tag (pre-existing, accepted:
+Backlog 5). Fixed: no tag on race calls; the name check is case-blind. New wrong-tag checks fail on the first version
+and read 0 on the fix. My first doubled-name check was itself wrong (it counted tags for a duck named by its duck name,
+the tag's point: 732 on main too); corrected in its own commit and all three versions re-measured.
+- **Round gain:** small readability gain (about 4 lines a show now say whose duck). The phone area needs the owner's
+  phone next; readability is now done in the text too. Next session: start from the playtest notes, or sound.
+Process notes:
+- The first version attached a duck to every line said with one, without asking whether the line is about it: a
+  routing change needs a check for false positives (lines it should *not* touch), not only the hits.
+- A new check read the same on main and the fix: proving it fails on a broken version caught it (Playbook rule held).
 
 ## Playtest notes
 (None yet. Add what the owner says after trying it, with dates.)
