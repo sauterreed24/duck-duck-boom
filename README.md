@@ -80,7 +80,7 @@ The roster is saved in the browser, so you only build it once. Each day you just
 
 Hotkeys are ignored while you're typing in a text field. Esc stays the browser's fullscreen exit.
 
-**On a phone or tablet** there are no keys, so during a show the corner where the key reminder sits holds **Pause**, **Skip**, **Replay** and **Mute** buttons instead (Pause opens the same menu as P). The game is made for a wide screen: turn the phone sideways (an upright phone is told so under the picture). The sound starts with your first tap; an iPhone's silent switch also silences the game.
+**On a phone or tablet** there are no keys, so during a show the corner where the key reminder sits holds **Pause**, **Skip**, **Replay** and **Mute** buttons instead (Pause opens the same menu as P); the duck reveal and the results have **Pause** and **Mute** in the bottom-right corner, and the pause menu has **Fullscreen** where the browser allows it. The roster and the settings become one scrolling column with finger-sized controls. The game is made for a wide screen: turn the phone sideways (an upright phone is told so under the picture). The sound starts with your first tap; an iPhone's silent switch also silences the game.
 
 ### Pacing
 
