@@ -18,6 +18,7 @@ async function openGame(opts) {
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   // the wall-clock date is fixed (the title, "today's show" and the day's ducks follow it); timers still run
   if (opts.date) await page.clock.setFixedTime(new Date(opts.date + 'T10:00:00'));
+  if (opts.init) await page.addInitScript(opts.init);   // (e.g. a stand-in for a browser API Chromium doesn't have)
   if (!opts.live) await page.addInitScript(BOT);
   await page.goto(GAME + (opts.query || ''));
   await page.waitForFunction(() => typeof S !== 'undefined');
