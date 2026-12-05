@@ -31,7 +31,7 @@ Bill's commentary) → results (awards, highlights, podium) → DONE.
 - Identity: Bill Featherstone's commentary roasts the duck, never the player; every line passes the content blocklist.
 
 ## Scorecard
-Session 4 changed nothing a desktop draws: checks 1–12 are identical to session 3's end on train and held-out.
+Sessions 4 and 5 changed nothing a desktop draws: checks 1–12 are identical to session 3's end on train and held-out.
 Measured by `node eval/run.js` (80 twelve-duck salvo shows on train seeds; 12 thirty-duck and 12 five-duck shows;
 6 rendered twelve-duck shows; 1,500 sim-only races for fairness; one rendered 40-duck show; text contrast from
 rendered frames with all 8 team swatches). Held-out: `--set holdout` (60 shows, 2027 dates). All numbers below are
@@ -46,11 +46,12 @@ measured, train seeds (held-out in brackets where it was run).
 | 4 | Pacing: flight length p10 / p50 / p90, 12 ducks; reveal → fire with a prompt host | experience | p90 ≤ 38 s | 23.6 / 31.2 / 37.2 s; 15 s | unchanged |
 | 5 | Commentary: longest silence p90; repeated lines; captions cut off | experience | ≤ 6 s; 0; 0 | 5.5 s; 0; 0 | unchanged |
 | 6 | Fairness: win share by roster slot (chi² p), max share | fairness | p > 0.01, ≤ 1.3× | p 0.75, 1.1× | unchanged |
-| 7 | Frame time: mean draw ms per frame, 40-duck flight (headless software rendering; compare same machine, one process at a time) | responsiveness | no worse than +5% | 16.6 / 17.0 ms | 16.8 / 17.3 ms (noise ≈ ±3%). Session 4's machine is slower: 24.8 ms at start and end |
+| 7 | Frame time: mean draw ms per frame, 40-duck flight (headless software rendering; compare same machine, one process at a time) | responsiveness | no worse than +5% | 16.6 / 17.0 ms | 16.8 / 17.3 ms (noise ≈ ±3%). Session 4's machine is slower: 24.8 ms at start and end. Session 5: 25.8 (start) / 26.1, 25.8 (end, train); quick old 29.5 vs new 26.0 ms, same machine, one at a time: noise |
 | 12 | First look: a first-time visitor (empty browser) reaches the cannon firing; presses and characters typed before it | onboarding | possible without typing | needs names typed (≥ 2 names) | **5 presses, 0 typed** (sample ducks) |
 | 13 | Phone host (emulated iPhone 13, touch only): show controls a touch host can reach (pause, mute, skip, replay); share of an upright phone's screen the show covers; sound starts on the first tap | experience / platform | 4/4; hint or ≥ 0.9 with the trial; yes on a real phone | 0/4; 33%, no hint; unverifiable here | **4/4**; 33% + "turn sideways" hint (trial `sideways`: **96%**); fix built, **needs the owner's phone** |
 | 13b | Phone tap targets (`eval/phone.js`): controls ≥ 24 px (WCAG 2.2 minimum) on a sideways iPhone 13: roster (12 names, Bonus Ammo on), settings, title, reveal, show, results; the roster header stays in view when scrolled | accessibility / platform | ≥ 0.95; yes | 24/122 (0.20), median 10 px; n/a | **139/139 (1.00)**, median 27 px; **yes** |
-| 8 | Robustness: page errors; `eval/play.js` (24 checks since session 4); `DDB.selfTest()`; one-by-one shows reach the crowning | robustness | 0; all; pass; all | 0; 16/16; pass; 2/2 | 0; 24/24; pass; 2/2 |
+| 13c | Phone setup (`eval/phone.js`): volume slider thumbs under a finger on a sideways iPhone (red inside of the thumb, px); an empty roster shows where to type names without scrolling (iPhone sideways and upright, Pixel 7, iPad) | onboarding / platform | ≥ 24 px; 4/4 | 4 px; 0/4 | **24 px (27 after the review's bigger thumb, see Log); 4/4** |
+| 8 | Robustness: page errors; `eval/play.js` (25 checks since session 5); `DDB.selfTest()`; one-by-one shows reach the crowning | robustness | 0; all; pass; all | 0; 16/16; pass; 2/2 | 0; 25/25; pass; 2/2 |
 | 9 | Contrast: worst text-on-team-colour pair drawn in a flight (WCAG ratio) | accessibility | ≥ 3.0 | 2.25 (white on orange) | **4.36** |
 | 10 | Events told: distance-changing events whose duck got a call-out drawn while it was in the picture, a big impact caption naming it, or a Bill line naming it, within ~2 s (6 rendered shows) | readability (guard) | no worse | 0.982 (0.966) | 0.982 (0.966) |
 | 11 | Results readability: highlight rows (and the copied results' highlight) that say whose duck each mentioned duck is; rows cut off (2-line limit) | experience | ≥ 0.95; 0 cut | 0.00, 0.00; 0 cut | **1.00, 1.00** (1.00); 0 cut (also with 40-character names). Award cards naming another duck that say whose: 0/15 → **15/15** (16/16), 0 cut |
@@ -61,18 +62,21 @@ session; see Log). Noise: two train runs are identical (timings aside). Between 
 reads up to 10% high, so only compare frame times measured one process at a time.
 
 Not measurable by bots (checks for a human): how the show looks and sounds, whether commentary is funny, whether a
-change feels better on a real screen share, **whether sound plays on a real phone** (headless Chromium here doesn't
+change feels better on a real screen share, **whether sound plays on a real phone**, **whether "sound even on silent"
+beats an iPhone's silent switch** (Chromium has no Audio Session API: a stand-in checks the wiring only) (headless Chromium here doesn't
 enforce the phone autoplay rule, so the session 4 fix could not be shown failing or passing), and real touch feel.
 
 ## Backlog
-1. Phone: the volume sliders are 84 px tall but keep the browser's small thumb; on an iPhone they may still need a
-   careful drag. Check on the owner's phone; a custom thumb restyles the slider on desktop too.
+1. Real-device checks pending (playtest card): sound on the first tap, sound on silent with the new setting, slider
+   thumbs, the on-screen keyboard over the roster.
 2. Touch host: no turbo mid-show; the team-name headers and count chips on the phone roster stay small (not taps).
 3. Typing on a phone (the on-screen keyboard over the roster) was never tested; only a real phone can.
 4. The sample banner pushes the roster down; the right column scrolls (its Tick all / Untick all row is below the fold
    on an empty roster, where it does nothing). Fine today; revisit if the banner grows.
 5. A player whose name is a word in a line ("Bill", "Folks") still stops that line's name tag (review, round 6).
 6. Tension (check 3) cannot move without touching the flight sim; see Decisions.
+7. An empty phone roster shows the name boxes first, but keyboard focus order still goes teams first (only matters with
+   a keyboard on a tablet).
 
 ## Alternatives
 - **A′, player's name written into Bill's line** ("Whiteboard (Cyrus) bounced right back!"): scored the same as the
@@ -88,7 +92,7 @@ enforce the phone autoplay rule, so the session 4 fix could not be shown failing
 | Measurement fixes | 6 | 6 | Both found by screenshotting a "miss" before treating it as a game problem |
 | Accessibility (contrast) | 1 | 1 | Found by measuring every text-on-colour pair drawn |
 | Commentary routing (Bill) | 1 | 0 | Bill's channel is saturated; route new information visually instead |
-| Platform: phone (the owner's playtest device) | 6 (sound, touch controls, upright hint, sideways trial; phone roster, Pause on every screen) | 5 + 1 trial | Found by playing on an emulated phone, touch only. Measuring tap targets first (round 5) turned "the roster is small" into a number with a target. Each phone round's review still found 6 defects: the area is new, so reviews pay |
+| Platform: phone (the owner's playtest device) | 9 (sound, touch controls, upright hint, sideways trial; phone roster, Pause on every screen; empty roster, slider thumbs, sound on silent) | 8 + 1 trial | Found by playing on an emulated phone, touch only. Measuring tap targets first (round 5) turned "the roster is small" into a number with a target. Each phone round's review still found defects (6, 6, 5 in session 5, none blocking): reviews pay. Gains are getting smaller and more of them need the owner's phone |
 | Tuning / mechanics / balance | 0 | 0 | Balance changes would make old pond records incomparable: owner decision |
 
 ## Playbook (confirmed in session 2 unless marked provisional)
@@ -111,6 +115,10 @@ enforce the phone autoplay rule, so the session 4 fix could not be shown failing
   (provisional)
 - Before treating a measured miss as a game problem, screenshot the moment: in session 2 the "untold" trip to space
   was told by a big caption the check didn't count. (provisional)
+- Before writing up a feature idea, search the code and README for it: in session 5, two of five ideas already
+  existed (Bill's pick, the monthly table). (provisional)
+- A setting that changes how the device treats the page (audio session, fullscreen, wake lock) gets a check for each
+  state it lives through: muted, hidden, paused, a device without the API. (provisional)
 - Play on an emulated phone (touch only, upright and sideways) every session: the owner playtests there. (confirmed
   in round 5: it found the roster's 10 px targets)
 - A touch control must keep its slot and guard double taps on the wall clock (the show clock stands still while
@@ -242,6 +250,35 @@ Candidates (predictions before building):
   API, default off (it also pauses other apps' music). Predicted: a new playthrough check passes; can't be heard here.
 - Dropped before building: "Bill's tip" (Bill's pick ★ already exists) and a weekly table (the Waddle of Fame has a
   monthly one). Searching the code first saved two builds.
+Results (each new check failed on main first: thumbs 4 px, name box 0/4, setting missing):
+- **V1 kept:** name box in view 0/4 → **4/4** (train and held-out runs); the box stays put while adding names one by one;
+  the next visit with names shows the teams first; desktop screenshots byte-identical.
+- **V2 kept:** thumbs 4 px → **24 px** (red inside; ≈ 29 px with the outline). Desktop byte-identical.
+- **V3 kept:** playthrough check passes; real effect unverified (needs the owner's iPhone).
+- Checks 1–12 identical to main on train and held-out. The final version (after the review fixes) was run twice on
+  train (identical) and through all 25 playthroughs; held-out was run on the version before the review fixes, which
+  touch only the settings menu and a hidden page. Thumb after the fix: **27 px**.
+Independent review (separate agent, commits only; desktop byte-identical, roster and sliders tried on 9 devices): no
+blocking defects. Fixed in one commit, each now in the playthrough check (which fails on the pre-review commit):
+- with the setting on, iOS keeps a "player" page sounding in the background, and the game never held its sound when
+  hidden (a drumroll could drone over the next app): now held while hidden, only when the setting is on;
+- muted, the page stayed a player (other apps' music stayed paused): muted now lets go;
+- the setting would also show on a Mac's Safari, saying "phone": now touch screens only;
+- ticking it during a paused show quacked through the pause: now waits for the show to resume (as the volume slider does);
+- the music slider's thumb measured exactly 24 px: thumb made bigger (100 logical px).
+Accepted: keyboard focus order on an empty touch roster still goes teams first (Backlog 7).
+- **Round gain:** a phone host's setup: where to type names is on screen (0/4 → 4/4), the sliders can be grabbed (4 →
+  24+ px), and an iPhone on silent can play the show if the owner wants. Modest, measured gains; the sound one is a
+  real-device question. **Rounds 6 and 7 both brought small gains: change approach next session.** Candidates: a
+  bolder trial (on a phone the show's own text is small: the leaderboard's names draw about 8–9 px under a sideways
+  phone, Bill's bar about 11 px; a `?try=` that enlarges the HUD on touch screens, with a text-size check), or a harder
+  check (phone text size across every screen), or whatever the owner's playtest notes say.
+Process notes:
+- Two of five ideas already existed in the game: search the code (and README) for an idea before writing it up.
+  (Playbook line added.)
+- A setting that changes how the OS treats the page (audio session) needed thinking about mute, background and other
+  devices; the review caught all three. Next time, list the states a platform setting lives through (muted, hidden,
+  paused, other device) before building; the check should cover each.
 
 ## Playtest notes
 (None yet. Add what the owner says after trying it, with dates.)
