@@ -207,6 +207,7 @@ function printCard(c) {
   L.push('   award cards naming another duck that say whose ' + s.cards.named + '/' + s.cards.naming + '; cards cut off ' + s.cards.cut + (c.n30 ? ' (n30 ' + c.n30.cards.named + '/' + c.n30.cards.naming + ', cut ' + c.n30.cards.cut + ')' : ''));
   if (c.told) L.push('10 events told distance-changing events the audience is told about (drawn call-out, big caption or Bill) ' + c.told.share + ' of ' + c.told.events);
   if (c.phone) L.push('13 phone taps  tap targets >= 24 px on a sideways iPhone ' + c.phone.ok + '/' + c.phone.n + ' (' + c.phone.share + '); median ' + c.phone.median + ' px, smallest ' + c.phone.min + ' px; roster header in view when scrolled: ' + c.phone.header);
+  if (c.phone) L.push('13c phone setup volume slider thumbs under a finger (smallest) ' + c.phone.thumbMin + ' px; empty roster shows where to type names without scrolling ' + c.phone.namesOk + '/' + c.phone.namesN + ' touch screens');
   L.push('8 errors       ' + c.errors + ' page errors; one-by-one shows reaching the crowning ' + (c.classic || []).filter(Boolean).length + '/' + (c.classic || []).length + '   (' + c.secs + ' s)');
   console.log(L.join('\n'));
 }
