@@ -53,6 +53,12 @@
   .touch #roster #rundo { max-width: 600px; }
   .touch #roster.empty .side { order: -1; }   /* nobody on the roster yet: where to type names comes first */
   .touch #modal #smvol { width: 520px !important; }
+  /* a touch screen's volume sliders: a thumb a finger can grab (an iPhone moves a slider only from its thumb) */
+  .touch #modal input[type=range] { -webkit-appearance: none; appearance: none; background: transparent; }
+  .touch #modal input[type=range]::-webkit-slider-runnable-track { height: 20px; border-radius: 10px; background: #d8ccb2; border: 3px solid #1d1d1b; }
+  .touch #modal input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 92px; height: 92px; margin-top: -39px; border-radius: 50%; background: #e8412c; border: 6px solid #1d1d1b; }
+  .touch #modal input[type=range]::-moz-range-track { height: 20px; border-radius: 10px; background: #d8ccb2; border: 3px solid #1d1d1b; }
+  .touch #modal input[type=range]::-moz-range-thumb { width: 84px; height: 84px; border-radius: 50%; background: #e8412c; border: 6px solid #1d1d1b; }
   #turn b { display: block; font-size: 34px; line-height: 1.1; color: var(--gold); }
 
   /* ---------- shared form look (host screens) ---------- */
