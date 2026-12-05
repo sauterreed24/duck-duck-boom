@@ -56,9 +56,9 @@
   /* a touch screen's volume sliders: a thumb a finger can grab (an iPhone moves a slider only from its thumb) */
   .touch #modal input[type=range] { -webkit-appearance: none; appearance: none; background: transparent; }
   .touch #modal input[type=range]::-webkit-slider-runnable-track { height: 20px; border-radius: 10px; background: #d8ccb2; border: 3px solid #1d1d1b; }
-  .touch #modal input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 92px; height: 92px; margin-top: -39px; border-radius: 50%; background: #e8412c; border: 6px solid #1d1d1b; }
+  .touch #modal input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 100px; height: 100px; margin-top: -43px; border-radius: 50%; background: #e8412c; border: 6px solid #1d1d1b; }
   .touch #modal input[type=range]::-moz-range-track { height: 20px; border-radius: 10px; background: #d8ccb2; border: 3px solid #1d1d1b; }
-  .touch #modal input[type=range]::-moz-range-thumb { width: 84px; height: 84px; border-radius: 50%; background: #e8412c; border: 6px solid #1d1d1b; }
+  .touch #modal input[type=range]::-moz-range-thumb { width: 92px; height: 92px; border-radius: 50%; background: #e8412c; border: 6px solid #1d1d1b; }
   #turn b { display: block; font-size: 34px; line-height: 1.1; color: var(--gold); }
 
   /* ---------- shared form look (host screens) ---------- */
@@ -896,7 +896,8 @@ function saveSettings() { Store.set('settings', S.settings); }
 // an iPhone's silent switch silences web audio unless the page asks to be a player ("playback": which also pauses other
 // apps' music while it plays); Safari only, so the setting only shows where the browser has it
 const AUDIO_SESSION = typeof navigator !== 'undefined' && navigator.audioSession && 'type' in navigator.audioSession ? navigator.audioSession : null;
-function applyAudioSession() { if (AUDIO_SESSION) try { AUDIO_SESSION.type = S.settings.silentOk ? 'playback' : 'auto'; } catch (e) { /* not allowed here */ } }
+// (muted, the game lets go of being a player, so other apps' music can come back)
+function applyAudioSession() { if (AUDIO_SESSION) try { AUDIO_SESSION.type = S.settings.silentOk && !S.settings.muted ? 'playback' : 'auto'; } catch (e) { /* not allowed here */ } }
 
 function loadRoster() {
   const r = Store.get('roster', null);
@@ -5089,7 +5090,7 @@ function openSettings(fromPause) {
     '<div class="field">Volume <input type="range" min="0" max="100" id="svol" value="' + Math.round(st.volume * 100) + '"> <span id="svolv">' + Math.round(st.volume * 100) + '%</span></div>' +
     '<label class="field"><input type="checkbox" id="smute"' + (st.muted ? ' checked' : '') + '> Mute (M)</label>' +
     '<div class="field"><label><input type="checkbox" id="smusic"' + (st.music !== false ? ' checked' : '') + '> Music (N)</label> <input type="range" min="0" max="100" id="smvol" value="' + Math.round(st.musicVol * 100) + '" title="Music volume" style="width:200px"> <span id="smvolv">' + Math.round(st.musicVol * 100) + '%</span></div>' +
-    (AUDIO_SESSION ? '<label class="field"><input type="checkbox" id="ssilent"' + (st.silentOk ? ' checked' : '') + '> Sound even when the phone is on silent (pauses other music)</label>' : '') +
+    (AUDIO_SESSION && S.touch ? '<label class="field"><input type="checkbox" id="ssilent"' + (st.silentOk ? ' checked' : '') + '> Sound even when the phone is on silent (pauses other music)</label>' : '') +
     '<label class="field"><input type="checkbox" id="sshake"' + (st.shake ? ' checked' : '') + '> Screen shake</label>' +
     '<label class="field"><input type="checkbox" id="svoice"' + (st.voice ? ' checked' : '') + '> Announcer voice (reads Bill\'s lines aloud)</label>' +
     '<label class="field"><input type="checkbox" id="sturbo"' + (st.turboDefault ? ' checked' : '') + '> Start every show in turbo</label>' +
@@ -5112,9 +5113,9 @@ function openSettings(fromPause) {
       el.querySelector('#svol').oninput = e => { st.volume = e.target.value / 100; el.querySelector('#svolv').textContent = e.target.value + '%'; SFX.setVolume(st.volume); saveSettings(); };
       // during a paused show the sound is held: the level check plays once the show resumes
     el.querySelector('#svol').onchange = () => { if (S.paused && S.pauseHush) S.previewVol = true; else SFX.play('quack', 1.2); };
-      el.querySelector('#smute').onchange = e => { st.muted = e.target.checked; SFX.setMuted(st.muted); if (st.muted) Voice.stop(); saveSettings(); };
+      el.querySelector('#smute').onchange = e => { st.muted = e.target.checked; SFX.setMuted(st.muted); if (st.muted) Voice.stop(); saveSettings(); applyAudioSession(); };
       el.querySelector('#sshake').onchange = e => { st.shake = e.target.checked; saveSettings(); };
-      const sil = el.querySelector('#ssilent'); if (sil) sil.onchange = e => { st.silentOk = e.target.checked; saveSettings(); applyAudioSession(); if (st.silentOk) SFX.play('quack', 1.2); };
+      const sil = el.querySelector('#ssilent'); if (sil) sil.onchange = e => { st.silentOk = e.target.checked; saveSettings(); applyAudioSession(); if (st.silentOk) { if (S.paused && S.pauseHush) S.previewVol = true; else SFX.play('quack', 1.2); } };
       el.querySelector('#smusic').onchange = e => { st.music = e.target.checked; SFX.setMusicOn(st.music); saveSettings(); };
       el.querySelector('#smvol').oninput = e => { st.musicVol = e.target.value / 100; el.querySelector('#smvolv').textContent = e.target.value + '%'; SFX.setMusicLevel(st.musicVol * 2); saveSettings(); };
       el.querySelector('#svoice').onchange = e => { st.voice = e.target.checked; saveSettings(); if (st.voice) { Voice.pause(false); Voice.speak('Bill Featherstone here. Testing, testing.'); } else Voice.stop(); };
@@ -9484,7 +9485,7 @@ CV.addEventListener('pointerup', e => { const p = toLogical(e); const b = hitBut
 document.addEventListener('pointerdown', () => primeAudio(), { capture: true });
 // on a phone, a finger going down doesn't count as a gesture that may start sound: lifting it (or the click after) does
 ['pointerup', 'touchend', 'click'].forEach(ev => document.addEventListener(ev, () => primeAudio(), { capture: true, passive: true }));
-function toggleMute() { primeAudio(); S.settings.muted = !S.settings.muted; SFX.setMuted(S.settings.muted); if (S.settings.muted) Voice.stop(); saveSettings(); Toast.show(S.settings.muted ? 'Muted' : 'Sound on'); }
+function toggleMute() { primeAudio(); S.settings.muted = !S.settings.muted; SFX.setMuted(S.settings.muted); if (S.settings.muted) Voice.stop(); saveSettings(); applyAudioSession(); Toast.show(S.settings.muted ? 'Muted' : 'Sound on'); }
 function typingTarget(e) {
   const t = e.target; if (!t) return false;
   const tag = (t.tagName || '').toLowerCase();
@@ -9633,6 +9634,9 @@ window.DDB = DDB;
 function boot() {
   resize();
   applyAudioSession();
+  // a player keeps sounding in the background (switched to another app, the phone locked): with "sound even on silent"
+  // on, the sound is held while the page is hidden (a drumroll mustn't drone on over the next app), as iOS does otherwise
+  document.addEventListener('visibilitychange', () => { if (AUDIO_SESSION && S.settings.silentOk) SFX.pause(document.hidden || (S.paused && S.pauseHush)); });
   SFX.setVolume(S.settings.volume);
   refreshWorld(true);
   if (S.debugOn) DebugPanel.build();

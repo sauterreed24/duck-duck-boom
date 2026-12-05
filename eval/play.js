@@ -220,19 +220,23 @@ async function main() {
     const off0 = await box(), type0 = await a.page.evaluate(() => navigator.audioSession.type);
     const sil = await a.page.$('#ssilent'); if (sil) { await sil.scrollIntoViewIfNeeded(); await sil.tap(); } await steps(a.page, 5);
     const on = await a.page.evaluate(() => navigator.audioSession.type);
+    // muted, it lets go (other apps' music may come back); hidden (another app, a locked phone), the sound is held
+    const mute = await a.page.evaluate(() => { toggleMute(); const m = navigator.audioSession.type; toggleMute(); return m + '/' + navigator.audioSession.type; });
+    await a.page.evaluate(() => Modal.close()); await steps(a.page, 5);
+    const hide = await a.page.evaluate(async h => { Object.defineProperty(document, 'hidden', { get: () => h.v, configurable: true }); const out = []; for (const v of [true, false]) { h.v = v; document.dispatchEvent(new Event('visibilitychange')); await new Promise(r => setTimeout(r, 150)); out.push(SFX.state); } return out.join('/'); }, { v: false });
     await a.page.reload(); await a.page.waitForFunction(() => typeof S !== 'undefined'); await steps(a.page, 10);
     const kept = await a.page.evaluate(() => navigator.audioSession.type);
     await a.page.evaluate(() => openSettings(false)); await steps(a.page, 5);
     const kbox = await box(); const sil2 = await a.page.$('#ssilent'); if (sil2) { await sil2.scrollIntoViewIfNeeded(); await sil2.tap(); } await steps(a.page, 5);
     const back = await a.page.evaluate(() => navigator.audioSession.type);
     errs += a.errors.length; await a.close();
-    const d = await openGame({ date: DAY });
+    const d = await openGame({ date: DAY, init: STUB });   // (a desktop whose browser has the API too, e.g. Safari on a Mac)
     await d.page.evaluate(() => { for (let i = 0; i < 20; i++) EVAL.step(true); openSettings(false); });
     const none = await d.page.evaluate(() => !document.getElementById('ssilent'));
     errs += d.errors.length; await d.close();
-    check('iPhone on silent: the "sound even on silent" setting starts off, makes the page a player when ticked, is remembered after a reload, and only shows where the browser has it',
-      off0 === false && type0 === 'auto' && on === 'playback' && kept === 'playback' && kbox === true && back === 'auto' && none,
-      'box ' + off0 + ', ' + type0 + ' -> ' + on + ', after reload ' + kept + ' (box ' + kbox + '), unticked ' + back + ', no API: no setting ' + none);
+    check('iPhone on silent: the "sound even on silent" setting starts off, makes the page a player when ticked (not while muted; sound held while hidden), is remembered after a reload, and only shows on a touch screen whose browser has it',
+      off0 === false && type0 === 'auto' && on === 'playback' && mute === 'auto/playback' && hide === 'suspended/running' && kept === 'playback' && kbox === true && back === 'auto' && none,
+      'box ' + off0 + ', ' + type0 + ' -> ' + on + ', muted/unmuted ' + mute + ', hidden/shown ' + hide + ', after reload ' + kept + ' (box ' + kbox + '), unticked ' + back + ', desktop: no setting ' + none);
   }
   check('no page errors in any playthrough', errs === 0, errs + ' errors');
   const fails = checks.filter(c => !c.ok).length;
