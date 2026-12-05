@@ -881,7 +881,7 @@ const Store = (() => {
 // and no camera flash
 const REDUCED_MOTION = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 function defaultSettings() {
-  return { teams: deepClone(C.TEAM_DEFAULTS), volume: 0.6, muted: false, shake: !REDUCED_MOTION, voice: false, turboDefault: false, autoAdvance: false, practice: false, bonusAmmo: false, salvo: true, music: true, musicVol: 0.5 };
+  return { teams: deepClone(C.TEAM_DEFAULTS), volume: 0.6, muted: false, shake: !REDUCED_MOTION, voice: false, turboDefault: false, autoAdvance: false, practice: false, bonusAmmo: false, salvo: true, music: true, musicVol: 0.5, silentOk: false };
 }
 function loadSettings() {
   const s = Object.assign(defaultSettings(), Store.get('settings', {}) || {});
@@ -893,6 +893,10 @@ function loadSettings() {
   return s;
 }
 function saveSettings() { Store.set('settings', S.settings); }
+// an iPhone's silent switch silences web audio unless the page asks to be a player ("playback": which also pauses other
+// apps' music while it plays); Safari only, so the setting only shows where the browser has it
+const AUDIO_SESSION = typeof navigator !== 'undefined' && navigator.audioSession && 'type' in navigator.audioSession ? navigator.audioSession : null;
+function applyAudioSession() { if (AUDIO_SESSION) try { AUDIO_SESSION.type = S.settings.silentOk ? 'playback' : 'auto'; } catch (e) { /* not allowed here */ } }
 
 function loadRoster() {
   const r = Store.get('roster', null);
@@ -5063,7 +5067,7 @@ function importDataFromText(text, confirmed) {
     }
     const n = Store.importAll(obj);
     S.settings = loadSettings(); S.roster = loadRoster(); S.history = loadHistory();
-    SFX.setVolume(S.settings.volume); SFX.setMuted(S.settings.muted);
+    SFX.setVolume(S.settings.volume); SFX.setMuted(S.settings.muted); applyAudioSession();
     S.race = null;
     if (Store.full) Toast.show('Imported, but browser storage is full: not all of it is saved in this browser yet. This session has everything; clear some site data, then import again.', 7000);
     else Toast.show('Imported ' + n + ' sections. ' + S.history.length + ' races in history.' + (savedShow() ? ' The saved show can be resumed from the title screen.' : ''), 3200);
@@ -5085,6 +5089,7 @@ function openSettings(fromPause) {
     '<div class="field">Volume <input type="range" min="0" max="100" id="svol" value="' + Math.round(st.volume * 100) + '"> <span id="svolv">' + Math.round(st.volume * 100) + '%</span></div>' +
     '<label class="field"><input type="checkbox" id="smute"' + (st.muted ? ' checked' : '') + '> Mute (M)</label>' +
     '<div class="field"><label><input type="checkbox" id="smusic"' + (st.music !== false ? ' checked' : '') + '> Music (N)</label> <input type="range" min="0" max="100" id="smvol" value="' + Math.round(st.musicVol * 100) + '" title="Music volume" style="width:200px"> <span id="smvolv">' + Math.round(st.musicVol * 100) + '%</span></div>' +
+    (AUDIO_SESSION ? '<label class="field"><input type="checkbox" id="ssilent"' + (st.silentOk ? ' checked' : '') + '> Sound even when the phone is on silent (pauses other music)</label>' : '') +
     '<label class="field"><input type="checkbox" id="sshake"' + (st.shake ? ' checked' : '') + '> Screen shake</label>' +
     '<label class="field"><input type="checkbox" id="svoice"' + (st.voice ? ' checked' : '') + '> Announcer voice (reads Bill\'s lines aloud)</label>' +
     '<label class="field"><input type="checkbox" id="sturbo"' + (st.turboDefault ? ' checked' : '') + '> Start every show in turbo</label>' +
@@ -5109,6 +5114,7 @@ function openSettings(fromPause) {
     el.querySelector('#svol').onchange = () => { if (S.paused && S.pauseHush) S.previewVol = true; else SFX.play('quack', 1.2); };
       el.querySelector('#smute').onchange = e => { st.muted = e.target.checked; SFX.setMuted(st.muted); if (st.muted) Voice.stop(); saveSettings(); };
       el.querySelector('#sshake').onchange = e => { st.shake = e.target.checked; saveSettings(); };
+      const sil = el.querySelector('#ssilent'); if (sil) sil.onchange = e => { st.silentOk = e.target.checked; saveSettings(); applyAudioSession(); if (st.silentOk) SFX.play('quack', 1.2); };
       el.querySelector('#smusic').onchange = e => { st.music = e.target.checked; SFX.setMusicOn(st.music); saveSettings(); };
       el.querySelector('#smvol').oninput = e => { st.musicVol = e.target.value / 100; el.querySelector('#smvolv').textContent = e.target.value + '%'; SFX.setMusicLevel(st.musicVol * 2); saveSettings(); };
       el.querySelector('#svoice').onchange = e => { st.voice = e.target.checked; saveSettings(); if (st.voice) { Voice.pause(false); Voice.speak('Bill Featherstone here. Testing, testing.'); } else Voice.stop(); };
@@ -5122,7 +5128,7 @@ function openSettings(fromPause) {
       el.querySelector('#dimport').onclick = () => file.click();
       file.onchange = () => { const f = file.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => { if (importDataFromText(String(rd.result))) Modal.close(); }; rd.readAsText(f); };
       el.querySelector('#dpaste').onclick = () => Modal.open('<h2>Import from text</h2><div class="note">Paste the contents of a Duck Duck BOOM! backup file:</div><textarea class="out" id="ptext"></textarea><div class="row"><button class="btn green" id="pgo">Import</button><button class="btn ghost" id="pcancel">Cancel</button></div>', e2 => { e2.querySelector('#pgo').onclick = () => { if (importDataFromText(e2.querySelector('#ptext').value)) Modal.close(); }; e2.querySelector('#pcancel').onclick = () => Modal.close(); });
-      el.querySelector('#dwipe').onclick = () => confirmBox('Erase the roster, settings and the whole Waddle of Fame from this browser? Export first if you want a backup.', 'Erase everything', () => { Store.wipe(); S.settings = loadSettings(); SFX.setVolume(S.settings.volume); SFX.setMuted(S.settings.muted); Voice.stop(); S.roster = []; S.history = []; S.race = null; setPaused(false); go('title'); Toast.show('All Duck Duck BOOM! data erased.'); }, () => openSettings(fromPause));
+      el.querySelector('#dwipe').onclick = () => confirmBox('Erase the roster, settings and the whole Waddle of Fame from this browser? Export first if you want a backup.', 'Erase everything', () => { Store.wipe(); S.settings = loadSettings(); applyAudioSession(); SFX.setVolume(S.settings.volume); SFX.setMuted(S.settings.muted); Voice.stop(); S.roster = []; S.history = []; S.race = null; setPaused(false); go('title'); Toast.show('All Duck Duck BOOM! data erased.'); }, () => openSettings(fromPause));
       const ab = el.querySelector('#dabandon');
       if (ab) ab.onclick = () => confirmBox(S.race && S.race.saved ? (S.race.practice ? 'Close these practice results and go back to the title? (Practice races are not saved.)' : 'Close these results and go back to the title? They are already saved in the Waddle of Fame.') : 'Abandon the current show? Nothing from it will be saved.', S.race && S.race.saved ? 'Close results' : 'Abandon show', () => { if (S.race && S.race.saved) keepFinishedShow(); else Store.del('current'); S.race = null; setPaused(false); go('title'); }, () => openSettings(fromPause));
       el.querySelectorAll('[data-rm]').forEach(bt => bt.onclick = () => { const pi = +bt.dataset.rm; const nm = S.race.players[pi].name; confirmBox('Take ' + nm + "'s duck out of today's show?", 'Remove', () => { removePlayer(pi); setPaused(false); }, () => openSettings(fromPause)); });
@@ -9626,6 +9632,7 @@ window.DDB = DDB;
 
 function boot() {
   resize();
+  applyAudioSession();
   SFX.setVolume(S.settings.volume);
   refreshWorld(true);
   if (S.debugOn) DebugPanel.build();
