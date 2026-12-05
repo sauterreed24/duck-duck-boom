@@ -226,6 +226,23 @@ Process notes:
   routing change needs a check for false positives (lines it should *not* touch), not only the hits.
 - A new check read the same on main and the fix: proving it fails on a broken version caught it (Playbook rule held).
 
+### Session 5, round 7 (2026-12-05): setting up on a phone, and sound on an iPhone on silent
+No playtest notes yet. Baseline reproduced session 4's end exactly (train). Played as a first-time phone host
+(emulated iPhone 13, touch only): after the sample show, the roster to type my own team into showed three empty
+"Nobody yet" teams; the name boxes started a screen further down (0/4 touch screens show them without scrolling), and
+the subtitle said "click". Backlog top: the volume sliders' thumbs measured 4 px under a finger. Sound (the area the last
+round named): a probe counted every sound in 12 shows (about 6 a second in a 30-duck show, at most 8 starting in any
+quarter second); nothing to fix on numbers alone. The known iPhone gap is the silent switch, which mutes all web audio.
+Candidates (predictions before building):
+- **V1 empty roster on a touch screen opens with the name boxes first** (decided when the screen opens, so the box
+  doesn't jump while typing), "tap a name" wording. Predicted: name box in view without scrolling 0/4 → 4/4; desktop
+  pixel-identical.
+- **V2 finger-sized slider thumbs** (touch only, the big button's red). Predicted: thumb 4 px → ≥ 24 px.
+- **V3 "Sound even when the phone is on silent"** in the pause menu, only where the browser has Safari's Audio Session
+  API, default off (it also pauses other apps' music). Predicted: a new playthrough check passes; can't be heard here.
+- Dropped before building: "Bill's tip" (Bill's pick ★ already exists) and a weekly table (the Waddle of Fame has a
+  monthly one). Searching the code first saved two builds.
+
 ## Playtest notes
 (None yet. Add what the owner says after trying it, with dates.)
 

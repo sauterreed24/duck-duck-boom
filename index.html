@@ -51,6 +51,7 @@
   .touch #roster .top { position: sticky; top: -22px; z-index: 2; background: var(--paper); margin: -22px -28px 0; padding: 22px 28px 10px; }
   .touch #roster .row .ammo, .touch #roster .row select { font-size: 34px; min-height: 84px; width: auto; padding: 2px 6px; }
   .touch #roster #rundo { max-width: 600px; }
+  .touch #roster.empty .side { order: -1; }   /* nobody on the roster yet: where to type names comes first */
   .touch #modal #smvol { width: 520px !important; }
   #turn b { display: block; font-size: 34px; line-height: 1.1; color: var(--gold); }
 
@@ -5132,6 +5133,7 @@ const Roster = {
     this.el = document.getElementById('roster');
     this.el.classList.remove('hidden');
     this.undo = null; clearTimeout(this.undoTimer);   // an Undo offer doesn't outlive a visit to the roster
+    this.el.classList.toggle('empty', !S.roster.length);   // (opened with nobody on it: a touch screen shows the name boxes first)
     this.render();
   },
   hide() { if (this.el) this.el.classList.add('hidden'); },
@@ -5299,7 +5301,7 @@ const Roster = {
     const warnText = over.length ? 'Only 40 fit, so ' + over.length + ' sit' + (over.length === 1 ? 's' : '') + ' out: ' + over.slice(0, 3).join(', ') + (over.length > 3 ? ' +' + (over.length - 3) + ' more' : '') : checked === 1 ? 'Solo run: one duck versus the record!' : '';
     const warnFull = over.length ? 'Sitting out: ' + over.join(', ') : warnText;
     this.el.innerHTML =
-      '<div class="top"><div><h1>Who booked today?</h1><div class="sub">' + esc(prettyDate(today)) + ' · tick who booked · click a name to fix it · dots move teams · up to 40 ducks</div></div>' +
+      '<div class="top"><div><h1>Who booked today?</h1><div class="sub">' + esc(prettyDate(today)) + ' · tick who booked · ' + (S.touch ? 'tap' : 'click') + ' a name to fix it · dots move teams · up to 40 ducks</div></div>' +
       '<div style="text-align:right;flex:none"><div class="bar" style="justify-content:flex-end;margin-bottom:6px;flex-wrap:nowrap">' + (this.undo ? '<button class="btn small" id="rundo" title="Put this person back on the roster">↶ Undo: put ' + esc(this.undo.p.name) + ' back</button>' : '') + '<button class="btn small ghost" id="rback">◀ Title</button><button class="btn small ghost" id="rset">Settings</button></div><div class="total">' + checked + ' duck' + (checked === 1 ? '' : 's') + ' booked</div><div class="warn" id="rwarn"' + (warnText ? ' title="' + esc(warnFull) + '"' : '') + '>' + esc(warnText) + '</div></div></div>' +
       (!S.roster.length ? '<div class="stale">New here? <button class="btn small green" id="rsample">Try a practice show with ' + SAMPLE_NAMES.length + ' sample ducks</button> It stays off your roster and the Waddle of Fame.</div>' : '') +
       (stale ? '<div class="stale">' + (oldTicks.length === checked ? 'These ticks are' : oldTicks.length + ' of the ticks are') + ' from ' + esc(prettyDate(oldDay)) + '. New day? <button class="btn small" id="rfresh">' + (oldTicks.length === checked ? 'Untick everyone' : 'Untick those ' + oldTicks.length) + '</button></div>' : '') +
