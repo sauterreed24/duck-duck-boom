@@ -9023,7 +9023,7 @@ function drawSalvoBoard(ctx) {
   const maxH = 880, cap = total > 28 ? 26 : total;
   const rh = clamp(Math.floor((maxH - 70 - (total > cap ? 40 : 10)) / Math.max(1, cap)), 28, 70);
   // more ducks than rows: the top 8 stay put and the rest take turns underneath (a new page every 3.5 s)
-  const keep = 8, per = cap - keep, pages = total > cap ? Math.ceil((total - keep) / per) : 1, pg = total > cap ? Math.floor(S.rt / 3.5) % pages : 0;
+  const lineup = rows.length > 0 && rows.every(e => e.wait), keep = lineup ? 0 : 8, pages = total > cap ? Math.ceil((total - keep) / (cap - keep)) : 1, per = Math.ceil((total - keep) / pages), pg = total > cap ? Math.floor(S.rt / 3.5) % pages : 0;
   rows.forEach((e, i) => { e.rank = i + 1; });
   const shown = total > cap ? rows.slice(0, keep).concat(rows.slice(keep + pg * per, keep + (pg + 1) * per)) : rows;
   const h = 70 + shown.length * rh + (total > cap ? 44 : 12);
@@ -9072,7 +9072,7 @@ function drawSalvoBoard(ctx) {
     }
   });
   SVB.pg = pg;
-  if (total > cap) txt(ctx, 'places ' + (keep + pg * per + 1) + ' to ' + Math.min(total, keep + (pg + 1) * per) + ' of ' + total, x + w / 2, y + 62 + shown.length * rh + 20, { px: 24, color: '#6b6577', sw: 0 });
+  if (total > cap) txt(ctx, (lineup ? 'ducks ' : 'places ') + (keep + pg * per + 1) + ' to ' + Math.min(total, keep + (pg + 1) * per) + ' of ' + total, x + w / 2, y + 62 + shown.length * rh + 20, { px: 24, color: '#6b6577', sw: 0 });
 }
 
 
@@ -9139,7 +9139,7 @@ function derbyLoad(first) {
     if (!S.race || S.screen !== 'launch') return;
     const vol = salvoVolley();
     L.phase = 'derby'; L.pt = 0; L.pl = null; L.q = null; L.tl = null; L.pb = null; L.result = null; L.drum = false; L.replay = false; L.photo = false; L.duckScreen = null; L.curLabel = null;
-    DB.replay = false; DB.result = null; DB.tags = []; DB.lead = null; DB.front = null; DB.drumOn = false; DB.ticks = -1; DB.sndAt = {}; DB.T = 0; DB.rate = 1; DB.home = 0; DB.said = {}; DB.seen = null; DB.winner = null; DB.podT = null; DB.lastCx = null; DB.champ = null;
+    DB.replay = false; DB.result = null; DB.tags = []; DB.lead = null; DB.front = null; DB.drumOn = false; DB.ticks = -1; DB.sndAt = {}; DB.T = 0; DB.rate = 1; DB.home = 0; DB.said = {}; DB.seen = null; DB.winner = null; DB.podT = null; DB.lastCx = null; DB.champ = null; DB.follow = null;
     DB.crs = DERBY.course(R.day, R.len, S.cond);
     if (!R.ft) R.ft = DB.crs.ft;   // (a show resumed from before the rivers grew swims today's river)
     Particles.clear();
@@ -9258,6 +9258,7 @@ function derbyGo(replay) {
   Caps.big(n > 1 ? "AND THEY'RE OFF!" : 'GO!', { px: 96, dur: 1.8, y: 300 });
   if (replay) Caps.big('INSTANT REPLAY', { px: 64, color: '#ffffff', y: 400, delay: 0.1 });
   else if (n > 1) say('drGo', { n }, { delay: 0.4, prio: 1 });
+  if (n > 3 && !S.followTip) { S.followTip = true; setTimeout(() => { if (DB.phase === 'run' && !DB.follow) Toast.show((S.touch ? 'Tap' : 'Click') + ' a name on the leaderboard to follow that duck.', 4500); }, 4000); }
   else say('drGoSolo', { duck: DB.fl[0].pl.duck.name }, { delay: 0.4, prio: 1 });
   if (n > 2) SFX.play('cheer', 1.4);
   SFX.play('splash');
@@ -9353,6 +9354,12 @@ function derbyCamRest(dt) {
   const cam = DB.cam, L0 = DB.crs.ft;
   cam.z = approach(cam.z, 2.2, 1.2, dt); cam.cx = approach(cam.cx, L0 - 40 / cam.z, 1.8, dt);
 }
+function derbyFollowed() { return DB.follow && DB.phase === 'run' ? DB.fl.find(f => f.pl.key === DB.follow) || null : null; }
+function derbyFollow(f) {
+  if (!f || DB.follow === f.pl.key) { DB.follow = null; SFX.play('flip'); return; }
+  DB.follow = f.pl.key; SFX.play('flip');
+  Toast.show('Following ' + f.pl.name + "'s duck, " + f.pl.duck.name + '. ' + (S.touch ? 'Tap' : 'Click') + ' the name again to let go.');
+}
 function derbyCam(dt) {
   const cam = DB.cam, L0 = DB.crs.ft, n = DB.fl.length;
   const racing = DB.fl.filter(f => !f.done).sort((a, b) => b.x - a.x);
@@ -9360,6 +9367,11 @@ function derbyCam(dt) {
   if (DB.home > 0) lead = L0 + 30;
   if (racing.length) back = racing[Math.min(racing.length - 1, n <= 6 ? racing.length - 1 : Math.floor((racing.length - 1) * 0.7))].x;
   back = Math.max(back, lead - 760);
+  // a duck somebody is following stays in the picture (but the winner gets their moment first)
+  const fol = derbyFollowed();
+  if (fol && !fol.done && !(DB.winner && S.rt - DB.winAt < 3.5)) {
+    if (lead - fol.x > 600 || DB.home > 0) { lead = fol.x + 220; back = fol.x - 160; } else back = Math.min(back, fol.x - 60);
+  }
   const z = clamp(1080 / Math.max(120, lead - back + 110), 1.45, DB.T < 2 ? 2.75 : 2.9);
   cam.z = approach(cam.z, z, DB.T < 1.2 ? 0.4 : 1.1, dt);
   const fin = L0 - (DB.home > 0 ? 40 : 330) / cam.z;
@@ -9868,6 +9880,7 @@ function drawDerbyActors(ctx, V, t) {
     const hpx = Math.max(0, f.h) * 4.2, sink = f.h < 0 ? -f.h * 13 : 0;
     const winner = f.pl.key === winKey && (ph === 'result' || ph === 'idle' || (ph === 'run' && f.done)) && n > 1;
     const hop = winner ? Math.abs(Math.sin(t * 5)) * 16 : 0;
+    if (f.pl.key === DB.follow && ph === 'run') { const pa = 0.55 + 0.35 * Math.sin(t * 6); ell(ctx, sx, wy + 3, sz * 0.78, sz * 0.2); ctx.lineWidth = 6; ctx.strokeStyle = 'rgba(74,215,255,' + pa.toFixed(2) + ')'; ctx.stroke(); }
     // its patch of water
     if (hpx < 150 && sink < 20) { ell(ctx, sx, wy + 3, sz * 0.5 * (1 - hpx / 300), sz * 0.11 * (1 - hpx / 300)); ctx.fillStyle = 'rgba(14,52,104,0.28)'; ctx.fill(); }
     if (o.board) { rr(ctx, sx - sz * 0.62, wy - hpx - 9, sz * 1.24, 13, 7); fillStroke(ctx, '#ff6fb5', 3.5); }
@@ -9907,8 +9920,9 @@ function drawDerbyTags(ctx, V) {
   const placed = [];
   const hit = (x, y, w, h) => placed.concat(hud).some(p => Math.abs(p.x - x) < (p.w + w) / 2 + 4 && Math.abs(p.y - y) < (p.h + h) / 2 + 2);
   // who wears a name tag: everyone in a small field; in a big one the front of the race and whoever is in the news
-  const want = f => n <= 10 || f.pl.key === leadKey || called.has(f) || (ph === 'run' ? f.rank <= 3 : (ph === 'result' || ph === 'idle') ? (f.finalRank || 9) <= 3 : false);
-  const list = DB.fl.filter(f => f.sy != null && f.sx > 20 && f.sx < 1480 && want(f)).sort((a, b) => ((b.pl.key === leadKey ? 4 : 0) + (called.has(b) ? 2 : 0)) - ((a.pl.key === leadKey ? 4 : 0) + (called.has(a) ? 2 : 0)) || a.rank - b.rank);
+  const fk = ph === 'run' ? DB.follow : null;
+  const want = f => n <= 10 || f.pl.key === leadKey || f.pl.key === fk || called.has(f) || (ph === 'run' ? f.rank <= 3 : (ph === 'result' || ph === 'idle') ? (f.finalRank || 9) <= 3 : false);
+  const list = DB.fl.filter(f => f.sy != null && f.sx > 20 && f.sx < 1480 && want(f)).sort((a, b) => ((b.pl.key === fk ? 8 : 0) + (b.pl.key === leadKey ? 4 : 0) + (called.has(b) ? 2 : 0)) - ((a.pl.key === fk ? 8 : 0) + (a.pl.key === leadKey ? 4 : 0) + (called.has(a) ? 2 : 0)) || a.rank - b.rank);
   for (const f of DB.fl) f.tagY = null;
   for (const f of list) {
     const tm = teamOf(f.pl), r = S.race.results[f.pl.key];
@@ -9920,12 +9934,13 @@ function drawDerbyTags(ctx, V) {
     let y = f.sy - px * 0.62 - h / 2, lvl = 0;
     while (lvl < 6 && hit(x, y, w, h)) { y -= h + 3; lvl++; }
     if (hit(x, y, w, h) || y < 150) continue;
-    placed.push({ x, y, w, h, label, tm, lvl, f, isLead: f.pl.key === leadKey && n > 1 });
+    placed.push({ x, y, w, h, label, tm, lvl, f, isLead: f.pl.key === leadKey && n > 1, fol: f.pl.key === fk });
     f.tagY = y - h / 2;
   }
   for (const p of placed) if (p.lvl > 0) { ctx.beginPath(); ctx.moveTo(p.x, p.y + p.h / 2); ctx.lineTo(p.f.sx, p.f.sy - px * 0.4); ctx.lineWidth = 2.5; ctx.strokeStyle = OUT; ctx.stroke(); }
   for (const p of placed) {
     const { x, y, w, h, tm } = p, dark = inkOn(tm.color) === OUT;
+    if (p.fol) { rr(ctx, x - w / 2 - 6, y - h / 2 - 6, w + 12, h + 12, 13); ctx.lineWidth = 5; ctx.strokeStyle = '#4ad7ff'; ctx.stroke(); }
     rr(ctx, x - w / 2, y - h / 2, w, h, 9); fillStroke(ctx, tm.color, 3);
     txt(ctx, p.label, x, y + 1, { px: fpx, color: dark ? OUT : '#fff', sw: 0, maxW: w - 12 });
     if (p.isLead) { ctx.save(); ctx.translate(x, y - h / 2 - 16 + Math.sin(S.time * 5) * 2); ctx.beginPath(); ctx.moveTo(-17, 9); ctx.lineTo(-19, -9); ctx.lineTo(-8, 0); ctx.lineTo(0, -12); ctx.lineTo(8, 0); ctx.lineTo(19, -9); ctx.lineTo(17, 9); ctx.closePath(); fillStroke(ctx, '#ffd23f', 3.5); ctx.restore(); }
@@ -10026,6 +10041,7 @@ function drawDerbyHUD(ctx, V) {
   if (S.turbo) badge('TURBO 2x', '#9be58b');
   if (R.practice) badge('PRACTICE', '#8fd3ff');
   if (DB.replay) badge('REPLAY', '#ffffff');
+  { const fol = derbyFollowed(); if (fol) badge('FOLLOWING ' + fol.pl.name.toUpperCase(), '#4ad7ff'); }
   if (ph === 'run' && DB.rate < 0.6) badge('SLOW MOTION', '#ffd23f');
   drawDerbyBoard(ctx);
   derbyKeys(ctx, ph);
@@ -10089,7 +10105,8 @@ function drawDerbyBoard(ctx) {
   const x = 1500, y = 14, w = 404, total = rows.length;
   const maxH = 880, cap = total > 28 ? 26 : total;
   const rh = clamp(Math.floor((maxH - 70 - (total > cap ? 40 : 10)) / Math.max(1, cap)), 28, 70);
-  const keep = 8, per = cap - keep, pages = total > cap ? Math.ceil((total - keep) / per) : 1, pg = total > cap ? Math.floor(S.rt / 3.5) % pages : 0;
+  // (before the start nobody has a place yet: the lineup pages through whole, with no top rows held back)
+  const lineup = rows.length > 0 && rows.every(e => e.wait), keep = lineup ? 0 : 8, pages = total > cap ? Math.ceil((total - keep) / (cap - keep)) : 1, per = Math.ceil((total - keep) / pages), pg = total > cap ? Math.floor(S.rt / 3.5) % pages : 0;
   rows.forEach((e, i) => { e.rank = i + 1; });
   const shown = total > cap ? rows.slice(0, keep).concat(rows.slice(keep + pg * per, keep + (pg + 1) * per)) : rows;
   const h = 70 + shown.length * rh + (total > cap ? 44 : 12);
@@ -10119,6 +10136,12 @@ function drawDerbyBoard(ctx) {
     if (first) { rr(ctx, x + 8, ry + 1, w - 16, rh - 3, Math.min(14, rh / 3)); ctx.fillStyle = 'rgba(255,210,63,0.5)'; ctx.fill(); }
     else if (e.settled && (e.rank === 2 || e.rank === 3) && total > 3) { rr(ctx, x + 8, ry + 1, w - 16, rh - 3, Math.min(14, rh / 3)); ctx.fillStyle = e.rank === 2 ? 'rgba(190,200,214,0.6)' : 'rgba(222,160,110,0.5)'; ctx.fill(); }
     const cy = ry + rh / 2;
+    const hf = ph === 'run' && inHeat.get(pl.key);
+    if (hf) {
+      if (pl.key === DB.follow) { rr(ctx, x + 8, ry + 1, w - 16, rh - 3, Math.min(14, rh / 3)); ctx.lineWidth = 4; ctx.strokeStyle = '#2a9fd0'; ctx.stroke(); }
+      else if (S.hover === 'dbf' + pl.key) { rr(ctx, x + 8, ry + 1, w - 16, rh - 3, Math.min(14, rh / 3)); ctx.fillStyle = 'rgba(74,215,255,0.22)'; ctx.fill(); }
+      S.buttons.push({ id: 'dbf' + pl.key, x: x + 8, y: ry, w: w - 16, h: rh, fn: () => derbyFollow(hf) });
+    }
     txt(ctx, e.wait ? '·' : String(e.rank), x + 30, cy, { px: npx + 2, color: OUT, sw: 0 });
     const mv = running && e.live ? DBB.mv[e.pl.key] : null, ma = mv ? 1 - (S.rt - mv.t) / 1.6 : 0;
     if (ma > 0) {   // ▲ gained places, ▼ lost them (with portraits: in the free corner on the name line, with the count)
@@ -10145,7 +10168,7 @@ function drawDerbyBoard(ctx) {
     }
   });
   DBB.pg = pg;
-  if (total > cap) txt(ctx, 'places ' + (keep + pg * per + 1) + ' to ' + Math.min(total, keep + (pg + 1) * per) + ' of ' + total, x + w / 2, y + 62 + shown.length * rh + 20, { px: 24, color: '#6b6577', sw: 0 });
+  if (total > cap) txt(ctx, (lineup ? 'ducks ' : 'places ') + (keep + pg * per + 1) + ' to ' + Math.min(total, keep + (pg + 1) * per) + ' of ' + total, x + w / 2, y + 62 + shown.length * rh + 20, { px: 24, color: '#6b6577', sw: 0 });
 }
 
 

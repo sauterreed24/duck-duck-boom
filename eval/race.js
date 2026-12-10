@@ -102,6 +102,25 @@ async function main() {
   await g.page.keyboard.press('p'); await steps(g.page, 30);
   const c = await state(g.page);
   check('P again and they swim on', !c.paused && c.T > b.T);
+  // click a name on the board to follow that duck: the camera keeps it in the picture; click again to let go
+  const rowAt = id => g.page.evaluate(id => { const bs = S.buttons.filter(b => /^dbf/.test(b.id)); const b = id ? bs.find(b => b.id === id) : bs[bs.length - 1]; return b ? { id: b.id, x: (b.x + b.w / 2) * VIEW.scale + VIEW.ox, y: (b.y + b.h / 2) * VIEW.scale + VIEW.oy } : null; }, id);
+  const back = await rowAt();
+  if (back) await g.page.mouse.click(back.x, back.y);
+  await steps(g.page, 2);
+  const fol0 = await g.page.evaluate(() => DB.follow);
+  let inView = 0, outView = 0;
+  for (let i = 0; i < 40; i++) {
+    await steps(g.page, 30);
+    const v = await g.page.evaluate(() => { const f = DB.fl.find(f => f.pl.key === DB.follow); return f && DB.phase === 'run' && !f.done && !(DB.winner && S.rt - DB.winAt < 4.5) && DB.T > 0 ? (f.sx > 0 && f.sx < 1480 ? 1 : 0) : -1; });
+    if (v === 1) inView++; else if (v === 0) outView++;
+  }
+  const row2 = await rowAt('dbf' + fol0);
+  if (row2) await g.page.mouse.click(row2.x, row2.y);
+  await steps(g.page, 2);
+  const fol1 = await g.page.evaluate(() => DB.follow);
+  if (row2) await g.page.mouse.click(row2.x, row2.y);   // (and follow it again through the skip and the replay)
+  await steps(g.page, 2);
+  check('a click on a name on the board follows that duck: it stays in the picture; a second click lets go', back && fol0 && 'dbf' + fol0 === back.id && inView > 10 && outView === 0 && fol1 === null, JSON.stringify({ fol0, inView, outView, fol1 }));
   // skip, then the replay: the same race again, nothing recorded twice
   await g.page.keyboard.press('s'); await steps(g.page, 10);
   const sk = await state(g.page), skT = await times(g.page);
