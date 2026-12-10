@@ -3,7 +3,9 @@
 // real keyboard, DOM and touch input.
 //   1. a host picks Duck race on the roster and plays the whole show: start line -> race -> results -> podium -> DONE
 //   2. pause mid-race freezes the river; P resumes
-//   3. reload mid-race resumes the same race with the same times
+//   3. reload mid-race resumes the same race with the same times; the title draws while a show is in progress; a race
+//      resumed after everybody is home shows the field at the finish and replays; Settings closed with Escape gives
+//      Space back to the big button
 //   4. a host mashing keys (Space, S, R, T, P, M, N) and resizing the window still reaches the podium, same times
 //   5. fairness: the size of the field, a late heat and a removed duck never change anybody's time
 //   6. every river length under every rule of the day, from one duck to forty: no errors, nothing broken on screen
@@ -122,11 +124,37 @@ async function main() {
   await setup(g.page);
   st = await state(g.page);
   check('after a reload the title offers RESUME SHOW', st.big === 'RESUME SHOW', st.big);
+  const tb = await steps(g.page, 6).then(() => g.page.evaluate(() => S.buttons.map(b => b.id))).catch(e => ['(error: ' + String(e.message).split('\n')[0] + ')']);
+  check('the title draws all its buttons while a show is in progress (resume, start a new show, fame, settings)', ['big', 'newshow', 'fame', 'settings'].every(id => tb.includes(id)) && !g.errors.length, tb.join(',') + (g.errors.length ? ' / ' + g.errors[0].slice(0, 80) : ''));
   await g.page.keyboard.press('Space'); await steps(g.page, 30);
   st = await state(g.page);
   check('RESUME SHOW goes straight back to the start line with the same race', st.screen === 'launch' && st.mode === 'derby' && await g.page.evaluate(id => S.race && S.race.id === id, raceId), st.screen + '/' + st.phase);
   st = await hostUntil(g.page, s => s.screen === 'results', 60 * 120);
   check('the resumed race gives every duck exactly the time the uninterrupted one did', same(await times(g.page), calm));
+  errs += g.errors.length;
+  await g.close();
+
+  // ---- 3b. a race resumed once everybody is home; Settings closed with Escape ----
+  g = await openGame({ date: DAY });
+  await setup(g.page);
+  await toRoster(g.page);
+  await g.page.click('#rset'); await steps(g.page, 5);
+  const esc = { open: await g.page.evaluate(() => Modal.isOpen) };
+  await g.page.keyboard.press('Escape'); await steps(g.page, 5);
+  esc.closed = !(await g.page.evaluate(() => Modal.isOpen));
+  await g.page.keyboard.press('Space'); await steps(g.page, 20);
+  esc.after = await g.page.evaluate(() => ({ screen: S.screen, open: Modal.isOpen }));
+  check('Settings closed with Escape gives Space back to the big red button (it does not open Settings again)', esc.open && esc.closed && esc.after.screen === 'reveal' && !esc.after.open, JSON.stringify(esc));
+  st = await hostUntil(g.page, s => s.phase === 'run', 60 * 60);
+  await g.page.keyboard.press('s'); await steps(g.page, 30);
+  const doneT = await times(g.page);
+  await g.page.reload(); await g.page.waitForFunction(() => typeof S !== 'undefined');
+  await setup(g.page); await steps(g.page, 6);
+  await g.page.keyboard.press('Space'); await steps(g.page, 40);
+  const park = await g.page.evaluate(() => ({ screen: S.screen, phase: DB.phase, n: DB.fl.length, home: DB.fl.filter(f => f.done).length, big: Big.label }));
+  await g.page.keyboard.press('r'); await steps(g.page, 90);
+  const rp2 = await g.page.evaluate(() => ({ phase: DB.phase, replay: DB.replay, T: DB.T }));
+  check('a race resumed after everybody is home shows the whole field at the finish, and R replays it', park.screen === 'launch' && park.phase === 'idle' && park.n === NAMES.length && park.home === NAMES.length && park.big === 'SEE RESULTS' && rp2.phase === 'run' && rp2.replay && rp2.T > 0.5 && same(await times(g.page), doneT), JSON.stringify(park));
   errs += g.errors.length;
   await g.close();
 
@@ -185,6 +213,13 @@ async function main() {
   check('auto-advance and turbo: the show runs itself to the podium, same times', auto.screen === 'results' && auto.heats === 1 && auto.showT < base.showT + 20 && same(auto.times, base.times), auto.screen + ', ' + auto.presses + ' presses, ' + (auto.showT || 0).toFixed(0) + ' s');
   const prac = await run({ names: NAMES, toResults: true }), real = await run({ names: NAMES, toResults: true, practice: false });
   check('a practice race is not saved; a real one is', !prac.saved && real.saved && same(real.times, base.times));
+  // the last race's winner is the defending champion: tagged on the start line, named by Bill, and the outcome called
+  const champOf = name => ({ day: DAY, seed: SEED, names: NAMES, practice: false, toResults: true, history: [{ id: 'h0', date: '2026-06-15', mode: 'derby', n: 4, res: [{ p: 'Zed', dist: 9000 }, { p: name, dist: 8000 }] }, { id: 'h1', date: '2026-06-16', mode: 'derby', n: 4, res: [{ p: name, dist: 9000 }, { p: 'Zed', dist: 8000 }] }] });
+  const winName = NAMES.find(nm => nm.toLowerCase() === base.order[0]), loseName = NAMES.find(nm => nm !== winName);
+  const chW = await g.page.evaluate(o => EVAL.runRace(o), champOf(winName));
+  const chL = await g.page.evaluate(o => EVAL.runRace(o), champOf(loseName));
+  const said = (r, re) => r.bill.some(l => re.test(l.text));
+  check('the last race\'s winner defends the title: tagged at the start line, named by Bill, and the outcome called either way', !chW.error && !chL.error && chW.tags.some(t => t.text === 'DEFENDING CHAMP') && chW.bill.some(l => ['lineup', 'armed', 'countdown'].includes(l.ph) && l.text.includes(winName)) && said(chW, /AGAIN|defends|in a row|straight/) && said(chL, /dethroned|reign|new champion|champ falls/i) && same(chW.times, base.times), winName + ' / ' + loseName);
   // the story Bill tells is the race that was run
   const nameOf = new Map(base.people.map(p => [p.key, p]));
   const winLines = base.bill.filter(l => /crosses first|takes the Golden Loaf|wins|WINS|first to the loaf|photo/i.test(l.text));

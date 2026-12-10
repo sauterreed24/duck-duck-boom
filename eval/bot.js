@@ -144,8 +144,9 @@
         if (ph === 'run') {
           const lead = DB.lead ? DB.lead.pl.key : null;
           if (lead !== lastLead) { rec.leads.push([DB.T, lead]); lastLead = lead; }
-          for (const g of DB.tags) if (!g._seen) { g._seen = 1; rec.tags.push({ T: DB.T, key: g.f.pl.key, text: g.text }); }
         }
+        // (call-outs on the start line too: the defending champion's)
+        if (S.screen === 'launch') for (const g of DB.tags) if (!g._seen) { g._seen = 1; rec.tags.push({ T: DB.T, key: g.f.pl.key, text: g.text, ph }); }
         for (const b of Caps.bigs) if (!b._seen && S.rt >= b.t0) { b._seen = 1; rec.bigs.push(String(b.text)); }
         if (Caps.cur && Caps.cur.text !== lastCap) { lastCap = Caps.cur.text; rec.bill.push({ t: S.rt - t0, ph, text: lastCap, who: Caps.cur.who ? Caps.cur.who.map(p => p.key) : [] }); if (/undefined|NaN|\{\w+\}|\[object/.test(lastCap)) rec.bad.push('bill: ' + lastCap); }
         if (ph === 'idle' && late.length && R.idx >= R.queue.length) { for (const nm of late) addLatePlayer(nm, 0); late = []; continue; }

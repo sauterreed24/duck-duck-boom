@@ -803,68 +803,73 @@ C.DERBY_EVENTS = {
   hooked: { tag: 'HOOKED!', kind: 'obstacle', score: 54, sfx: 'twang', hl: '{duck} got caught on a fishing line' },
 };
 Object.assign(C.LINES, {
-  drLineup: ['{n} ducks to the start line! One river, one Golden Loaf.', 'Welcome to the Duck Race! {n} ducks are finding their lanes.', '{n} ducks are taking their marks. The river has been warned.', 'Everybody in the water! {n} ducks, first to the finish line takes the loaf.'],
+  drLineup: ['{n} ducks to the start line! One river, one Golden Loaf.', 'Welcome to the Duck Race! {n} ducks are finding their lanes.', '{n} ducks are taking their marks. The river has been warned.', 'Everybody in the water! {n} ducks, first to the finish line takes the loaf.', '{n} ducks at the start line. This meeting could have been a race, so we made it one.', 'Welcome to the only meeting today with a clear winner! {n} ducks, one loaf.', '{n} ducks in the water. Cameras on, please. Yes, you too.', '{n} ducks have accepted the invite. Several of them read the agenda.'],
   drSolo: ['One duck, one river: {duck} against the clock!', 'A solo swim! {duck} races the stopwatch.'],
-  drArmed: ['The ducks are set. Count it down with me!', 'On your marks! Press the button and Thunderbill fires the starting gun.', 'Paddles ready! Thunderbill has the starting gun. It is also a cannon.', 'Everybody is on the line. Somebody count us in!'],
-  drGo: ["And they're off! {n} ducks, paddling like it's bread o'clock!", 'They are away! A clean start. Mostly.', 'The Duck Race is on! Everybody look busy!', 'GO GO GO! The river is full of ducks!'],
+  drArmed: ['The ducks are set. Count it down with me!', 'On your marks! Press the button and Thunderbill fires the starting gun.', 'Paddles ready! Thunderbill has the starting gun. It is also a cannon.', 'Everybody is on the line. Somebody count us in!', 'Ducks, please stay on mute until the starting cannon.', 'Final checks: paddles, feathers, sense of purpose. Count it down!', 'Thunderbill is holding the starting cannon. Nobody make any sudden movements.', 'Everybody ready? Great. Nobody say "quick question" now.'],
+  drGo: ["And they're off! {n} ducks, paddling like it's bread o'clock!", 'They are away! A clean start. Mostly.', 'The Duck Race is on! Everybody look busy!', 'GO GO GO! The river is full of ducks!', "And they're off! Somebody update the calendar invite!", 'GO! Like a reply-all, there is no stopping it now!', "They're away, and already more productive than most Mondays!", "And they're off! {n} ducks, zero agendas!"],
   drGoSolo: ["And {duck} is off! Just a duck, a river and a dream.", '{duck} is away! The clock is running!'],
-  drLead: ['{duck} takes the lead!', '{duck} paddles to the front!', 'New leader: {duck}!', "It's {duck} in front now!", '{duck} noses ahead!', 'Here comes {duck}, into first!', '{duck} hits the front!', 'And now it is {duck} leading the way!', '{duck} sweeps past into the lead!', 'Change at the top! {duck} goes first!', '{duck} grabs the front spot and means it!', 'A new duck in front: it is {duck}!'],
-  drCall: ['{duck} leads by {gap}.', '{duck} out in front by {gap}, {other} giving chase.', "It's {duck} from {other}, {gap} between them.", '{duck} by {gap} over {other}.', '{duck} still leads. {other} is {gap} back.', '{other} is hunting {duck} down: {gap} in it.', '{duck} sets the pace, {gap} up on {other}.', '{other} wants it! Just {gap} behind {duck}.', 'Still {duck} in front, {other} chasing, {gap} apart.', '{duck} is paddling like the loaf is watching. {gap} clear.'],
-  drTight: ['{n} ducks within a duck-length of the lead!', 'It is a pack out there: {n} ducks side by side!', 'You could throw a blanket over the first {n}!', 'Nothing in it! {n} ducks beak to beak at the front!', 'A traffic jam at the front! {n} ducks and one Golden Loaf!', '{n} ducks in a bunch! Somebody make a move!'],
-  drQuarter: ['A quarter of the way down, and {duck} leads!', 'First buoy! {duck} in front, {other} right behind.', "We're a quarter of the way in: {duck} from {other}.", 'Past the first buoy, and it is {duck} setting the pace!'],
-  drThreeQ: ["Three quarters gone! {duck} leads, {other} isn't done yet!", 'The last buoy! {duck} in front by {gap}!', 'Three quarters down the river: {duck}, then {other}!', 'Into the last quarter! {duck} leads by {gap}!'],
-  drColor: ["{duck} is having a lovely time out there. {player} looks nervous.", '{duck} has not blinked since the starting gun.', 'Keep an eye on {duck}. Something about the paddling.', '{duck} looks very focused. Or confused. Hard to tell.', "{player}, your duck {duck} is still out there giving it everything!", '{duck} is saving something for the finish. Maybe.', "I'm told {duck} trained for this in a bathtub.", '{duck}, steady as a bath toy. Which it technically is.'],
-  drDuel: ['It is a DUEL! {duck} and {other} cannot shake each other!', '{duck} and {other} swap the lead AGAIN! Pick a side, everybody!', 'Back and forth! {duck} and {other} will not give an inch!', 'These two again! {duck} takes it back from {other}!'],
-  drHalf: ['Halfway down the river, and {duck} leads!', "That's the halfway buoy! {duck} in front, {other} right there.", 'Halfway home! {duck} leads the way.', 'Half the river gone! {duck} out in front, {other} next.'],
-  drStretch: ['Into the final stretch! {duck} leads by {gap}!', 'Final stretch! It is {duck} from {other}!', 'Here comes the finish line! {duck} in front, but {other} is coming!', 'The loaf is in sight! {duck} leads {other} by {gap}!'],
-  drPhoto: ['PHOTO FINISH! {duck} gets there by {margin}!', '{duck} by a beak! Just {margin} in it!', "It's {duck}! By {margin}! Somebody check the photo!", 'What a finish! {duck} wins it by {margin}!'],
-  drWin: ['{duck} WINS THE DUCK RACE!', '{duck} crosses first! What a swim for {player}!', "It's {duck}! First across the line, in {time}!", '{duck} takes it in {time}! Take a bow, {player}!', 'First to the loaf: {duck}! {player}, that is your duck!'],
-  drWire: ['{duck} led from the start line to the finish line! Wire to wire!', 'Nobody ever got past {duck}. A wire-to-wire win!', '{duck} went to the front and stayed there. Wire to wire!'],
-  drComeback: ['{duck} was {rank} at the halfway buoy, and WON! What a comeback!', 'From {rank} at halfway to first at the line: {duck}!', '{duck} came from {rank} to take it! Never count a duck out!'],
+  drLead: ['{duck} takes the lead!', '{duck} paddles to the front!', 'New leader: {duck}!', "It's {duck} in front now!", '{duck} noses ahead!', 'Here comes {duck}, into first!', '{duck} hits the front!', 'And now it is {duck} leading the way!', '{duck} sweeps past into the lead!', 'Change at the top! {duck} goes first!', '{duck} grabs the front spot and means it!', 'A new duck in front: it is {duck}!', '{duck} takes the lead and would like that noted in the minutes!', '{duck} moves to the front. Promotion pending!', '{duck} is in front! Somebody update the spreadsheet!', 'New leader: {duck}! What a career move!', '{duck} takes over at the top. Effective immediately!', '{duck} goes to the front like it spotted the last bagel in the break room!', '{duck} leads! That is going straight into the quarterly highlights!'],
+  drCall: ['{duck} leads by {gap}.', '{duck} out in front by {gap}, {other} giving chase.', "It's {duck} from {other}, {gap} between them.", '{duck} by {gap} over {other}.', '{duck} still leads. {other} is {gap} back.', '{other} is hunting {duck} down: {gap} in it.', '{duck} sets the pace, {gap} up on {other}.', '{other} wants it! Just {gap} behind {duck}.', 'Still {duck} in front, {other} chasing, {gap} apart.', '{duck} is paddling like the loaf is watching. {gap} clear.', '{duck} leads by {gap}. {other} is drafting an email about it.', '{duck} by {gap}. {other} would like to circle back on that.', '{other} is {gap} behind {duck} and has started a group chat about it.', '{duck} still leads by {gap}. {other} is pretending that was the plan.', '{duck} up by {gap}, {other} in hot pursuit. Lukewarm pursuit. Pursuit.', '{duck} is {gap} clear and has not checked its messages once.', '{duck} by {gap}. {other} is giving 110 percent, which is not how percentages work.'],
+  drTight: ['{n} ducks within a duck-length of the lead!', 'It is a pack out there: {n} ducks side by side!', 'You could throw a blanket over the first {n}!', 'Nothing in it! {n} ducks beak to beak at the front!', 'A traffic jam at the front! {n} ducks and one Golden Loaf!', '{n} ducks in a bunch! Somebody make a move!', '{n} ducks at the front and none of them will take the action item!', '{n} ducks side by side. That is the most aligned this team has ever been!', 'A {n}-way tie at the top! Somebody book a follow-up!', "{n} ducks in a bunch at the front! It is like the coffee machine at nine o'clock!"],
+  drQuarter: ['A quarter of the way down, and {duck} leads!', 'First buoy! {duck} in front, {other} right behind.', "We're a quarter of the way in: {duck} from {other}.", 'Past the first buoy, and it is {duck} setting the pace!', 'Quarterly update: {duck} leads, {other} is trending upward!', 'Q1 results are in! {duck} in front, {other} with strong projections!'],
+  drThreeQ: ["Three quarters gone! {duck} leads, {other} isn't done yet!", 'The last buoy! {duck} in front by {gap}!', 'Three quarters down the river: {duck}, then {other}!', 'Into the last quarter! {duck} leads by {gap}!', 'Three quarters done! {duck} leads by {gap}. Q4 is always the crunch!', 'End-of-quarter crunch! {duck} leads {other} by {gap}!'],
+  drColor: ["{duck} is having a lovely time out there. {player} looks nervous.", '{duck} has not blinked since the starting gun.', 'Keep an eye on {duck}. Something about the paddling.', '{duck} looks very focused. Or confused. Hard to tell.', "{player}, your duck {duck} is still out there giving it everything!", '{duck} is saving something for the finish. Maybe.', "I'm told {duck} trained for this in a bathtub.", '{duck}, steady as a bath toy. Which it technically is.', '{duck} is paddling with the energy of someone whose meeting just got cancelled.', '{duck} is in the zone. Please do not schedule anything over it.', '{player} has gone very quiet. That is the sound of hope.', 'Fun fact: {duck} has never once read the terms and conditions.', '{duck} is out there living its best life. Mid-pack. Unbothered.', 'A word for {duck}: a solid, dependable race. Meets expectations!', '{duck} is paddling exactly as fast as it wants to, and not one inch faster.', 'Shout-out to {duck}, who brought snacks for everybody. Not relevant. Just nice.', '{duck} is on a personal journey right now. Let us give it some space.', 'I am told {duck} has a five-year plan. Step one: this river.', '{player}, your duck {duck} says hi. It is very busy, but it says hi.', '{duck} has its race face on. It looks exactly like its regular face.'],
+  drLateLead: ['{duck} hits the front with the finish line in sight!', 'Oh, {duck} comes through LATE! Where did THAT come from?', 'A late charge! {duck} storms past {other}!', '{duck} saved the best for last!', '{duck} left it to the last minute, like every project ever, and takes the lead!', '{duck} sneaks past {other}! That was NOT on the roadmap!'],
+  drChamp: ['Our defending champion is in the water: {duck}, for {player}!', 'Watch out for {duck}. {player} won the last race and has mentioned it once or twice.', 'The champ is back! {player}, please remain humble. Please.', '{duck} won the last race. {player} has already updated their email signature.'],
+  drChampRun: ['{duck} is going for {n} in a row for {player}! Somebody stop this duck!', '{n} in a row on the line for {player}! Is this a race or a dynasty?', '{player} is chasing {n} straight. The rest of you, please try harder.'],
+  drChampAgain: ['The champ does it AGAIN! That is {n} in a row for {player}!', '{duck} defends the title! {player}, save some loaf for the rest of us!', '{n} straight for {player}! The trophy cabinet needs a bigger shelf!'],
+  drDethroned: ['A new champion! {champ}, your reign is over. It was a lovely reign.', 'The defending champion has been dethroned! The loaf has a new home: {duck}!', 'The champ falls! Long live the new champion, {duck}!', 'New champion, {duck}! {champ}, the loaf thanks you for your service.'],
+  drDuel: ['It is a DUEL! {duck} and {other} cannot shake each other!', '{duck} and {other} swap the lead AGAIN! Pick a side, everybody!', 'Back and forth! {duck} and {other} will not give an inch!', 'These two again! {duck} takes it back from {other}!', '{duck} and {other} again! This rivalry now has its own channel!', '{duck} takes it back from {other}! Somebody get these two a mediator!'],
+  drHalf: ['Halfway down the river, and {duck} leads!', "That's the halfway buoy! {duck} in front, {other} right there.", 'Halfway home! {duck} leads the way.', 'Half the river gone! {duck} out in front, {other} next.', 'Halfway! {duck} is crushing it. {other} is crushing it slightly less.', 'Halfway home, and {duck} leads! Let us take a quick five-minute break. No we will not.', 'Halfway! {duck} in front, {other} on track to meet expectations!'],
+  drStretch: ['Into the final stretch! {duck} leads by {gap}!', 'Final stretch! It is {duck} from {other}!', 'Here comes the finish line! {duck} in front, but {other} is coming!', 'The loaf is in sight! {duck} leads {other} by {gap}!', 'Final stretch! {duck} leads by {gap}! This is not a drill! It is a duck!', 'Here comes the deadline! {duck} in front, {other} pulling an all-nighter!', 'Home stretch! {duck} by {gap}! Everybody unmute and CHEER!'],
+  drPhoto: ['PHOTO FINISH! {duck} gets there by {margin}!', '{duck} by a beak! Just {margin} in it!', "It's {duck}! By {margin}! Somebody check the photo!", 'What a finish! {duck} wins it by {margin}!', 'PHOTO FINISH! {duck} by {margin}! That one needs a second reviewer!', '{duck} by {margin}! I need to lie down. On a lily pad.', 'By {margin}! {duck}! I have aged a full fiscal year!'],
+  drWin: ['{duck} WINS THE DUCK RACE!', '{duck} crosses first! What a swim for {player}!', "It's {duck}! First across the line, in {time}!", '{duck} takes it in {time}! Take a bow, {player}!', 'First to the loaf: {duck}! {player}, that is your duck!', '{duck} WINS! {player}, put that on your performance review!', '{duck} wins it! {player}, you may now be insufferable until lunch!', '{duck} takes the loaf! {player}, update your email signature!', 'It is {duck}! {player} is now the most important person on this call!'],
+  drWire: ['{duck} led from the start line to the finish line! Wire to wire!', 'Nobody ever got past {duck}. A wire-to-wire win!', '{duck} went to the front and stayed there. Wire to wire!', '{duck} led the entire way! Strong start, strong middle, strong finish. Textbook!'],
+  drComeback: ['{duck} was {rank} at the halfway buoy, and WON! What a comeback!', 'From {rank} at halfway to first at the line: {duck}!', '{duck} came from {rank} to take it! Never count a duck out!', '{duck} was {rank} at halfway and WON! Never underestimate a duck with a plan!'],
   drRecord: ['A NEW RIVER RECORD! {duck} in {time}!', '{time}! Nobody has paddled this river faster than {duck}!', 'Rewrite the record book: {duck}, {time}!'],
   drSoloEnd: ['{duck} stops the clock at {time}!', '{time} for {duck}! The river is impressed.'],
   drLate: ['{duck} is home in {time}: {rank} on the board!', 'A late swim, and {duck} slots in {rank} with {time}!'],
-  drLast: ['And here comes {duck} to bring it home. Every paddle counts!', 'Last across is {duck}. The river thanks you for your visit.', '{duck} completes the set! Everybody is home.', '{duck} brings up the rear, and looks great doing it.'],
-  drStill: ['Still {n} ducks out on the river!', '{n} ducks still paddling for the line!', 'The loaf is gone, but {n} ducks are still racing for pride!', 'There are {n} ducks still swimming, and every one of them counts!'],
-  drWave: ['Here comes a wave! Who can surf?', 'WAVE! Hang ten, everybody! Or hang webbed.', 'Big wave rolling down the river! Catch it if you can!'],
-  drz_rapids: ['Rapids ahead! Hold on to your hats!', 'White water! This is where it gets bumpy.', 'Into the rapids! Free speed for the brave.'],
-  drz_lilies: ['Into the lily pads! Hop them or get tangled.', 'Lily pad field! Mind your feet.', 'Lily pads everywhere. This could get sticky.'],
-  drz_ice: ['Ice floes ahead! It is about to get slippery.', 'Onto the ice! Nobody packed skates.'],
-  drz_bread: ['Free bread on the river! Eyes forward, ducks. EYES FORWARD.', 'Uh oh. Somebody left bread floating out there.', 'Bread ahead! This is a test of character.'],
-  drz_goose: ['Goose ahead! Paddle quietly and nobody gets honked.', 'There is a goose on that rock, and it has opinions.', 'Goose Rock coming up. Do not make eye contact.'],
-  drz_whirlpool: ['Whirlpool! Stay wide, stay wide!', 'Here comes the whirlpool. Round and round we go.', 'Mind the whirlpool! It is very welcoming.'],
-  drz_log: ['Log across the river! Time to hop!', 'A log! Everybody jump!', 'Log ahead. Hop it, or meet it.'],
-  drz_falls: ['Waterfall ahead! Hold on to your feathers!', 'Here comes the waterfall! It is a long way down.', 'Over the falls they go! Tuck and roll!'],
-  drz_booster: ["Thunderbill's Booster is on the bank, and it is LOADED!", 'Mind the Booster! Thunderbill is in a helping mood.', 'The Booster cannon! Somebody is getting a lift!'],
-  drz_fishing: ['Somebody is fishing off the bank! Keep your heads down!', 'Fishing line ahead! Duck. Literally.', 'Gone Fishing! The angler has been waiting all day.'],
-  drz_jump: ['Ski jump! Everybody airborne!', 'Here comes the ski jump! Ducks can fly. Briefly.', 'Up the ramp they go! Thunderbill would be proud.'],
-  dre_rapids: ['{duck} is flying through the rapids!', 'WHEEE! {duck} found the fast water!', '{duck} rides the rapids like a log flume!', 'Look at {duck} go through the white water!'],
-  dre_padhop: ['{duck} is hopping the lily pads! Barely touching the water!', 'Pad to pad to pad! {duck} is skipping the queue!', '{duck} hops the lilies like stepping stones!', 'Hop, hop, hop! {duck} never got its feet wet!'],
-  dre_tangled: ['{duck} is tangled in the lily pads!', 'Oh no, {duck} is stuck in the salad!', 'The lily pads have got {duck}!', '{duck} is wading through the greenery!'],
-  dre_snack: ['{duck} has stopped for BREAD! Mid-race!', 'SNACK BREAK! {duck} could not resist!', '{duck} is eating! There is a race on, {duck}!', 'Bread before glory: {duck} pulls over for a bite!'],
-  dre_honk: ['{duck} got HONKED! Straight back upstream!', 'The goose says no! {duck} is going backward!', 'HONK! {duck} did not see that coming!', '{duck} woke the goose. Regrets were had.'],
-  dre_spin: ['{duck} is in the whirlpool! Round and round!', 'Spin cycle for {duck}!', 'The whirlpool has {duck}! Somebody throw a rope!', '{duck} is going in circles. Literally.'],
-  dre_sling: ['SLINGSHOT! The whirlpool flings {duck} down the river!', '{duck} rides the whirlpool and comes out FLYING!', 'Round once and away! {duck} got the slingshot!', 'The whirlpool spat {duck} out at full speed!'],
-  dre_bonk: ['BONK! {duck} found the log the hard way!', '{duck} versus log. The log won.', '{duck} forgot to hop! That log is not moving.', 'Right into the log! {duck} will feel that tomorrow.'],
-  dre_bigair: ['BIG AIR! {duck} is flying off the ski jump!', 'Look at {duck}! That is a cannon-worthy jump!', '{duck} sticks the ski jump! Ten out of ten!', '{duck} takes flight! The judges are on their feet!'],
-  dre_flop: ['BELLY FLOP! {duck} lands it flat!', 'Ooh. {duck} went up fine. The landing, less so.', '{duck} belly-flops off the ski jump! That stings.', 'A perfect zero for {duck} off the ski jump!'],
-  dre_surf: ["SURF'S UP! {duck} catches the wave!", '{duck} is SURFING! Look at that form!', 'Hang ten, {duck}! Riding the wave down the river!', '{duck} caught the wave! Free ride!'],
-  dre_wipeout: ['WIPEOUT! {duck} goes spinning across the ice!', '{duck} hit the ice and the ice hit back!', 'Slipped! {duck} is doing pirouettes out there!', '{duck} is skating. Not on purpose.'],
-  dre_turbo: ['TURBO PADDLE! {duck} found another gear!', 'Look at those feet go! {duck} is charging!', '{duck} just switched the afterburners on!', 'Here comes {duck}! Where did THAT come from?'],
-  dre_dive: ['{duck} has gone under! SUBMARINE!', 'Where did {duck} go? Underwater shortcut!', 'Dive, dive, dive! {duck} is taking the low road!', '{duck} disappears... and pops up way down the river!'],
-  dre_nap: ['{duck} has fallen ASLEEP! In a race!', 'Nap time for {duck}. Somebody quack loudly!', '{duck} is just... drifting. Eyes closed.', 'Wake up, {duck}! The loaf is THAT way!'],
-  dre_wrongway: ['WRONG WAY! {duck} is swimming upstream!', '{duck}, the finish line is the OTHER way!', 'Turn around, {duck}! Turn around!', '{duck} has decided to race back to the start!'],
-  dre_rocket: ['ROCKET START for {duck}!', '{duck} is out of the blocks like a cannon shot!', 'What a start by {duck}!', '{duck} got the jump on everybody!'],
-  dre_snooze: ['{duck} is still asleep on the start line!', 'Somebody wake {duck}! The race has started!', '{duck} slept through the starting gun. And it was a CANNON.', 'Everybody is gone and {duck} is having a lovely dream.'],
-  dre_cannonball: ['CANNONBALL! {duck} goes over the falls in style!', '{duck} tucks in and SPLASH! Perfect ten!', 'Over the waterfall: {duck} makes it look easy!', 'What a dive from {duck}! The judges are on their feet!'],
-  dre_tumble: ['{duck} tumbles down the waterfall!', 'Head over tail for {duck}!', '{duck} went over the falls the hard way!', 'That was not graceful, {duck}. But you are still going!'],
-  dre_kaboom: ['KABOOM! The Booster fires {duck} down the river!', '{duck} just got CANNONED! Thunderbill, you legend!', 'Here comes {duck}, airmail, courtesy of the Booster!', 'Fire in the hole! {duck} is flying!'],
-  dre_hooked: ['{duck} is HOOKED! Up out of the water!', 'The angler has caught {duck}! Catch and release, please!', '{duck} is dangling from a fishing line!', 'Wrong catch! Put {duck} back, please!'],
-  drFeather: ['And the Good Sport Feather goes to {duck}. Wear it proudly.', 'Every paddle counts. {duck}, this feather is for you.', '{duck} takes home the Good Sport Feather. A true sport.'],
+  drLast: ['And here comes {duck} to bring it home. Every paddle counts!', 'Last across is {duck}. The river thanks you for your visit.', '{duck} completes the set! Everybody is home.', '{duck} brings up the rear, and looks great doing it.', '{duck} rolls in last, which is still on time by duck standards.', 'And here is {duck}! Fashionably late, as is tradition.', '{duck} is home! The minutes will show that {duck} attended.', 'Last but not least: {duck}! Well, technically least. But we love you, {duck}.'],
+  drStill: ['Still {n} ducks out on the river!', '{n} ducks still paddling for the line!', 'The loaf is gone, but {n} ducks are still racing for pride!', 'There are {n} ducks still swimming, and every one of them counts!', '{n} ducks are still out there, taking the scenic route on purpose.', 'The loaf is claimed, but {n} ducks are still giving it everything. Respect!'],
+  drWave: ['Here comes a wave! Who can surf?', 'WAVE! Hang ten, everybody! Or hang webbed.', 'Big wave rolling down the river! Catch it if you can!', 'Wave incoming! Like a calendar invite, nobody saw it coming!', 'Big wave! Surf it, ducks! This is your team-building exercise!'],
+  drz_rapids: ['Rapids ahead! Hold on to your hats!', 'White water! This is where it gets bumpy.', 'Into the rapids! Free speed for the brave.', 'Rapids ahead! It is about to get as choppy as a Monday morning.', 'White water! Hold on to your hats and your deadlines!'],
+  drz_lilies: ['Into the lily pads! Hop them or get tangled.', 'Lily pad field! Mind your feet.', 'Lily pads everywhere. This could get sticky.', 'Lily pads ahead! Very pretty, very sticky. Like a long email thread.'],
+  drz_ice: ['Ice floes ahead! It is about to get slippery.', 'Onto the ice! Nobody packed skates.', 'Ice ahead! Everybody act natural and do not wobble.', 'Ice floes! Smooth, cold and slippery, like a quarterly forecast.'],
+  drz_bread: ['Free bread on the river! Eyes forward, ducks. EYES FORWARD.', 'Uh oh. Somebody left bread floating out there.', 'Bread ahead! This is a test of character.', 'Free bread on the river. This is the real test of leadership.', 'Bread ahead! The biggest distraction since group chats.'],
+  drz_goose: ['Goose ahead! Paddle quietly and nobody gets honked.', 'There is a goose on that rock, and it has opinions.', 'Goose Rock coming up. Do not make eye contact.', 'Goose ahead. The goose has not approved this race.', 'Goose Rock! That goose has blocked off its whole afternoon for this.'],
+  drz_whirlpool: ['Whirlpool! Stay wide, stay wide!', 'Here comes the whirlpool. Round and round we go.', 'Mind the whirlpool! It is very welcoming.', 'Whirlpool! Round and round, like an email chain nobody will answer.'],
+  drz_log: ['Log across the river! Time to hop!', 'A log! Everybody jump!', 'Log ahead. Hop it, or meet it.', 'Log ahead! Every project has one. Jump it!', 'A log across the river! Today, ducks, we hop over our blockers.'],
+  drz_falls: ['Waterfall ahead! Hold on to your feathers!', 'Here comes the waterfall! It is a long way down.', 'Over the falls they go! Tuck and roll!', 'Waterfall ahead! Nobody look down. Actually, do look, it is spectacular.'],
+  drz_booster: ["Thunderbill's Booster is on the bank, and it is LOADED!", 'Mind the Booster! Thunderbill is in a helping mood.', 'The Booster cannon! Somebody is getting a lift!', 'The Booster is on the bank! Thunderbill calls it acceleration. Legal calls it a discussion.'],
+  drz_fishing: ['Somebody is fishing off the bank! Keep your heads down!', 'Fishing line ahead! Duck. Literally.', 'Gone Fishing! The angler has been waiting all day.', 'Fishing line ahead! Remember, ducks: do NOT click on suspicious bait.', 'Gone Fishing! Somebody took the afternoon off and brought a rod.'],
+  drz_jump: ['Ski jump! Everybody airborne!', 'Here comes the ski jump! Ducks can fly. Briefly.', 'Up the ramp they go! Thunderbill would be proud.', 'Ski jump! Time for the ducks to exceed expectations. Vertically.'],
+  dre_rapids: ['{duck} is flying through the rapids!', 'WHEEE! {duck} found the fast water!', '{duck} rides the rapids like a log flume!', 'Look at {duck} go through the white water!', '{duck} hits the rapids and does NOT slow down. Love the energy.'],
+  dre_padhop: ['{duck} is hopping the lily pads! Barely touching the water!', 'Pad to pad to pad! {duck} is skipping the queue!', '{duck} hops the lilies like stepping stones!', 'Hop, hop, hop! {duck} never got its feet wet!', '{duck} is hopping the lily pads like they are agenda items!'],
+  dre_tangled: ['{duck} is tangled in the lily pads!', 'Oh no, {duck} is stuck in the salad!', 'The lily pads have got {duck}!', '{duck} is wading through the greenery!', '{duck} is tangled in the lily pads. It happens to the best of us. Mostly on Mondays.'],
+  dre_snack: ['{duck} has stopped for BREAD! Mid-race!', 'SNACK BREAK! {duck} could not resist!', '{duck} is eating! There is a race on, {duck}!', 'Bread before glory: {duck} pulls over for a bite!', '{duck} has stopped for bread. Honestly? Priorities.', '{duck} is taking a working lunch. Emphasis on lunch.'],
+  dre_honk: ['{duck} got HONKED! Straight back upstream!', 'The goose says no! {duck} is going backward!', 'HONK! {duck} did not see that coming!', '{duck} woke the goose. Regrets were had.', '{duck} got HONKED! The goose would like to escalate this.', "The goose has rejected {duck}'s request. Please resubmit upstream."],
+  dre_spin: ['{duck} is in the whirlpool! Round and round!', 'Spin cycle for {duck}!', 'The whirlpool has {duck}! Somebody throw a rope!', '{duck} is going in circles. Literally.', '{duck} is going round in circles. Has it considered a project manager?'],
+  dre_sling: ['SLINGSHOT! The whirlpool flings {duck} down the river!', '{duck} rides the whirlpool and comes out FLYING!', 'Round once and away! {duck} got the slingshot!', 'The whirlpool spat {duck} out at full speed!', '{duck} comes out of the whirlpool like it just remembered a deadline!'],
+  dre_bonk: ['BONK! {duck} found the log the hard way!', '{duck} versus log. The log won.', '{duck} forgot to hop! That log is not moving.', 'Right into the log! {duck} will feel that tomorrow.', '{duck} met the log. The log was not on the agenda.'],
+  dre_bigair: ['BIG AIR! {duck} is flying off the ski jump!', 'Look at {duck}! That is a cannon-worthy jump!', '{duck} sticks the ski jump! Ten out of ten!', '{duck} takes flight! The judges are on their feet!', '{duck} takes off! That duck is exceeding targets!'],
+  dre_flop: ['BELLY FLOP! {duck} lands it flat!', 'Ooh. {duck} went up fine. The landing, less so.', '{duck} belly-flops off the ski jump! That stings.', 'A perfect zero for {duck} off the ski jump!', '{duck} belly-flops. Full points for commitment. None for anything else.'],
+  dre_surf: ["SURF'S UP! {duck} catches the wave!", '{duck} is SURFING! Look at that form!', 'Hang ten, {duck}! Riding the wave down the river!', '{duck} caught the wave! Free ride!', '{duck} is surfing! Somebody get that duck a sponsor!'],
+  dre_wipeout: ['WIPEOUT! {duck} goes spinning across the ice!', '{duck} hit the ice and the ice hit back!', 'Slipped! {duck} is doing pirouettes out there!', '{duck} is skating. Not on purpose.', '{duck} wipes out on the ice. Graceful? No. Memorable? Absolutely.'],
+  dre_turbo: ['TURBO PADDLE! {duck} found another gear!', 'Look at those feet go! {duck} is charging!', '{duck} just switched the afterburners on!', 'Here comes {duck}! Where did THAT come from?', 'Turbo! {duck} is paddling like the meeting ends at the finish line!', '{duck} just heard there is free pizza at the finish!'],
+  dre_dive: ['{duck} has gone under! SUBMARINE!', 'Where did {duck} go? Underwater shortcut!', 'Dive, dive, dive! {duck} is taking the low road!', '{duck} disappears... and pops up way down the river!', '{duck} has gone under. Working from home, apparently.'],
+  dre_nap: ['{duck} has fallen ASLEEP! In a race!', 'Nap time for {duck}. Somebody quack loudly!', '{duck} is just... drifting. Eyes closed.', 'Wake up, {duck}! The loaf is THAT way!', '{duck} has fallen asleep. Honestly? Relatable.', '{duck} is taking a power nap. Bold choice, mid-race.'],
+  dre_wrongway: ['WRONG WAY! {duck} is swimming upstream!', '{duck}, the finish line is the OTHER way!', 'Turn around, {duck}! Turn around!', '{duck} has decided to race back to the start!', '{duck} is going the wrong way! Confidently, though. Very confidently.'],
+  dre_rocket: ['ROCKET START for {duck}!', '{duck} is out of the blocks like a cannon shot!', 'What a start by {duck}!', '{duck} got the jump on everybody!', '{duck} is first off the line! Probably early to every meeting, too.'],
+  dre_snooze: ['{duck} is still asleep on the start line!', 'Somebody wake {duck}! The race has started!', '{duck} slept through the starting gun. And it was a CANNON.', 'Everybody is gone and {duck} is having a lovely dream.', '{duck} is still on the start line. Did somebody forget to send {duck} the invite?'],
+  dre_cannonball: ['CANNONBALL! {duck} goes over the falls in style!', '{duck} tucks in and SPLASH! Perfect ten!', 'Over the waterfall: {duck} makes it look easy!', 'What a dive from {duck}! The judges are on their feet!', '{duck} does a cannonball off the falls! The splash zone has been notified!'],
+  dre_tumble: ['{duck} tumbles down the waterfall!', 'Head over tail for {duck}!', '{duck} went over the falls the hard way!', 'That was not graceful, {duck}. But you are still going!', '{duck} tumbles down the falls and lands it with confidence. Mostly confidence.'],
+  dre_kaboom: ['KABOOM! The Booster fires {duck} down the river!', '{duck} just got CANNONED! Thunderbill, you legend!', 'Here comes {duck}, airmail, courtesy of the Booster!', 'Fire in the hole! {duck} is flying!', '{duck} has been fast-tracked by the Booster!', 'KABOOM! {duck} gets express delivery down the river!'],
+  dre_hooked: ['{duck} is HOOKED! Up out of the water!', 'The angler has caught {duck}! Catch and release, please!', '{duck} is dangling from a fishing line!', 'Wrong catch! Put {duck} back, please!', '{duck} took the bait! Ducks, we covered phishing in training!'],
+  drFeather: ['And the Good Sport Feather goes to {duck}. Wear it proudly.', 'Every paddle counts. {duck}, this feather is for you.', '{duck} takes home the Good Sport Feather. A true sport.', 'The Good Sport Feather goes to {duck}: showed up, paddled hard, never once complained. Out loud.'],
 });
 Object.assign(C.DUCK_LINES, {
-  drWin: ['First! Loaf me.', 'Was that the whole river?', 'I would like to thank my feet.', 'Did anyone time that? Good.', 'Easy. I am very wet though.', 'Is there a second loaf for style?'],
-  drWait: ['Is the water cold? It looks cold.', 'I have been training. In a bath.', 'Which way is the loaf?', 'Nobody splash me.', 'I am mostly here for the bread.', 'Paddle fast, think later.'],
+  drWin: ['First! Loaf me.', 'Was that the whole river?', 'I would like to thank my feet.', 'Did anyone time that? Good.', 'Easy. I am very wet though.', 'Is there a second loaf for style?', 'I would like to thank my agent. I do not have an agent.', 'Loaf secured. Taking the rest of the day off.', 'Can I expense this loaf?', 'Put it in the newsletter.'],
+  drWait: ['Is the water cold? It looks cold.', 'I have been training. In a bath.', 'Which way is the loaf?', 'Nobody splash me.', 'I am mostly here for the bread.', 'Paddle fast, think later.', 'Is this mandatory fun?', 'Can we take this race offline?', 'I have a hard stop at the finish line.', 'Quick question before we start: why?', 'My calendar said this was optional.'],
 });
 Object.assign(C.AWARDS, {
   d_wire: { name: 'Wire to Wire', desc: ['In front for {v}% of the race. Never looked back.', 'Led {v}% of the way. The view was lovely.', 'Out in front for {v}% of the river.'] },
@@ -5362,6 +5367,9 @@ const Modal = {
     if (!this.el) return;
     const wasOpen = this.isOpen;
     this.el.classList.add('hidden'); this.el.innerHTML = '';
+    // the button that opened it lets go of the focus: Space is the big red button again (closing with Escape would
+    // otherwise leave it focus-visible, and Space would open the box straight back up)
+    const a = document.activeElement; if (wasOpen && a && a !== document.body && a.blur) a.blur();
     if (S.paused) setPaused(false);
     // settings changed from the roster (team names, Bonus Ammo, toggles) show up right away
     if (wasOpen && S.screen === 'roster' && Roster.el) Roster.render();
@@ -9131,34 +9139,68 @@ function derbyLoad(first) {
     if (!S.race || S.screen !== 'launch') return;
     const vol = salvoVolley();
     L.phase = 'derby'; L.pt = 0; L.pl = null; L.q = null; L.tl = null; L.pb = null; L.result = null; L.drum = false; L.replay = false; L.photo = false; L.duckScreen = null; L.curLabel = null;
-    DB.replay = false; DB.result = null; DB.tags = []; DB.lead = null; DB.front = null; DB.drumOn = false; DB.ticks = -1; DB.sndAt = {}; DB.T = 0; DB.rate = 1; DB.home = 0; DB.said = {}; DB.seen = null; DB.winner = null; DB.podT = null; DB.lastCx = null;
+    DB.replay = false; DB.result = null; DB.tags = []; DB.lead = null; DB.front = null; DB.drumOn = false; DB.ticks = -1; DB.sndAt = {}; DB.T = 0; DB.rate = 1; DB.home = 0; DB.said = {}; DB.seen = null; DB.winner = null; DB.podT = null; DB.lastCx = null; DB.champ = null;
     DB.crs = DERBY.course(R.day, R.len, S.cond);
     if (!R.ft) R.ft = DB.crs.ft;   // (a show resumed from before the rivers grew swims today's river)
     Particles.clear();
     DB.cam = { cx: 96, z: 2.6 };
-    if (!vol.length) { DB.fl = []; DB.phase = 'idle'; DB.pt = 0; if (standings().length) setBig('SEE RESULTS', true); else { Store.del('current'); S.race = null; go('title'); } return; }
-    const lanes = derbyLanes(vol.length, hash(R.seed, 'heat', R.idx));
-    const force = S.dbg.derby || null;
-    DB.fl = vol.map((q, i) => {
-      const pl = R.players[q.p];
-      return { q, i, pl, lane: lanes[i], tl: DERBY.simulate(derbySeed(R.seed, pl.key), S.cond, DB.crs, force ? { force } : {}), x: -14, h: 0, st: 0, v: 0, since: 0, done: false, place: 0, rank: 0, fired: 0, gagN: 0, bob: (hash(pl.key, 'bob') % 628) / 100, wake: 0, sx: null, sy: null };
-    });
+    if (!vol.length) {
+      DB.fl = []; DB.phase = 'idle'; DB.pt = 0;
+      if (!standings().length) { Store.del('current'); S.race = null; go('title'); return; }
+      // everybody has swum (a show resumed after its race): the field waits past the finish line, and R replays it
+      const seenP = new Set(), swum = [];
+      for (const q of R.queue) { const pl = R.players[q.p]; if (pl && !seenP.has(q.p) && R.results[pl.key]) { seenP.add(q.p); swum.push(q); } }
+      if (swum.length) {
+        derbyField(swum, hash(R.seed, 'heat', 0));
+        DB.late = false; DB.T = DB.endT; derbySample();
+        DB.fl.slice().sort((a, b) => a.tl.time - b.tl.time).forEach((f, i) => { f.done = true; f.place = i + 1; f.doneAt = S.rt - 9; f.fired = f.tl.events.length; });
+        derbyPlaces(); DB.home = DB.fl.length; DB.lead = DB.order[0];
+        DB.cam = { cx: DB.crs.ft - 40 / 2.2, z: 2.2 };
+      }
+      setBig('SEE RESULTS', true);
+      return;
+    }
+    derbyField(vol, hash(R.seed, 'heat', R.idx));
     DB.late = R.idx > 0;
     DB.heat = R.idx === 0 ? 0 : (DB.heat | 0) + 1;
-    const times = DB.fl.map(f => f.tl.time).sort((a, b) => a - b);
-    DB.tWin = times[0]; DB.tLast = times[times.length - 1];
-    DB.endT = Math.max(...DB.fl.map(f => f.tl.end));
-    DB.photo = times.length > 1 && times[1] - times[0] < 0.25;
-    DB.story = derbyStory(DB.fl);
     DB.phase = 'lineup'; DB.pt = 0;
     setBig('TO THE START…', false);
     const n = DB.fl.length;
+    DB.champ = !DB.late && n > 1 ? derbyChamp(R) : null;
+    if (DB.champ) {
+      const c = DB.champ, vars = { duck: c.f.pl.duck.name, player: c.f.pl.name, n: c.streak + 1 };
+      say(c.streak > 1 ? 'drChampRun' : 'drChamp', vars, { prio: 1, delay: 1.7, about: c.f.pl });
+    }
     if (DB.late) Caps.say(n === 1 ? 'One more for the river: ' + DB.fl[0].pl.name + "'s duck, " + DB.fl[0].pl.duck.name + ', against the clock!' : 'A late heat! ' + n + ' more ducks for the river.', { prio: 1 });
     else if (n === 1) say('drSolo', { duck: DB.fl[0].pl.duck.name }, { delay: 0.2 });
     else say('drLineup', { n }, { prio: 1 });
   };
   SFX.stopLong(0.1);
   if (first) start(); else { L.phase = 'derby'; DB.phase = 'loading'; DB.pt = 0; setBig('LOADING…', false); Iris.start(start, 960, 540); }
+}
+// the defending champion: whoever won the last Duck Race (a real one, with company), if they are swimming today
+function derbyChamp(R) {
+  if (!R || R.practice) return null;
+  const prev = (S.history || []).filter(r => r.mode === 'derby' && r.n > 1 && r.id !== R.id && r.res && r.res.length);
+  if (!prev.length) return null;
+  const k = personKey(prev[prev.length - 1].res[0].p);
+  let streak = 0;
+  for (let i = prev.length - 1; i >= 0 && personKey(prev[i].res[0].p) === k; i--) streak++;
+  const f = DB.fl.find(x => personKey(x.pl.name) === k);
+  return f ? { f, key: f.pl.key, streak } : null;
+}
+// the ducks for a heat, each with its own swim, and the heat's timings
+function derbyField(qs, laneSeed) {
+  const R = S.race, lanes = derbyLanes(qs.length, laneSeed), force = S.dbg.derby || null;
+  DB.fl = qs.map((q, i) => {
+    const pl = R.players[q.p];
+    return { q, i, pl, lane: lanes[i], tl: DERBY.simulate(derbySeed(R.seed, pl.key), S.cond, DB.crs, force ? { force } : {}), x: -14, h: 0, st: 0, v: 0, since: 0, done: false, place: 0, rank: 0, fired: 0, gagN: 0, bob: (hash(pl.key, 'bob') % 628) / 100, wake: 0, sx: null, sy: null };
+  });
+  const times = DB.fl.map(f => f.tl.time).sort((a, b) => a - b);
+  DB.tWin = times[0]; DB.tLast = times[times.length - 1];
+  DB.endT = Math.max(...DB.fl.map(f => f.tl.end));
+  DB.photo = times.length > 1 && times[1] - times[0] < 0.25;
+  DB.story = derbyStory(DB.fl);
 }
 // the race as it will be run, read from the swims: seconds in front, the worst place each duck held once the field
 // had sorted itself out, places at the halfway buoy, and how often the lead changed hands
@@ -9278,7 +9320,7 @@ function updateDerby(dt) {
         f.x = lerp(-300 - f.lane.k * 6, derbyPad(f), u); f.v = (f.x - was) / Math.max(dt, 0.001); f.st = 0; f.h = 0;
         if (u > 0 && !f.inAt) { f.inAt = S.rt; if (S.rt - (DB.sndAt.load || -9) > 0.09) { DB.sndAt.load = S.rt; SFX.play('quack', f.pl.duck.pitch * 1.1, 3); } }
       }
-      if (DB.pt >= T) { for (const f of DB.fl) { f.x = derbyPad(f); f.v = 0; } DB.phase = 'armed'; DB.pt = 0; setBig('START THE RACE', true); SFX.play('click'); if (n > 1) say('drArmed', {}, { prio: 1, tag: 'count' }); Caps.bubbleSay(Lines.next('drWait', {}, true), { delay: 0.8 }); }
+      if (DB.pt >= T) { for (const f of DB.fl) { f.x = derbyPad(f); f.v = 0; } DB.phase = 'armed'; DB.pt = 0; setBig('START THE RACE', true); SFX.play('click'); if (DB.champ) derbyTag(DB.champ.f, DB.champ.streak > 1 ? 'GOING FOR ' + (DB.champ.streak + 1) + '!' : 'DEFENDING CHAMP', { color: '#ffd23f', px: 30, dur: 3.4 }); if (n > 1) say('drArmed', {}, { prio: 1, tag: 'count' }); Caps.bubbleSay(Lines.next('drWait', {}, true), { delay: 0.8 }); }
       cam.z = approach(cam.z, 2.6, 2, dt); cam.cx = approach(cam.cx, 96, 2.4, dt);
       break;
     }
@@ -9394,7 +9436,13 @@ function updateDerbyRun(dt) {
       // the same two ducks trading the lead again and again: that's a duel, and Bill calls it once
       const pair = [was.pl.key, front.pl.key].sort().join('|');
       DB.duel = DB.duel || {}; DB.duel[pair] = (DB.duel[pair] || 0) + 1;
-      if (DB.duel[pair] >= 3 && !DB.said.duel && n > 2 && L0 - front.x > 300) {
+      if (DB.said.stretch && !DB.said.late && n > 2 && T > 10 && L0 - front.x < 330) {
+        // a new leader with the finish line in sight: the moment of the race
+        DB.said.late = 1;
+        derbyTag(front, 'LATE CHARGE!', { color: '#ff9a3d', px: 36, dur: 2 });
+        derbySay('drLateLead', { duck: front.pl.duck.name, other: was.pl.duck.name, player: front.pl.name }, { prio: 2, about: front.pl, stale: derbyStale(front) }, 0);
+        derbySnd('rankup', 0.8, 1); derbySnd('ooh', 1.5);
+      } else if (DB.duel[pair] >= 3 && !DB.said.duel && n > 2 && L0 - front.x > 300) {
         DB.said.duel = 1;
         derbyTag(front, 'DUEL!', { color: '#ff6fb5', px: 34, dur: 2 }); derbyTag(was, 'DUEL!', { color: '#ff6fb5', px: 34, dur: 2 });
         derbySay('drDuel', { duck: front.pl.duck.name, other: was.pl.duck.name, player: front.pl.name }, { prio: 1, about: front.pl }, 0);
@@ -9467,7 +9515,7 @@ function derbyWinner(f) {
   const vars = { duck: f.pl.duck.name, player: f.pl.name, time: fmtSecs(f.tl.time), margin: fmtGap(gap) };
   DB.lineAt = -9;
   // the win is called the moment it happens: whatever Bill was in the middle of gives way
-  if (Caps.cur && Caps.cur.prio < 2) { Caps.cur = null; Voice.stop(); }
+  if (Caps.cur) { Caps.cur = null; Voice.stop(); }
   derbySay(DB.photo ? 'drPhoto' : 'drWin', vars, { prio: 2, delay: 0.25, about: f.pl }, 0);
 }
 function derbyEnd(quiet) {
@@ -9505,8 +9553,10 @@ function derbyEnd(quiet) {
   else if (DB.late) { SFX.play(leaderF ? 'leader' : 'ding'); say(leaderF ? 'drWin' : 'drLate', vars, { prio: 2, delay: 0.3 }); }
   else if (n > 1) {
     // the story of the win, once everybody is home
-    const led = wr.led || 0, half = wr.half || 1;
-    if (led >= story.tWin * 0.8) say('drWire', vars, { delay: 0.6 });
+    const led = wr.led || 0, half = wr.half || 1, c = DB.champ;
+    if (c && c.key === w.pl.key) say('drChampAgain', Object.assign({}, vars, { n: c.streak + 1 }), { delay: 0.6 });
+    else if (c) say('drDethroned', Object.assign({}, vars, { champ: c.f.pl.name }), { delay: 0.6 });
+    else if (led >= story.tWin * 0.8) say('drWire', vars, { delay: 0.6 });
     else if (half >= Math.max(4, Math.ceil(n / 3))) say('drComeback', Object.assign({}, vars, { rank: ordinal(half) }), { delay: 0.6 });
   }
   if (n > 1 || st.length === 1) Caps.bubbleSay(Lines.next('drWin', {}, true), { delay: 1.0 });
@@ -9893,7 +9943,7 @@ function drawDerbyTags(ctx, V) {
     if (k < 0 || k > 1) continue;
     const a = k < 0.12 ? k / 0.12 : k > 0.75 ? (1 - k) / 0.25 : 1;
     ctx.font = font(g.px);
-    const cw = Math.min(420, ctx.measureText(g.text).width) + 16, chh = g.px * 1.1, cx = clamp(f.sx, cw / 2 + 8, 1480 - cw / 2);
+    const cw = Math.min(420, ctx.measureText(g.text).width) + 16, chh = g.px * 1.3, cx = clamp(f.sx, cw / 2 + 8, 1480 - cw / 2);
     let y = (f.tagY != null ? f.tagY : f.sy - px * 0.7) - 24 - k * 40;
     const hits = () => cps.some(o => Math.abs(o.x - cx) < (o.w + cw) / 2 && Math.abs(o.y - y) < (o.h + chh) / 2);
     for (let tries = 0; tries < 6 && hits(); tries++) y -= chh * 0.55;
@@ -10263,8 +10313,8 @@ function drawTitle(ctx, dt) {
   button(ctx, 'fame', 40, 948, 330, 76, 'Waddle of Fame', { fn: () => { FM.back = 'title'; go('fame'); } });
   button(ctx, 'settings', 390, 948, 210, 76, 'Settings', { fn: () => openSettings(false) });
   // which game the next show plays: the cannon, or the Duck Race down the river
-  if (!(c && today)) { const race = S.settings.game === 'race'; button(ctx, 'gamemode', 40, 854, 560, 76, 'Game: ' + (race ? 'Duck race' : 'Cannon launch') + '  ⇄', { px: 28, bg: race ? '#8fd3ff' : '#fff8e6', fn: () => { S.settings.game = race ? 'cannon' : 'race'; saveSettings(); SFX.play('click'); Toast.show(race ? 'Next show: the cannon launch' : 'Next show: a Duck Race down the river (' + DERBY.lenOf(S.settings.raceLen).name + ')'); } }); }
   const today = c && c.day === todayKey();
+  if (!(c && today)) { const race = S.settings.game === 'race'; button(ctx, 'gamemode', 40, 854, 560, 76, 'Game: ' + (race ? 'Duck race' : 'Cannon launch') + '  ⇄', { px: 28, bg: race ? '#8fd3ff' : '#fff8e6', fn: () => { S.settings.game = race ? 'cannon' : 'race'; saveSettings(); SFX.play('click'); Toast.show(race ? 'Next show: the cannon launch' : 'Next show: a Duck Race down the river (' + DERBY.lenOf(S.settings.raceLen).name + ')'); } }); }
   if (c && today) button(ctx, 'newshow', 1460, 948, 420, 76, 'Start a new show instead', { px: 26, bg: '#fff8e6', fn: () => confirmBox('Start over? The show in progress will be discarded.', 'Start a new show', () => { Store.del('current'); setPaused(false); setBig('START', true); go('roster'); }) });
   if (c && !today) button(ctx, 'oldshow', 1460, 948, 420, 76, 'Resume ' + shortDate(c.day) + ' show', { px: 26, bg: '#fff8e6', fn: () => resumeRace(c) });
   if (fin) button(ctx, 'lastres', 1460, 948, 420, 76, 'Last results (' + shortDate(fin.day) + ')', { px: 26, bg: '#fff8e6', fn: () => viewLastResults(fin) });
