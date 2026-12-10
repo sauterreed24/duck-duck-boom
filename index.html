@@ -5023,6 +5023,10 @@ const S = {
   // a phone or tablet: the show's key reminders become buttons (set again by the first touch on a touch laptop)
   touch: (() => { try { return matchMedia('(hover: none) and (pointer: coarse)').matches; } catch (e) { return false; } })(),
 };
+// ?race and ?len= in the address pick the Duck Race for this visit exactly as the pickers would, so the pickers show
+// it and can still change it (kept once any setting is saved)
+if (/[?&]race\b/.test(QS)) S.settings.game = 'race';
+{ const m = /[?&]len=(sprint|classic|marathon)\b/.exec(QS); if (m) S.settings.raceLen = m[1]; }
 function teams() { return S.settings.teams; }
 // lazy: the caller only draws the field (title, roster). A new day's course is then test-flown in small slices while
 // the screen is already up, instead of holding up the first frame.
@@ -5728,8 +5732,8 @@ function makePlayer(name, team, rerolls, ctx, day) {
 }
 // Salvo (every duck at once) is the main mode. One-by-one is still there: untick Salvo on the roster or in
 // Settings, or open the page with ?classic.
-function showMode() { return /[?&]classic\b/.test(QS) ? 'classic' : /[?&]salvo\b/.test(QS) ? 'salvo' : /[?&]race\b/.test(QS) || S.settings.game === 'race' ? 'derby' : S.settings.salvo === false ? 'classic' : 'salvo'; }
-function raceLenId() { const m = /[?&]len=(sprint|classic|marathon)\b/.exec(QS); return m ? m[1] : DERBY.lenOf(S.settings.raceLen).id; }
+function showMode() { return /[?&]classic\b/.test(QS) ? 'classic' : /[?&]salvo\b/.test(QS) ? 'salvo' : S.settings.game === 'race' ? 'derby' : S.settings.salvo === false ? 'classic' : 'salvo'; }
+function raceLenId() { return DERBY.lenOf(S.settings.raceLen).id; }
 // a first look without typing names: these guests fly a practice show (it stays off the roster and the Waddle of Fame)
 const SAMPLE_NAMES = ['Alex', 'Blair', 'Casey', 'Drew', 'Emery', 'Finley', 'Harper', 'Jordan'];
 function createRace(sample) {
@@ -9894,7 +9898,7 @@ function drawDerbyResult(ctx, r) {
   ctx.restore();
 }
 // the live board: every duck of the show; home ducks by their time, then the ones still racing by where they are
-const DBB = { seen: {}, order: null, orderAt: 0, pg: 0 };
+const DBB = { seen: {}, order: null, orderAt: 0, pg: 0, gaps: null };
 function drawDerbyBoard(ctx) {
   const R = S.race, ph = DB.phase;
   const inHeat = new Map(DB.fl.map(f => [f.pl.key, f]));
@@ -9906,13 +9910,18 @@ function drawDerbyBoard(ctx) {
   const cls = e => (e.settled ? 0 : e.live ? 1 : 2);
   const byPlace = (a, b) => cls(a) - cls(b) || (a.settled ? a.time - b.time : a.live ? b.x - a.x : a.order - b.order);
   rows.sort(byPlace);
-  // while they race the order is only re-dealt every half second, so the rows can be read
+  // while they race the order is only re-dealt every half second, so the rows can be read; the gaps are read off at
+  // the same moment, so the numbers always agree with the order they stand in
   if (running) {
     const key = rows.map(e => e.pl.key).join(), age = S.rt - DBB.orderAt;
     let deal = !DBB.order || age > (rows.length > 20 ? 0.8 : 0.5) || DBB.order.length !== rows.length || DBB.homeN !== DB.home;
     if (!deal && key !== DBB.order.join()) { const pos = new Map(DBB.order.map((k, i) => [k, i])); rows.sort((a, b) => (pos.has(a.pl.key) ? pos.get(a.pl.key) : 999) - (pos.has(b.pl.key) ? pos.get(b.pl.key) : 999)); }
-    if (deal) { DBB.order = rows.map(e => e.pl.key); DBB.orderAt = S.rt; DBB.homeN = DB.home; }
-  } else DBB.order = null;
+    if (deal) {
+      DBB.order = rows.map(e => e.pl.key); DBB.orderAt = S.rt; DBB.homeN = DB.home; DBB.gaps = {};
+      const top = DB.home === 0 ? rows.find(e => e.live) : null;
+      if (top) for (const e of rows) if (e.live && e !== top) DBB.gaps[e.pl.key] = '+' + fmtFt(Math.max(0, top.x - e.x));
+    }
+  } else { DBB.order = null; DBB.gaps = null; }
   const x = 1500, y = 14, w = 404, total = rows.length;
   const maxH = 880, cap = total > 28 ? 26 : total;
   const rh = clamp(Math.floor((maxH - 70 - (total > cap ? 40 : 10)) / Math.max(1, cap)), 28, 70);
@@ -9926,7 +9935,7 @@ function drawDerbyBoard(ctx) {
   const home = rows.filter(e => e.settled).length;
   txt(ctx, home + '/' + activePlayers().length, x + w - 22, y + 36, { px: 26, color: '#6b6577', sw: 0, align: 'right' });
   const two = rh >= 56, npx = two ? 27 : clamp(Math.round(rh * 0.62), 18, 28);
-  const pick = billPickKey(R), leadX = running && DB.lead && !DB.lead.done ? DB.lead.x : null;
+  const pick = billPickKey(R);
   const settled = rows.filter(e => e.settled);
   const tie = e => { const i = settled.indexOf(e), k = e.time.toFixed(2); return (i > 0 && settled[i - 1].time.toFixed(2) === k) || (i >= 0 && i < settled.length - 1 && settled[i + 1].time.toFixed(2) === k); };
   const place = shown.map((e, i) => {
@@ -9951,7 +9960,7 @@ function drawDerbyBoard(ctx) {
     if (two) { const pc = duckPortrait(pl.duck, 46, S.cond.friday ? 'party' : ''); ctx.drawImage(pc, x + 82 - pc.width / 2, cy - pc.height * 0.6 + 4); nx = x + 116; }
     const tm = teamOf(pl);
     teamShape(ctx, tm.shape, nx + 8, two ? cy - 13 : cy, two ? 8 : Math.min(8, rh * 0.22)); ctx.fillStyle = tm.color; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = OUT; ctx.stroke();
-    const dtxt = e.wait ? '' : e.settled ? fmtSecs(e.time, tie(e)) : leadX == null || e.f === DB.lead ? '' : '+' + fmtFt(Math.max(0, leadX - e.x));
+    const dtxt = e.wait ? '' : e.settled ? fmtSecs(e.time, tie(e)) : (running && DBB.gaps && DBB.gaps[e.pl.key]) || '';
     ctx.font = font(npx); const dw = dtxt ? ctx.measureText(dtxt).width + 14 : 0;
     if (two) {
       txt(ctx, (pl.key === pick ? '★ ' : '') + pl.name, nx + 24, cy - 13, { px: npx, color: OUT, sw: 0, align: 'left', maxW: w - (nx - x) - 40 });
