@@ -814,6 +814,7 @@ Object.assign(C.LINES, {
   drQuarter: ['A quarter of the way down, and {duck} leads!', 'First buoy! {duck} in front, {other} right behind.', "We're a quarter of the way in: {duck} from {other}.", 'Past the first buoy, and it is {duck} setting the pace!'],
   drThreeQ: ["Three quarters gone! {duck} leads, {other} isn't done yet!", 'The last buoy! {duck} in front by {gap}!', 'Three quarters down the river: {duck}, then {other}!', 'Into the last quarter! {duck} leads by {gap}!'],
   drColor: ["{duck} is having a lovely time out there. {player} looks nervous.", '{duck} has not blinked since the starting gun.', 'Keep an eye on {duck}. Something about the paddling.', '{duck} looks very focused. Or confused. Hard to tell.', "{player}, your duck {duck} is still out there giving it everything!", '{duck} is saving something for the finish. Maybe.', "I'm told {duck} trained for this in a bathtub.", '{duck}, steady as a bath toy. Which it technically is.'],
+  drDuel: ['It is a DUEL! {duck} and {other} cannot shake each other!', '{duck} and {other} swap the lead AGAIN! Pick a side, everybody!', 'Back and forth! {duck} and {other} will not give an inch!', 'These two again! {duck} takes it back from {other}!'],
   drHalf: ['Halfway down the river, and {duck} leads!', "That's the halfway buoy! {duck} in front, {other} right there.", 'Halfway home! {duck} leads the way.', 'Half the river gone! {duck} out in front, {other} next.'],
   drStretch: ['Into the final stretch! {duck} leads by {gap}!', 'Final stretch! It is {duck} from {other}!', 'Here comes the finish line! {duck} in front, but {other} is coming!', 'The loaf is in sight! {duck} leads {other} by {gap}!'],
   drPhoto: ['PHOTO FINISH! {duck} gets there by {margin}!', '{duck} by a beak! Just {margin} in it!', "It's {duck}! By {margin}! Somebody check the photo!", 'What a finish! {duck} wins it by {margin}!'],
@@ -9196,7 +9197,7 @@ function derbyCountdown() {
 }
 function derbyResetDucks() {
   for (const f of DB.fl) { f.x = 0; f.h = 0; f.st = 0; f.v = 0; f.since = 0; f.done = false; f.place = 0; f.rank = 0; f.fired = 0; f.gagN = 0; f.wake = 0; f.doneAt = -1; f.tangled = false; f.hPrev = 0; f.drawT = 0; f.vh = 0; }
-  DB.home = 0; DB.tags = []; DB.lead = null; DB.front = null; DB.frontSince = 0; DB.said = {}; DB.seen = new Set(); DB.winner = null; DB.lastCall = 0; DB.callN = 0; DB.rate = 1;
+  DB.home = 0; DB.tags = []; DB.lead = null; DB.front = null; DB.frontSince = 0; DB.said = {}; DB.duel = {}; DB.seen = new Set(); DB.winner = null; DB.lastCall = 0; DB.callN = 0; DB.rate = 1;
 }
 function derbyGo(replay) {
   const n = DB.fl.length;
@@ -9334,9 +9335,10 @@ function derbyFireEvent(f, e) {
   if (e.id === 'kaboom') { Shake.add(7); derbySplash(f, 16, 1.6); }
   if (DB.replay) return;
   // Bill calls the big moments; small ones only when he has nothing else to say
-  const quiet = S.rt - DB.lineAt, n = DB.fl.length;
+  // (and none in the last moments before the winner crosses: Bill keeps his breath for the win)
+  const quiet = S.rt - DB.lineAt, n = DB.fl.length, closing = !DB.winner && DB.tWin - DB.T < 2.6;
   const want = E.score >= 56 ? 1.2 : E.score >= 44 ? 2.4 : n > 12 ? 4.5 : 3.2;
-  if (quiet >= want && !(DB.winner && f !== DB.winner && DB.T - DB.tWin < 2.5)) derbySay('dre_' + e.id, { duck: f.pl.duck.name, player: f.pl.name }, { prio: E.score >= 56 ? 1 : 0, about: f.pl }, 0);
+  if (quiet >= want && !closing && !(DB.winner && f !== DB.winner && DB.T - DB.tWin < 2.5)) derbySay('dre_' + e.id, { duck: f.pl.duck.name, player: f.pl.name }, { prio: E.score >= 56 ? 1 : 0, about: f.pl }, 0);
   if (E.score >= 60 && n > 2) derbySnd(good ? 'ooh' : 'aww', 1.5);
 }
 function derbySplash(f, n, k) {
@@ -9388,7 +9390,20 @@ function updateDerbyRun(dt) {
   if (front && DB.lead !== front && (DB.lead == null || DB.home > 0 || S.rt - DB.frontSince > 0.35 || front.x - DB.lead.x > 4)) {
     const was = DB.lead;
     DB.lead = front;
-    if (was && n > 1 && T > 2.2 && DB.home === 0 && !DB.replay) { if (derbySay('drLead', { duck: front.pl.duck.name, player: front.pl.name }, { about: front.pl, stale: derbyStale(front) })) derbySnd('rankup', 0.8, 1); }
+    if (was && n > 1 && T > 2.2 && DB.home === 0 && !DB.replay) {
+      // the same two ducks trading the lead again and again: that's a duel, and Bill calls it once
+      const pair = [was.pl.key, front.pl.key].sort().join('|');
+      DB.duel = DB.duel || {}; DB.duel[pair] = (DB.duel[pair] || 0) + 1;
+      if (DB.duel[pair] >= 3 && !DB.said.duel && n > 2 && L0 - front.x > 300) {
+        DB.said.duel = 1;
+        derbyTag(front, 'DUEL!', { color: '#ff6fb5', px: 34, dur: 2 }); derbyTag(was, 'DUEL!', { color: '#ff6fb5', px: 34, dur: 2 });
+        derbySay('drDuel', { duck: front.pl.duck.name, other: was.pl.duck.name, player: front.pl.name }, { prio: 1, about: front.pl }, 0);
+        derbySnd('rankup', 0.8, 1); derbySnd('ooh', 1.5);
+      } else if (!DB.said.pick && front.pl.key === billPickKey(R) && T > 3.5) {
+        // Bill's own pick takes the lead: he will mention it
+        if (derbySay('salvoPickLead', { duck: front.pl.duck.name, player: front.pl.name }, { prio: 1, about: front.pl, stale: derbyStale(front) }, 1.2)) { DB.said.pick = 1; derbySnd('rankup', 0.8, 1); }
+      } else if (derbySay('drLead', { duck: front.pl.duck.name, player: front.pl.name }, { about: front.pl, stale: derbyStale(front) })) derbySnd('rankup', 0.8, 1);
+    }
   }
   if (!DB.replay && n > 1 && DB.home === 0) derbyCalls(T, prevT, order);
   // the drumroll into the finish
@@ -9399,7 +9414,7 @@ function updateDerbyRun(dt) {
     if (T >= w.t0 && !DB.said['wave' + i] && racing.length && wx > racing[racing.length - 1].x - 260) { DB.said['wave' + i] = 1; derbySnd('wind', 2); if (!DB.replay) derbySay('drWave', {}, { prio: 1 }, 1.2); }
   }
   // after the winner: a word about the ones still out there
-  if (!DB.replay && DB.winner && n > 5 && !DB.said.still && S.rt - DB.winAt > 3.6 && racing.length >= 3) { DB.said.still = 1; derbySay('drStill', { n: racing.length }, {}, 1.5); }
+  if (!DB.replay && DB.winner && n > 5 && !DB.said.still && S.rt - DB.winAt > 3.6 && racing.length >= 3) { DB.said.still = 1; const k = racing.length; derbySay('drStill', { n: k }, { stale: () => DB.phase !== 'run' || DB.fl.filter(x => !x.done).length !== k }, 1.5); }
   derbyCam(dt);
   if (DB.home >= n && T >= DB.tLast + 0.9) { DB.T = Math.max(DB.T, Math.min(DB.endT, DB.tLast + 0.9)); derbyEnd(false); }
 }
@@ -9451,6 +9466,8 @@ function derbyWinner(f) {
   if (DB.replay || DB.late) return;
   const vars = { duck: f.pl.duck.name, player: f.pl.name, time: fmtSecs(f.tl.time), margin: fmtGap(gap) };
   DB.lineAt = -9;
+  // the win is called the moment it happens: whatever Bill was in the middle of gives way
+  if (Caps.cur && Caps.cur.prio < 2) { Caps.cur = null; Voice.stop(); }
   derbySay(DB.photo ? 'drPhoto' : 'drWin', vars, { prio: 2, delay: 0.25, about: f.pl }, 0);
 }
 function derbyEnd(quiet) {
@@ -9993,7 +10010,7 @@ function drawDerbyResult(ctx, r) {
   ctx.restore();
 }
 // the live board: every duck of the show; home ducks by their time, then the ones still racing by where they are
-const DBB = { seen: {}, order: null, orderAt: 0, pg: 0, gaps: null };
+const DBB = { seen: {}, order: null, orderAt: 0, pg: 0, gaps: null, mv: {} };
 function drawDerbyBoard(ctx) {
   const R = S.race, ph = DB.phase;
   const inHeat = new Map(DB.fl.map(f => [f.pl.key, f]));
@@ -10012,11 +10029,13 @@ function drawDerbyBoard(ctx) {
     let deal = !DBB.order || age > (rows.length > 20 ? 0.8 : 0.5) || DBB.order.length !== rows.length || DBB.homeN !== DB.home;
     if (!deal && key !== DBB.order.join()) { const pos = new Map(DBB.order.map((k, i) => [k, i])); rows.sort((a, b) => (pos.has(a.pl.key) ? pos.get(a.pl.key) : 999) - (pos.has(b.pl.key) ? pos.get(b.pl.key) : 999)); }
     if (deal) {
+      // a duck that gained or lost places since the last deal gets an arrow for a moment
+      if (DBB.order && DBB.order.length === rows.length) { const old = new Map(DBB.order.map((k, i) => [k, i])); rows.forEach((e, i) => { const o = old.get(e.pl.key); if (e.live && o != null && o !== i) DBB.mv[e.pl.key] = { up: o > i, k: Math.abs(o - i), t: S.rt }; }); }
       DBB.order = rows.map(e => e.pl.key); DBB.orderAt = S.rt; DBB.homeN = DB.home; DBB.gaps = {};
       const top = DB.home === 0 ? rows.find(e => e.live) : null;
       if (top) for (const e of rows) if (e.live && e !== top) DBB.gaps[e.pl.key] = '+' + fmtFt(Math.max(0, top.x - e.x));
     }
-  } else { DBB.order = null; DBB.gaps = null; }
+  } else { DBB.order = null; DBB.gaps = null; DBB.mv = {}; }
   const x = 1500, y = 14, w = 404, total = rows.length;
   const maxH = 880, cap = total > 28 ? 26 : total;
   const rh = clamp(Math.floor((maxH - 70 - (total > cap ? 40 : 10)) / Math.max(1, cap)), 28, 70);
@@ -10051,6 +10070,15 @@ function drawDerbyBoard(ctx) {
     else if (e.settled && (e.rank === 2 || e.rank === 3) && total > 3) { rr(ctx, x + 8, ry + 1, w - 16, rh - 3, Math.min(14, rh / 3)); ctx.fillStyle = e.rank === 2 ? 'rgba(190,200,214,0.6)' : 'rgba(222,160,110,0.5)'; ctx.fill(); }
     const cy = ry + rh / 2;
     txt(ctx, e.wait ? '·' : String(e.rank), x + 30, cy, { px: npx + 2, color: OUT, sw: 0 });
+    const mv = running && e.live ? DBB.mv[e.pl.key] : null, ma = mv ? 1 - (S.rt - mv.t) / 1.6 : 0;
+    if (ma > 0) {   // ▲ gained places, ▼ lost them (with portraits: in the free corner on the name line, with the count)
+      const s = two ? 8 : Math.min(7, rh * 0.2), ax = two ? x + w - 44 : x + 50, ay = two ? cy - 13 : cy, d = mv.up ? -1 : 1, col = mv.up ? '#2fae4e' : '#e8412c';
+      ctx.save(); ctx.globalAlpha = clamp(ma * 2, 0, 1);
+      ctx.beginPath(); ctx.moveTo(ax - s, ay - d * s * 0.6); ctx.lineTo(ax + s, ay - d * s * 0.6); ctx.lineTo(ax, ay + d * s * 0.9); ctx.closePath();
+      ctx.fillStyle = col; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = OUT; ctx.stroke();
+      if (two) txt(ctx, String(mv.k), ax + 14, ay + 1, { px: 22, color: col, sw: 0, align: 'left' });
+      ctx.restore();
+    }
     let nx = x + 56;
     if (two) { const pc = duckPortrait(pl.duck, 46, S.cond.friday ? 'party' : ''); ctx.drawImage(pc, x + 82 - pc.width / 2, cy - pc.height * 0.6 + 4); nx = x + 116; }
     const tm = teamOf(pl);
@@ -10058,7 +10086,7 @@ function drawDerbyBoard(ctx) {
     const dtxt = e.wait ? '' : e.settled ? fmtSecs(e.time, tie(e)) : (running && DBB.gaps && DBB.gaps[e.pl.key]) || '';
     ctx.font = font(npx); const dw = dtxt ? ctx.measureText(dtxt).width + 14 : 0;
     if (two) {
-      txt(ctx, (pl.key === pick ? '★ ' : '') + pl.name, nx + 24, cy - 13, { px: npx, color: OUT, sw: 0, align: 'left', maxW: w - (nx - x) - 40 });
+      txt(ctx, (pl.key === pick ? '★ ' : '') + pl.name, nx + 24, cy - 13, { px: npx, color: OUT, sw: 0, align: 'left', maxW: w - (nx - x) - 84 });
       txt(ctx, pl.duck.name, nx, cy + 15, { px: 22, minPx: 18, color: '#6b6577', sw: 0, align: 'left', maxW: w - (nx - x) - dw - 24, weight: 800 });
       if (dtxt) txt(ctx, dtxt, x + w - 18, cy + 15, { px: npx, color: e.live ? '#c22f1f' : OUT, sw: 0, align: 'right' });
     } else {
