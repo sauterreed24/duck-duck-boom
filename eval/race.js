@@ -1,0 +1,263 @@
+#!/usr/bin/env node
+// The Duck Race (the river, not the cannon): scripted playthroughs with drawing on, a virtual 60 Hz clock, and the
+// real keyboard, DOM and touch input.
+//   1. a host picks Duck race on the roster and plays the whole show: start line -> race -> results -> podium -> DONE
+//   2. pause mid-race freezes the river; P resumes
+//   3. reload mid-race resumes the same race with the same times
+//   4. a host mashing keys (Space, S, R, T, P, M, N) and resizing the window still reaches the podium, same times
+//   5. fairness: the size of the field, a late heat and a removed duck never change anybody's time
+//   6. every river length under every rule of the day, from one duck to forty: no errors, nothing broken on screen
+//   7. a phone host (touch only): pause, mute, skip, replay
+//   8. the cannon still works after a Duck Race, and the two kinds of show keep separate records
+// Prints PASS/FAIL per check; exit code 1 on any failure.
+//   node eval/race.js
+const { openGame } = require('./harness');
+
+const NAMES = ['Ada', 'Bo', 'Cy', 'Dee', 'Eli', 'Fay', 'Gus', 'Hal', 'Ivy', 'Jo', 'Kit', 'Lu'];
+const DAY = '2026-06-17', SEED = 0x5EED1234;
+const checks = [];
+const check = (name, ok, info) => { checks.push({ name, ok: !!ok }); console.log((ok ? 'PASS ' : 'FAIL ') + name + (info ? '  (' + info + ')' : '')); };
+
+const steps = (page, n) => page.evaluate(n => { for (let i = 0; i < n; i++) EVAL.step(true); }, n);
+const state = page => page.evaluate(() => ({ screen: S.screen, phase: S.screen === 'launch' ? (L.phase === 'derby' ? DB.phase : L.phase) : '', big: Big.label, enabled: Big.enabled, iris: Iris.t, rt: S.rt, paused: S.paused, T: DB.T, home: DB.home, replay: DB.replay, crowned: !!RS.crowned, page: RS.page, mode: S.race ? S.race.mode : null }));
+const times = page => page.evaluate(() => S.race ? Object.fromEntries(Object.entries(S.race.results).map(([k, r]) => [k, r.time])) : null);
+const same = (a, b) => JSON.stringify(Object.entries(a || {}).sort()) === JSON.stringify(Object.entries(b || {}).sort());
+
+async function setup(page) {
+  await page.evaluate(s => { S.dbg.seed = s; S.settings.autoAdvance = false; S.settings.practice = false; }, SEED);
+}
+async function hostUntil(page, until, maxFrames) {
+  for (let f = 0; f < maxFrames; f += 10) {
+    const st = await state(page);
+    if (until(st)) return st;
+    if (st.enabled && st.iris < 0 && !(st.screen === 'results' && st.big === 'DONE')) await page.keyboard.press('Space');
+    await steps(page, 10);
+  }
+  return state(page);
+}
+// title -> roster, today's names ticked, Duck race picked from the roster's game box (as a host would)
+async function toRoster(page, pick) {
+  await page.keyboard.press('Space'); await steps(page, 30);
+  if ((await state(page)).screen !== 'roster') return false;
+  await page.fill('#paste', NAMES.join('\n'));
+  await page.click('#onlybtn');
+  await steps(page, 10);
+  if (pick !== false) await page.selectOption('#tgame', 'race');
+  await steps(page, 5);
+  await page.mouse.click(5, 5);   // a click back on the stage, so Space is the big button again
+  return true;
+}
+
+async function main() {
+  let errs = 0;
+  // ---- 1. the whole show, as a host plays it ----
+  let g = await openGame({ date: DAY });
+  await setup(g.page);
+  const ok0 = await toRoster(g.page);
+  const picker = await g.page.evaluate(() => ({ game: S.settings.game, mode: showMode(), len: getComputedStyle(document.getElementById('tlen')).display !== 'none', salvo: getComputedStyle(document.getElementById('tsalvol')).display !== 'none' }));
+  check('the roster offers the Duck race, with its length in place of the cannon\'s Salvo box', ok0 && picker.game === 'race' && picker.mode === 'derby' && picker.len && !picker.salvo, JSON.stringify(picker));
+  await g.page.keyboard.press('Space'); await steps(g.page, 20);
+  let st = await hostUntil(g.page, s => s.screen === 'launch' && s.phase === 'armed', 60 * 60);
+  const line = await g.page.evaluate(() => ({ n: DB.fl.length, behind: DB.fl.every(f => f.x < 0), big: Big.label, mode: S.race.mode }));
+  check('the ducks line up behind the start rope and the big button starts the race', st.phase === 'armed' && line.n === NAMES.length && line.behind && line.big === 'START THE RACE' && line.mode === 'derby', st.screen + '/' + st.phase + ' ' + JSON.stringify(line));
+  st = await hostUntil(g.page, s => s.phase === 'run' && s.T > 5, 60 * 30);
+  const mid = await g.page.evaluate(() => ({ moving: DB.fl.filter(f => f.x > 50).length, lead: !!DB.lead, order: DB.order.map(f => f.x).every((x, i, a) => !i || a[i - 1] >= x), board: DB.fl.length }));
+  check('they race: every duck is under way, somebody leads, and the board follows the river', st.phase === 'run' && mid.moving === NAMES.length && mid.lead && mid.order, JSON.stringify(mid));
+  st = await hostUntil(g.page, s => s.screen === 'results', 60 * 120);
+  check('host reaches the results', st.screen === 'results');
+  const calm = await times(g.page);
+  const fin = await g.page.evaluate(() => { const s = standings(); return { n: s.length, sorted: s.every((e, i) => !i || s[i - 1].r.time < e.r.time), shown: s.map((e, i) => fmtDist(s, i)), uniq: new Set(s.map((e, i) => fmtDist(s, i))).size, win: s[0].pl.name, text: resultsText(S.race), aw: RS.aw.map(a => a.id), hl: RS.hl }; });
+  const tv = Object.values(calm);
+  check('every duck has a time, the fastest one wins, and no two look tied on the board', fin.n === NAMES.length && fin.sorted && fin.uniq === fin.n && fin.shown.every(x => /^\d+\.\d{2,4} s$/.test(x)) && tv.every(t => t > 20 && t < 60), fin.shown.slice(0, 3).join(', '));
+  check('the results name the game, three awards and three stories', /Duck Race \(Classic, 2,000 ft\)/.test(fin.text) && fin.text.indexOf('🥇 ' + fin.win) > 0 && fin.aw.length === 3 && new Set(fin.aw).size === 3 && fin.hl.length === 3 && !/undefined|NaN|\{/.test(fin.text + fin.hl.join(' ')), fin.aw.join(', '));
+  st = await hostUntil(g.page, s => s.crowned, 60 * 90);
+  check('host reaches the crowning', st.crowned);
+  await steps(g.page, 60 * 6);
+  // the finish photo (the panorama) and the Waddle of Fame's river records draw
+  await g.page.evaluate(() => openPanorama()); await steps(g.page, 30);
+  const pano = await g.page.evaluate(() => S.screen === 'results' && RS.page === 2);
+  await g.page.keyboard.press('Space'); await steps(g.page, 40);
+  st = await state(g.page);
+  const hist = await g.page.evaluate(() => { const r = S.history[S.history.length - 1]; const F = computeFame(S.history, S.day); return { n: S.history.length, mode: r && r.mode, len: r && r.len, timed: !!r && r.res.every(e => e.time > 0), last: !!finishedShow(), swims: (F.swims || []).length, top10: F.top10.length, story: titleStory().join(' | '), record: allTimeRecord(S.history) }; });
+  check('DONE returns to the title; the show is in the history as a Duck Race, with Last results kept', pano && st.screen === 'title' && hist.n === 1 && hist.mode === 'derby' && hist.len === 'classic' && hist.timed && hist.last, st.screen + ' ' + JSON.stringify({ n: hist.n, mode: hist.mode }));
+  check('a Duck Race sets river records, never a cannon distance record', hist.swims === NAMES.length && hist.top10 === 0 && hist.record === null && /River record \(Classic\)/.test(hist.story), hist.story);
+  await g.page.evaluate(() => { FM.back = 'title'; go('fame'); }); await steps(g.page, 20);
+  const pages = [];
+  for (let i = 0; i < 3; i++) { pages.push(await g.page.evaluate(() => S.screen + FM.page)); await steps(g.page, 40); await g.page.keyboard.press('Space'); await steps(g.page, 20); }
+  check('the Waddle of Fame has a page of river records', pages.join() === 'fame0,fame1,fame2' && (await state(g.page)).screen === 'title', pages.join());
+  await g.page.evaluate(() => viewLastResults(finishedShow())); await steps(g.page, 30);
+  check('Last results reopens the finish photo', await g.page.evaluate(() => S.screen === 'results' && RS.page === 2 && isDerby()));
+  await g.page.evaluate(() => { go('title'); }); await steps(g.page, 40);
+
+  // ---- 2. pause freezes the river ----
+  await g.page.evaluate(() => { S.dbg.seed = 0x5EED1234; S.settings.practice = true; });
+  await g.page.keyboard.press('Space'); await steps(g.page, 30);
+  await g.page.keyboard.press('Space'); await steps(g.page, 20);   // (the roster still has the names ticked and the game picked)
+  st = await hostUntil(g.page, s => s.phase === 'run' && s.T > 4, 60 * 60);
+  await g.page.keyboard.press('p'); await steps(g.page, 5);
+  const a = await state(g.page); await steps(g.page, 120); const b = await state(g.page);
+  check('P pauses: the show clock and the race stand still', a.paused && b.paused && a.rt === b.rt && a.T === b.T && a.phase === 'run');
+  await g.page.keyboard.press('p'); await steps(g.page, 30);
+  const c = await state(g.page);
+  check('P again and they swim on', !c.paused && c.T > b.T);
+  // skip, then the replay: the same race again, nothing recorded twice
+  await g.page.keyboard.press('s'); await steps(g.page, 10);
+  const sk = await state(g.page), skT = await times(g.page);
+  await steps(g.page, 60 * 5);
+  await g.page.keyboard.press('r'); await steps(g.page, 60);
+  const rp = await state(g.page);
+  await g.page.keyboard.press('s'); await steps(g.page, 30);
+  check('S skips to the result with the same times; R replays the race and changes nothing', ['result', 'idle'].includes(sk.phase) && same(skT, calm) && rp.phase === 'run' && rp.replay && same(await times(g.page), calm) && await g.page.evaluate(() => S.race.idx === S.race.queue.length), sk.phase + ' / ' + rp.phase);
+  errs += g.errors.length;
+  await g.close();
+
+  // ---- 3. reload mid-race resumes the same race ----
+  g = await openGame({ date: DAY });
+  await setup(g.page);
+  await toRoster(g.page);
+  await g.page.keyboard.press('Space'); await steps(g.page, 20);
+  st = await hostUntil(g.page, s => s.phase === 'run' && s.T > 6, 60 * 60);
+  const raceId = await g.page.evaluate(() => S.race.id);
+  await g.page.reload(); await g.page.waitForFunction(() => typeof S !== 'undefined');
+  await setup(g.page);
+  st = await state(g.page);
+  check('after a reload the title offers RESUME SHOW', st.big === 'RESUME SHOW', st.big);
+  await g.page.keyboard.press('Space'); await steps(g.page, 30);
+  st = await state(g.page);
+  check('RESUME SHOW goes straight back to the start line with the same race', st.screen === 'launch' && st.mode === 'derby' && await g.page.evaluate(id => S.race && S.race.id === id, raceId), st.screen + '/' + st.phase);
+  st = await hostUntil(g.page, s => s.screen === 'results', 60 * 120);
+  check('the resumed race gives every duck exactly the time the uninterrupted one did', same(await times(g.page), calm));
+  errs += g.errors.length;
+  await g.close();
+
+  // ---- 4. a host mashing keys and resizing ----
+  g = await openGame({ date: DAY });
+  await setup(g.page);
+  await toRoster(g.page);
+  await g.page.keyboard.press('Space'); await steps(g.page, 20);
+  const keys = ['Space', 'Space', 'Space', 's', 'r', 't', 'p', 'm', 'n', 'Space'];
+  let x = 12345, done = false;
+  const rnd = () => { x = (Math.imul(x, 1103515245) + 12345) >>> 0; return x / 4294967296; };
+  for (let i = 0; i < 1500 && !done; i++) {
+    const k = keys[Math.floor(rnd() * keys.length)];
+    await g.page.keyboard.press(k);
+    if (rnd() < 0.05) await g.page.setViewportSize({ width: 600 + Math.floor(rnd() * 1300), height: 400 + Math.floor(rnd() * 700) });
+    if (await g.page.evaluate(() => S.paused)) await g.page.keyboard.press('p');   // the masher always un-pauses
+    if (await g.page.evaluate(() => typeof Modal !== 'undefined' && Modal.isOpen)) await g.page.keyboard.press('Escape');
+    await steps(g.page, 4 + Math.floor(rnd() * 20));
+    st = await state(g.page);
+    done = st.screen === 'results' && st.crowned;
+  }
+  check('a key-mashing host still reaches the crowning', done, st.screen + '/' + st.phase);
+  check('mashing (skips, replays, turbo) never changes a time', same(await times(g.page), calm));
+  check('and the show is saved once', await g.page.evaluate(() => S.history.length === 1 && S.history[0].res.length === 12));
+  errs += g.errors.length;
+  await g.close();
+
+  // ---- 5 & 6. fairness and the whole matrix (headless show runner, drawing on for a share of them) ----
+  g = await openGame({ date: DAY });
+  const run = o => g.page.evaluate(o => EVAL.runRace(o), Object.assign({ day: DAY, seed: SEED }, o));
+  const base = await run({ names: NAMES, draw: true });
+  check('the show runner plays the same race the host did', same(base.times, calm) && base.heats === 1 && !base.bad.length, base.bad.join(' | '));
+  const few = await run({ names: NAMES.slice(0, 4) });
+  check('a smaller field: the same ducks swim the same times', Object.keys(few.times).length === 4 && Object.entries(few.times).every(([k, t]) => base.times[k] === t));
+  const late = await run({ names: NAMES, late: ['Zed', 'Yara'], toResults: true, draw: 3 });
+  check('late arrivals swim a heat of their own and join the board; nobody else\'s time moves', late.heats === 2 && late.n === 14 && Object.entries(base.times).every(([k, t]) => late.times[k] === t) && late.order.every((k, i) => !i || late.times[late.order[i - 1]] < late.times[k]) && !late.bad.length, 'heats ' + late.heats + ', n ' + late.n + ' ' + late.bad.join(' | '));
+  // a duck taken out before the gun: the rest line up again and race; put back, it swims the time it always had
+  const rm = await g.page.evaluate(({ names, day, seed }) => {
+    S.history = []; S.settings.game = 'race'; S.settings.raceLen = 'classic'; S.settings.practice = true; S.settings.autoAdvance = false; S.dbg.day = day; S.dbg.seed = seed; S.dbg.ov = {};
+    S.roster = names.map((name, i) => ({ name, team: i % 3, checked: true, day })); S.race = null; Caps.reset(); go('roster'); Roster.hide(); createRace(); go('reveal');
+    const till = f => { let n = 0; while (n++ < 60 * 200 && !f()) { EVAL.step(false); if (Big.enabled && Iris.t < 0 && S.rt - Big.lastPress > 0.4 && S.screen !== 'launch' && S.screen !== 'results') primary(); } };   // (on the river every press is made below, on purpose)
+    till(() => S.screen === 'launch' && DB.phase === 'armed');
+    const out = { n0: DB.fl.length };
+    out.removed = removePlayer(3); till(() => DB.phase === 'armed'); out.n1 = DB.fl.length;
+    primary(); till(() => DB.phase === 'run' && DB.T > 3);
+    out.midRun = canRemoveNow(0);   // (not while its heat is in the water)
+    addLatePlayer(S.race.players[3].name, 0);
+    till(() => DB.phase === 'idle'); out.next = Big.label;
+    primary(); till(() => DB.phase === 'armed'); out.heat = DB.fl.length + (DB.late ? ' late' : '');
+    primary(); till(() => DB.phase === 'idle' && S.race.idx >= S.race.queue.length);
+    out.times = Object.fromEntries(Object.entries(S.race.results).map(([k, r]) => [k, r.time])); out.n2 = standings().length;
+    return out;
+  }, { names: NAMES, day: DAY, seed: SEED });
+  check('a duck removed before the gun leaves the line; put back, it swims a late heat in the time it always had', rm.n0 === 12 && rm.removed && rm.n1 === 11 && !rm.midRun && rm.next === 'NEXT HEAT' && rm.heat === '1 late' && rm.n2 === 12 && same(rm.times, base.times), JSON.stringify({ n0: rm.n0, n1: rm.n1, midRun: rm.midRun, next: rm.next, heat: rm.heat, n2: rm.n2 }));
+  const auto = await run({ names: NAMES, auto: true, turbo: true, toResults: true }), autoLaunch = await g.page.evaluate(() => S.settings.autoAdvance);
+  check('auto-advance and turbo: the show runs itself to the podium, same times', auto.screen === 'results' && auto.heats === 1 && auto.showT < base.showT + 20 && same(auto.times, base.times), auto.screen + ', ' + auto.presses + ' presses, ' + (auto.showT || 0).toFixed(0) + ' s');
+  const prac = await run({ names: NAMES, toResults: true }), real = await run({ names: NAMES, toResults: true, practice: false });
+  check('a practice race is not saved; a real one is', !prac.saved && real.saved && same(real.times, base.times));
+  // the story Bill tells is the race that was run
+  const nameOf = new Map(base.people.map(p => [p.key, p]));
+  const winLines = base.bill.filter(l => /crosses first|takes the Golden Loaf|wins|WINS|first to the loaf|photo/i.test(l.text));
+  const winner = nameOf.get(base.order[0]);
+  const leadsOk = base.leads.length >= 1 && base.leads[base.leads.length - 1][1] === base.order[0];
+  check('Bill calls the race: the gun, the set pieces, the finish and the winner by name', base.bill.some(l => l.ph === 'run') && base.bigs.some(b => /OFF!/.test(b)) && base.bigs.some(b => /WINS!|PHOTO FINISH/.test(b)) && base.bill.some(l => l.text.includes(winner.duck)) && leadsOk && base.bill.length >= 12, base.bill.length + ' lines, ' + winLines.length + ' about the win');
+  check('the race is a show, not a wait: start line to results in under 80 seconds for 12 ducks', base.showT < 80 && base.at.run - base.at.lineup < 25, 'show ' + base.showT.toFixed(0) + ' s');
+  const fm = base.frameMs.slice().sort((p, q) => p - q), p95 = fm[Math.floor(fm.length * 0.95)] || 0;
+  // every length under every rule, one duck to forty
+  const mods = ['standard', 'lowgrav', 'bouncy', 'geese', 'trampark', 'ice', 'bighead', 'throwback', 'turbocannon'];
+  const lens = ['sprint', 'classic', 'marathon'], sizes = [1, 2, 3, 5, 8, 12, 20, 30, 40];
+  let runs = 0, broken = [], slow = 0;
+  for (let i = 0; i < mods.length * 3; i++) {
+    const o = { day: '2026-' + String(1 + i % 12).padStart(2, '0') + '-' + String(3 + i).padStart(2, '0'), seed: 7000 + i, n: sizes[(i * 4) % sizes.length], len: lens[i % 3], ov: { mod: mods[Math.floor(i / 3)] }, draw: 5, toResults: true };
+    const r = await run(o);
+    runs++;
+    const ts = Object.values(r.times || {});
+    if (r.error || r.screen !== 'results' || ts.length !== o.n || r.bad.length || ts.some(t => !(t > 10 && t < 120)) || new Set(r.shown).size !== r.shown.length || r.cond.mod !== o.ov.mod || /undefined|NaN|\{\w+\}/.test(r.text + r.hl.join(' ')))
+      broken.push(o.n + ' ' + o.len + ' ' + o.ov.mod + ': ' + (r.error || r.screen + ' ' + ts.length + ' ' + r.bad.slice(0, 2).join(' / ')));
+    if (r.showT > 150) slow++;
+  }
+  check('every river under every rule of the day, one duck to forty: all get home, nothing broken on screen', runs === 27 && !broken.length && !slow, broken.slice(0, 3).join(' | ') || runs + ' shows');
+  const big = await run({ n: 40, len: 'classic', draw: true, seed: 99 });
+  const fb = big.frameMs.slice().sort((p, q) => p - q), p95b = fb[Math.floor(fb.length * 0.95)] || 0;
+  check('forty ducks in the river still draw inside a frame (95th percentile under 16 ms)', big.n === 40 && p95b < 16 && p95 < 16, '12 ducks ' + p95.toFixed(1) + ' ms, 40 ducks ' + p95b.toFixed(1) + ' ms');
+  // every event on purpose, on screen
+  const evs = await g.page.evaluate(() => Object.keys(C.DERBY_EVENTS));
+  const unseen = [];
+  for (const id of evs) { const r = await run({ n: 3, len: 'marathon', force: id, ov: { mod: id === 'wipeout' ? 'ice' : 'standard' }, draw: 4, seed: 31 }); if (r.bad.length || !Object.values(r.ev).some(l => l.includes(id))) unseen.push(id + (r.bad.length ? ': ' + r.bad[0] : '')); }
+  check('every river event plays on screen when asked for (' + evs.length + ' of them)', !unseen.length, unseen.join(', '));
+  const st0 = await g.page.evaluate(() => { const r = runSelfTest(); return { ok: r.ok, n: r.checks.length, fails: r.checks.filter(c => /^FAIL/.test(c)) }; });
+  check('the built-in self test still passes after all of that', st0.ok, st0.n + ' checks ' + st0.fails.join(' | '));
+
+  // ---- 8. the cannon after a Duck Race ----
+  const cannon = await g.page.evaluate(o => EVAL.runShow(o), { day: DAY, seed: SEED, n: 12, toResults: true, mode: 'salvo' });
+  const mix = await g.page.evaluate(() => ({ mode: S.race && S.race.mode, game: S.settings.game, dists: Object.values(S.race.results).every(r => r.time == null && isFinite(r.dist)), fmt: fmtDist(standings(), 0) }));
+  check('the cannon show runs as before after a Duck Race', !cannon.error && mix.mode === 'salvo' && mix.dists && / ft$/.test(mix.fmt) && cannon.res.length === 12, mix.mode + ' ' + mix.fmt);
+  errs += g.errors.length;
+  if (g.errors.length) console.log(g.errors.slice(0, 5).join('\n'));
+  await g.close();
+
+  // ---- 7. a phone host: touch only ----
+  {
+    const { devices } = require('playwright');
+    const v = await openGame({ date: DAY, device: devices['iPhone 13 landscape'], query: '?race' });
+    await v.page.evaluate(s => { S.dbg.seed = s; }, SEED);
+    const tap = async (x, y) => { const p = await v.page.evaluate(([x, y]) => { const s = VIEW.scale; return VIEW.rot ? { x: VIEW.ox + 1080 * s - y * s, y: VIEW.oy + x * s } : { x: VIEW.ox + x * s, y: VIEW.oy + y * s }; }, [x, y]); await v.page.touchscreen.tap(p.x, p.y); };
+    const tapId = async id => { const b = await v.page.evaluate(id => S.buttons.find(b => b.id === id), id); if (!b) return false; await tap(b.x + b.w / 2, b.y + b.h / 2); return true; };
+    const tapBig = async () => { await tap(await v.page.evaluate(() => Big.x), await v.page.evaluate(() => Big.y)); };
+    const host = async (until, max) => { for (let f = 0; f < max; f += 10) { const s = await state(v.page); if (until(s)) return s; if (s.enabled && s.iris < 0 && !(s.screen === 'results' && s.big === 'DONE')) await tapBig(); await steps(v.page, 10); } return state(v.page); };
+    await steps(v.page, 30); await tapBig(); await steps(v.page, 30);
+    const smp = await v.page.$('#rsample'); if (smp) await smp.tap();
+    await steps(v.page, 20);
+    let s5 = await host(s => s.phase === 'run' && s.T > 3, 60 * 60);
+    const reach = new Set();
+    if (await tapId('tkpause')) { await steps(v.page, 5); if ((await state(v.page)).paused) reach.add('pause'); }
+    const sc = await v.page.$('#sclose'); if (sc) await sc.tap(); await steps(v.page, 10);
+    const m0 = await v.page.evaluate(() => S.settings.muted);
+    if (await tapId('tkmute')) { await steps(v.page, 5); if (await v.page.evaluate(m0 => S.settings.muted !== m0, m0)) reach.add('mute'); await steps(v.page, 30); await tapId('tkmute'); }
+    await steps(v.page, 30);
+    const skb = await v.page.evaluate(() => S.buttons.find(b => b.id === 'tkskip'));
+    if (skb) { await tap(skb.x + skb.w / 2, skb.y + skb.h / 2); await steps(v.page, 8); await tap(skb.x + skb.w / 2, skb.y + skb.h / 2); await steps(v.page, 10); const s = await state(v.page); if (['result', 'idle'].includes(s.phase) && !s.replay) reach.add('skip'); }
+    await steps(v.page, 60);
+    if (await tapId('tkreplay')) { await steps(v.page, 10); const s = await state(v.page); if (s.replay && s.phase === 'run') reach.add('replay'); }
+    check('a phone host (touch only) can pause, mute, skip (a double tap too) and replay the race', s5.phase === 'run' && reach.size === 4, [...reach].join(', ') + ' (' + reach.size + '/4)');
+    s5 = await host(s => s.crowned, 60 * 150);
+    check('a phone host (touch only) reaches the crowning of a sample Duck Race', s5.crowned && s5.mode === 'derby', s5.screen + '/' + s5.phase);
+    errs += v.errors.length;
+    await v.close();
+  }
+  check('no page errors in any playthrough', errs === 0, errs + ' errors');
+  const fails = checks.filter(c => !c.ok).length;
+  console.log(fails ? fails + ' FAILED' : 'ALL ' + checks.length + ' PASSED');
+  process.exitCode = fails ? 1 : 0;
+}
+main().catch(e => { console.error(e); process.exit(1); });

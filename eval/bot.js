@@ -21,6 +21,7 @@
   function freshState(o) {
     S.history = o.history || []; S.settings.practice = true; S.settings.autoAdvance = false; S.settings.salvo = o.mode !== 'classic';
     S.settings.turboDefault = !!o.turbo; S.settings.bonusAmmo = false;
+    S.settings.game = o.game === 'race' ? 'race' : 'cannon'; S.settings.raceLen = o.len || 'classic'; S.dbg.derby = null;
     S.dbg.day = o.day; S.dbg.seed = o.seed >>> 0; S.dbg.ov = {}; S.dbg.force = ''; S.dbg.special = '';
     S.roster = Array.from({ length: o.n }, (_, i) => ({ name: (o.lower ? 'player ' : 'Player ') + (i + 1), team: i % 3, checked: true, day: o.day }));
     S.race = null; Caps.reset(); Particles.clear(); S.paused = false;
@@ -110,6 +111,59 @@
       cond: { mod: S.cond.mod || null, wind: S.cond.wind, sky: S.cond.sky },
       hlRows, copyHl, people, awardCards,
     };
+  };
+
+  // Run one whole Duck Race (the river, not the cannon) with a host who presses the big button as soon as it does
+  // something. o: { day, seed, n | names, len, ov (conditions), force (an event id for every duck), practice, auto,
+  // turbo, draw (true: every frame; a number N: every Nth frame, for a quick look at everything), late: [names] (they
+  // arrive once the race is run: a late heat), toResults }.
+  // Returns every time, what Bill said, how long each part took, and every drawn text that looks broken.
+  EVAL.runRace = function (o) {
+    freshState(Object.assign({}, o, { game: 'race', n: o.n || (o.names || []).length }));
+    S.settings.practice = o.practice !== false; S.settings.autoAdvance = !!o.auto;
+    if (o.ov) S.dbg.ov = o.ov;
+    if (o.names) S.roster = o.names.map((name, i) => ({ name, team: i % 3, checked: true, day: o.day }));
+    S.dbg.derby = o.force || null;
+    const every = o.draw === true ? 1 : o.draw | 0;
+    const rec = { bill: [], bad: [], bigs: [], tags: [], frameMs: [], presses: 0, at: {}, leads: [], heats: 0 };
+    const otxt = window.txt;
+    // (anything drawn that reads "undefined", "NaN" or still has a {placeholder} in it is a bug on screen)
+    window.txt = function (ctx, str) { const s = String(str); if (/undefined|NaN|\{\w+\}|null|Infinity|\[object/.test(s) && rec.bad.length < 20) rec.bad.push(S.screen + ': ' + s); return otxt.apply(this, arguments); };
+    try {
+      go('roster'); Roster.hide && Roster.hide();
+      if (!createRace()) return { error: 'createRace failed' };
+      go('reveal');
+      const R = S.race, t0 = S.rt;
+      let guard = 0, lastCap = null, lastPh = null, lastLead = null, late = (o.late || []).slice();
+      while (guard++ < 60 * 900) {
+        const draw = every > 0 && guard % every === 0;
+        const ms = EVAL.step(draw);
+        const ph = S.screen === 'launch' ? (L.phase === 'derby' ? DB.phase : L.phase) : S.screen;
+        if (ph !== lastPh) { if (rec.at[ph] == null) rec.at[ph] = S.rt - t0; if (ph === 'run' && !DB.replay) rec.heats++; lastPh = ph; }
+        if (draw && ph === 'run') rec.frameMs.push(ms);
+        if (ph === 'run') {
+          const lead = DB.lead ? DB.lead.pl.key : null;
+          if (lead !== lastLead) { rec.leads.push([DB.T, lead]); lastLead = lead; }
+          for (const g of DB.tags) if (!g._seen) { g._seen = 1; rec.tags.push({ T: DB.T, key: g.f.pl.key, text: g.text }); }
+        }
+        for (const b of Caps.bigs) if (!b._seen && S.rt >= b.t0) { b._seen = 1; rec.bigs.push(String(b.text)); }
+        if (Caps.cur && Caps.cur.text !== lastCap) { lastCap = Caps.cur.text; rec.bill.push({ t: S.rt - t0, ph, text: lastCap, who: Caps.cur.who ? Caps.cur.who.map(p => p.key) : [] }); if (/undefined|NaN|\{\w+\}|\[object/.test(lastCap)) rec.bad.push('bill: ' + lastCap); }
+        if (ph === 'idle' && late.length && R.idx >= R.queue.length) { for (const nm of late) addLatePlayer(nm, 0); late = []; continue; }
+        if (ph === 'idle' && !o.toResults && R.idx >= R.queue.length) break;
+        if (o.toResults && S.screen === 'results' && Big.label === 'DONE' && RS.crowned && RS.t - (RS.crownAt || 0) > 5) break;
+        if (Big.enabled && Iris.t < 0 && S.rt - Big.lastPress > 0.4 && !(S.screen === 'results' && Big.label === 'DONE')) { primary(); rec.presses++; }
+      }
+      const st = standings();
+      const aw = computeAwards(R).awards, hl = computeHighlights(R, 3, aw);
+      return {
+        day: o.day, seed: o.seed, n: st.length, len: R.len, mode: R.mode, ft: DB.crs ? DB.crs.ft : null, zones: DB.crs ? DB.crs.zones.map(z => z.type) : [],
+        times: Object.fromEntries(st.map(e => [e.pl.key, e.r.time])), order: st.map(e => e.pl.key), shown: st.map((e, i) => fmtDist(st, i)),
+        ev: Object.fromEntries(st.map(e => [e.pl.key, e.r.ev.map(x => x[0])])), story: st.map(e => ({ k: e.pl.key, led: e.r.led, half: e.r.half, low: e.r.low })),
+        at: rec.at, showT: S.rt - t0, frames: guard, heats: rec.heats, presses: rec.presses, leads: rec.leads, bill: rec.bill, bigs: rec.bigs, tags: rec.tags, bad: rec.bad,
+        frameMs: rec.frameMs, awards: aw.map(a => a.id), hl, text: resultsText(R), cond: { mod: S.cond.mod || null, sky: S.cond.sky }, screen: S.screen, people: R.players.map(p => ({ key: p.key, duck: p.duck.name, name: p.name })),
+        saved: S.history.some(r => r.id === R.id),
+      };
+    } finally { window.txt = otxt; S.dbg.derby = null; }
   };
 
   // Text on team colours: run part of a rendered flight with the three teams painted in the given swatches, and record
