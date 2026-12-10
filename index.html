@@ -10139,7 +10139,7 @@ function drawTitle(ctx, dt) {
   button(ctx, 'fame', 40, 948, 330, 76, 'Waddle of Fame', { fn: () => { FM.back = 'title'; go('fame'); } });
   button(ctx, 'settings', 390, 948, 210, 76, 'Settings', { fn: () => openSettings(false) });
   // which game the next show plays: the cannon, or the Duck Race down the river
-  if (!(c && today)) { const race = S.settings.game === 'race'; button(ctx, 'gamemode', 40, 858, 560, 72, 'Game: ' + (race ? 'Duck race' : 'Cannon launch') + '  ⇄', { px: 28, bg: race ? '#8fd3ff' : '#fff8e6', fn: () => { S.settings.game = race ? 'cannon' : 'race'; saveSettings(); SFX.play('click'); Toast.show(race ? 'Next show: the cannon launch' : 'Next show: a Duck Race down the river (' + DERBY.lenOf(S.settings.raceLen).name + ')'); } }); }
+  if (!(c && today)) { const race = S.settings.game === 'race'; button(ctx, 'gamemode', 40, 854, 560, 76, 'Game: ' + (race ? 'Duck race' : 'Cannon launch') + '  ⇄', { px: 28, bg: race ? '#8fd3ff' : '#fff8e6', fn: () => { S.settings.game = race ? 'cannon' : 'race'; saveSettings(); SFX.play('click'); Toast.show(race ? 'Next show: the cannon launch' : 'Next show: a Duck Race down the river (' + DERBY.lenOf(S.settings.raceLen).name + ')'); } }); }
   const today = c && c.day === todayKey();
   if (c && today) button(ctx, 'newshow', 1460, 948, 420, 76, 'Start a new show instead', { px: 26, bg: '#fff8e6', fn: () => confirmBox('Start over? The show in progress will be discarded.', 'Start a new show', () => { Store.del('current'); setPaused(false); setBig('START', true); go('roster'); }) });
   if (c && !today) button(ctx, 'oldshow', 1460, 948, 420, 76, 'Resume ' + shortDate(c.day) + ' show', { px: 26, bg: '#fff8e6', fn: () => resumeRace(c) });
