@@ -16,7 +16,7 @@ A daily cannon-launch duck game for team calls. Everyone who booked a meeting to
 
 Or put them in the water instead: the **[Duck Race](#the-duck-race)** sends every duck down the river at once, past rapids, a waterfall, a whirlpool, a ski jump, a fishing line, Thunderbill's own Booster cannon and a goose with opinions, and the first one across the line takes the loaf.
 
-<p align="center"><img src="docs/screenshot-race.jpg" alt="The Duck Race: a dozen ducks on the river, one catching big air off the ski jump, with the live leaderboard and the river map" width="720"></p>
+<p align="center"><img src="docs/screenshot-race.jpg" alt="The Duck Race: a dozen ducks on a 3,500 ft river, one hooked on the angler's line, with the live leaderboard and the river map" width="720"></p>
 
 | Reveal today's ducks | Fire them all at once | Crown the winner |
 | --- | --- | --- |

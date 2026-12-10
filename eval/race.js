@@ -68,8 +68,8 @@ async function main() {
   const calm = await times(g.page);
   const fin = await g.page.evaluate(() => { const s = standings(); return { n: s.length, sorted: s.every((e, i) => !i || s[i - 1].r.time < e.r.time), shown: s.map((e, i) => fmtDist(s, i)), uniq: new Set(s.map((e, i) => fmtDist(s, i))).size, win: s[0].pl.name, text: resultsText(S.race), aw: RS.aw.map(a => a.id), hl: RS.hl }; });
   const tv = Object.values(calm);
-  check('every duck has a time, the fastest one wins, and no two look tied on the board', fin.n === NAMES.length && fin.sorted && fin.uniq === fin.n && fin.shown.every(x => /^\d+\.\d{2,4} s$/.test(x)) && tv.every(t => t > 20 && t < 60), fin.shown.slice(0, 3).join(', '));
-  check('the results name the game, three awards and three stories', /Duck Race \(Classic, 2,000 ft\)/.test(fin.text) && fin.text.indexOf('🥇 ' + fin.win) > 0 && fin.aw.length === 3 && new Set(fin.aw).size === 3 && fin.hl.length === 3 && !/undefined|NaN|\{/.test(fin.text + fin.hl.join(' ')), fin.aw.join(', '));
+  check('every duck has a time, the fastest one wins, and no two look tied on the board', fin.n === NAMES.length && fin.sorted && fin.uniq === fin.n && fin.shown.every(x => /^\d+\.\d{2,4} s$/.test(x)) && tv.every(t => t > 40 && t < 85), fin.shown.slice(0, 3).join(', '));
+  check('the results name the game, three awards and three stories', /Duck Race \(Classic, 3,500 ft\)/.test(fin.text) && fin.text.indexOf('🥇 ' + fin.win) > 0 && fin.aw.length === 3 && new Set(fin.aw).size === 3 && fin.hl.length === 3 && !/undefined|NaN|\{/.test(fin.text + fin.hl.join(' ')), fin.aw.join(', '));
   st = await hostUntil(g.page, s => s.crowned, 60 * 90);
   check('host reaches the crowning', st.crowned);
   await steps(g.page, 60 * 6);
