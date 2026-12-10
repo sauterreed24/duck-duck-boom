@@ -191,7 +191,7 @@ async function main() {
   const winner = nameOf.get(base.order[0]);
   const leadsOk = base.leads.length >= 1 && base.leads[base.leads.length - 1][1] === base.order[0];
   check('Bill calls the race: the gun, the set pieces, the finish and the winner by name', base.bill.some(l => l.ph === 'run') && base.bigs.some(b => /OFF!/.test(b)) && base.bigs.some(b => /WINS!|PHOTO FINISH/.test(b)) && base.bill.some(l => l.text.includes(winner.duck)) && leadsOk && base.bill.length >= 12, base.bill.length + ' lines, ' + winLines.length + ' about the win');
-  check('the race is a show, not a wait: start line to results in under 80 seconds for 12 ducks', base.showT < 80 && base.at.run - base.at.lineup < 25, 'show ' + base.showT.toFixed(0) + ' s');
+  check('a Classic race lasts about a minute: start line to results in 65 to 100 seconds for 12 ducks', base.showT > 65 && base.showT < 100 && base.at.run - base.at.lineup < 25, 'show ' + base.showT.toFixed(0) + ' s');
   // (mean, not percentiles, as in eval/run.js: headless Chromium batches canvas work and flushes it every few frames,
   // so single frames read as 3 ms or 240 ms; the mean per frame is what the drawing really costs)
   const mean = a => a.reduce((s, x) => s + x, 0) / Math.max(1, a.length), m12 = mean(base.frameMs);
@@ -204,9 +204,9 @@ async function main() {
     const r = await run(o);
     runs++;
     const ts = Object.values(r.times || {});
-    if (r.error || r.screen !== 'results' || ts.length !== o.n || r.bad.length || ts.some(t => !(t > 10 && t < 120)) || new Set(r.shown).size !== r.shown.length || r.cond.mod !== o.ov.mod || /undefined|NaN|\{\w+\}/.test(r.text + r.hl.join(' ')))
+    if (r.error || r.screen !== 'results' || ts.length !== o.n || r.bad.length || ts.some(t => !(t > 25 && t < 140)) || new Set(r.shown).size !== r.shown.length || r.cond.mod !== o.ov.mod || /undefined|NaN|\{\w+\}/.test(r.text + r.hl.join(' ')))
       broken.push(o.n + ' ' + o.len + ' ' + o.ov.mod + ': ' + (r.error || r.screen + ' ' + ts.length + ' ' + r.bad.slice(0, 2).join(' / ')));
-    if (r.showT > 150) slow++;
+    if (r.showT > (o.len === 'marathon' ? 170 : o.len === 'classic' ? 125 : 95)) slow++;
   }
   check('every river under every rule of the day, one duck to forty: all get home, nothing broken on screen', runs === 27 && !broken.length && !slow, broken.slice(0, 3).join(' | ') || runs + ' shows');
   const big = await run({ n: 40, len: 'classic', draw: true, seed: 99 });

@@ -754,21 +754,27 @@ C.AWARDS = {
 
 /* ---------- the Duck Race (derby mode): lengths, river set pieces, lines, awards ---------- */
 C.DERBY_LEN = [
-  { id: 'sprint', name: 'Sprint', ft: 1200, zones: 3, secs: 20, blurb: 'about 20 seconds' },
-  { id: 'classic', name: 'Classic', ft: 2000, zones: 5, secs: 35, blurb: 'about 35 seconds' },
-  { id: 'marathon', name: 'Marathon', ft: 3200, zones: 7, secs: 55, blurb: 'about a minute' },
+  { id: 'sprint', name: 'Sprint', ft: 2300, zones: 4, secs: 40, blurb: 'about 40 seconds' },
+  { id: 'classic', name: 'Classic', ft: 3500, zones: 7, secs: 60, blurb: 'about a minute' },
+  { id: 'marathon', name: 'Marathon', ft: 5200, zones: 10, secs: 90, blurb: 'about a minute and a half' },
 ];
+// a length's river before it was lengthened: its records stay in the history but are never compared with today's river
+C.DERBY_OLD_FT = { sprint: 1200, classic: 2000, marathon: 3200 };
 // what the modifier of the day does on the river (the cannon's blurb is in C.MODIFIERS)
 C.DERBY_MOD = {
   standard: 'Nothing weird. Yet.', lowgrav: 'Hops and ski jumps hang in the air.', bouncy: 'Springy lily pads: more ducks hop them.',
   geese: 'An extra goose on the river. Paddle quietly.', trampark: 'A ski jump on the river, guaranteed.', ice: 'Ice floes on the river. Slippery.',
-  bighead: 'Ducks have very important heads today.', throwback: 'Retro pixels. Very vintage.', turbocannon: 'Thunderbill fires a double charge for the start.',
+  bighead: 'Ducks have very important heads today.', throwback: 'Retro pixels. Very vintage.', turbocannon: 'A double charge for the start, and the Booster is on the river.',
 };
 // the river's set pieces, as the banner on the bank names them
+// (col: the sign on the bank; map: its stripe on the river map)
 C.DERBY_ZONES = {
-  rapids: { name: 'THE RAPIDS', sign: 'RAPIDS' }, lilies: { name: 'LILY PAD FIELD', sign: 'LILY PADS' }, ice: { name: 'ICE FLOES', sign: 'ICE' },
-  bread: { name: 'FREE BREAD', sign: 'FREE BREAD' }, goose: { name: 'GOOSE ROCK', sign: 'GOOSE!' }, whirlpool: { name: 'THE WHIRLPOOL', sign: 'WHIRLPOOL' },
-  log: { name: 'THE LOG', sign: 'LOG' }, jump: { name: 'THE SKI JUMP', sign: 'SKI JUMP' },
+  rapids: { name: 'THE RAPIDS', sign: 'RAPIDS', col: '#ffd23f', map: '#ffd23f' }, lilies: { name: 'LILY PAD FIELD', sign: 'LILY PADS', col: '#9be58b', map: '#5cbf4a' },
+  ice: { name: 'ICE FLOES', sign: 'ICE', col: '#d3ecf8', map: '#eaf7ff' }, bread: { name: 'FREE BREAD', sign: 'FREE BREAD', col: '#f6c56b', map: '#f6c56b' },
+  goose: { name: 'GOOSE ROCK', sign: 'GOOSE!', col: '#ff8a70', map: '#e8412c' }, whirlpool: { name: 'THE WHIRLPOOL', sign: 'WHIRLPOOL', col: '#ff8a70', map: '#e8412c' },
+  log: { name: 'THE LOG', sign: 'LOG', col: '#ff8a70', map: '#e8412c' }, jump: { name: 'THE SKI JUMP', sign: 'SKI JUMP', col: '#ffd23f', map: '#ffd23f' },
+  falls: { name: 'THE WATERFALL', sign: 'WATERFALL', col: '#8fd3ff', map: '#4ad7ff' }, booster: { name: "THUNDERBILL'S BOOSTER", sign: 'BOOSTER', col: '#ffd23f', map: '#ff7a1f' },
+  fishing: { name: 'GONE FISHING', sign: 'FISHING', col: '#ff8a70', map: '#e8412c' },
 };
 // what can happen to a duck on the river. tag: the call-out over the duck; score: how big a moment it is (Bill talks
 // about the big ones first, and the highlights use the same scale); hl: the results story
@@ -791,6 +797,10 @@ C.DERBY_EVENTS = {
   wrongway: { tag: 'WRONG WAY!', kind: 'obstacle', score: 90, sfx: 'sad', hl: '{duck} swam the wrong way for a while' },
   rocket: { tag: 'ROCKET START!', kind: 'boost', score: 33, sfx: 'rocket', hl: '{duck} got a rocket start' },
   snooze: { tag: 'STILL ASLEEP!', kind: 'obstacle', score: 48, sfx: 'snore', hl: '{duck} slept through the starting gun' },
+  cannonball: { tag: 'CANNONBALL!', kind: 'boost', score: 50, sfx: 'splash', hl: '{duck} went over the waterfall in style' },
+  tumble: { tag: 'TUMBLE!', kind: 'obstacle', score: 40, sfx: 'splat', hl: '{duck} tumbled down the waterfall' },
+  kaboom: { tag: 'KABOOM!', kind: 'boost', score: 64, sfx: 'boom', hl: "{duck} got a lift from Thunderbill's Booster" },
+  hooked: { tag: 'HOOKED!', kind: 'obstacle', score: 54, sfx: 'twang', hl: '{duck} got caught on a fishing line' },
 };
 Object.assign(C.LINES, {
   drLineup: ['{n} ducks to the start line! One river, one Golden Loaf.', 'Welcome to the Duck Race! {n} ducks are finding their lanes.', '{n} ducks are taking their marks. The river has been warned.', 'Everybody in the water! {n} ducks, first to the finish line takes the loaf.'],
@@ -798,9 +808,12 @@ Object.assign(C.LINES, {
   drArmed: ['The ducks are set. Count it down with me!', 'On your marks! Press the button and Thunderbill fires the starting gun.', 'Paddles ready! Thunderbill has the starting gun. It is also a cannon.', 'Everybody is on the line. Somebody count us in!'],
   drGo: ["And they're off! {n} ducks, paddling like it's bread o'clock!", 'They are away! A clean start. Mostly.', 'The Duck Race is on! Everybody look busy!', 'GO GO GO! The river is full of ducks!'],
   drGoSolo: ["And {duck} is off! Just a duck, a river and a dream.", '{duck} is away! The clock is running!'],
-  drLead: ['{duck} takes the lead!', '{duck} paddles to the front!', 'New leader: {duck}!', "It's {duck} in front now!", '{duck} noses ahead!', 'Here comes {duck}, into first!', '{duck} hits the front!', 'And now it is {duck} leading the way!'],
-  drCall: ['{duck} leads by {gap}.', '{duck} out in front by {gap}, {other} giving chase.', "It's {duck} from {other}, {gap} between them.", '{duck} by {gap} over {other}.', '{duck} still leads. {other} is {gap} back.', '{other} is hunting {duck} down: {gap} in it.'],
-  drTight: ['{n} ducks within a duck-length of the lead!', 'It is a pack out there: {n} ducks side by side!', 'You could throw a blanket over the first {n}!', 'Nothing in it! {n} ducks beak to beak at the front!'],
+  drLead: ['{duck} takes the lead!', '{duck} paddles to the front!', 'New leader: {duck}!', "It's {duck} in front now!", '{duck} noses ahead!', 'Here comes {duck}, into first!', '{duck} hits the front!', 'And now it is {duck} leading the way!', '{duck} sweeps past into the lead!', 'Change at the top! {duck} goes first!', '{duck} grabs the front spot and means it!', 'A new duck in front: it is {duck}!'],
+  drCall: ['{duck} leads by {gap}.', '{duck} out in front by {gap}, {other} giving chase.', "It's {duck} from {other}, {gap} between them.", '{duck} by {gap} over {other}.', '{duck} still leads. {other} is {gap} back.', '{other} is hunting {duck} down: {gap} in it.', '{duck} sets the pace, {gap} up on {other}.', '{other} wants it! Just {gap} behind {duck}.', 'Still {duck} in front, {other} chasing, {gap} apart.', '{duck} is paddling like the loaf is watching. {gap} clear.'],
+  drTight: ['{n} ducks within a duck-length of the lead!', 'It is a pack out there: {n} ducks side by side!', 'You could throw a blanket over the first {n}!', 'Nothing in it! {n} ducks beak to beak at the front!', 'A traffic jam at the front! {n} ducks and one Golden Loaf!', '{n} ducks in a bunch! Somebody make a move!'],
+  drQuarter: ['A quarter of the way down, and {duck} leads!', 'First buoy! {duck} in front, {other} right behind.', "We're a quarter of the way in: {duck} from {other}.", 'Past the first buoy, and it is {duck} setting the pace!'],
+  drThreeQ: ["Three quarters gone! {duck} leads, {other} isn't done yet!", 'The last buoy! {duck} in front by {gap}!', 'Three quarters down the river: {duck}, then {other}!', 'Into the last quarter! {duck} leads by {gap}!'],
+  drColor: ["{duck} is having a lovely time out there. {player} looks nervous.", '{duck} has not blinked since the starting gun.', 'Keep an eye on {duck}. Something about the paddling.', '{duck} looks very focused. Or confused. Hard to tell.', "{player}, your duck {duck} is still out there giving it everything!", '{duck} is saving something for the finish. Maybe.', "I'm told {duck} trained for this in a bathtub.", '{duck}, steady as a bath toy. Which it technically is.'],
   drHalf: ['Halfway down the river, and {duck} leads!', "That's the halfway buoy! {duck} in front, {other} right there.", 'Halfway home! {duck} leads the way.', 'Half the river gone! {duck} out in front, {other} next.'],
   drStretch: ['Into the final stretch! {duck} leads by {gap}!', 'Final stretch! It is {duck} from {other}!', 'Here comes the finish line! {duck} in front, but {other} is coming!', 'The loaf is in sight! {duck} leads {other} by {gap}!'],
   drPhoto: ['PHOTO FINISH! {duck} gets there by {margin}!', '{duck} by a beak! Just {margin} in it!', "It's {duck}! By {margin}! Somebody check the photo!", 'What a finish! {duck} wins it by {margin}!'],
@@ -811,7 +824,7 @@ Object.assign(C.LINES, {
   drSoloEnd: ['{duck} stops the clock at {time}!', '{time} for {duck}! The river is impressed.'],
   drLate: ['{duck} is home in {time}: {rank} on the board!', 'A late swim, and {duck} slots in {rank} with {time}!'],
   drLast: ['And here comes {duck} to bring it home. Every paddle counts!', 'Last across is {duck}. The river thanks you for your visit.', '{duck} completes the set! Everybody is home.', '{duck} brings up the rear, and looks great doing it.'],
-  drStill: ['Still {n} ducks out on the river!', '{n} ducks still paddling for the line!', 'The loaf is gone, but {n} ducks are still racing for pride!'],
+  drStill: ['Still {n} ducks out on the river!', '{n} ducks still paddling for the line!', 'The loaf is gone, but {n} ducks are still racing for pride!', 'There are {n} ducks still swimming, and every one of them counts!'],
   drWave: ['Here comes a wave! Who can surf?', 'WAVE! Hang ten, everybody! Or hang webbed.', 'Big wave rolling down the river! Catch it if you can!'],
   drz_rapids: ['Rapids ahead! Hold on to your hats!', 'White water! This is where it gets bumpy.', 'Into the rapids! Free speed for the brave.'],
   drz_lilies: ['Into the lily pads! Hop them or get tangled.', 'Lily pad field! Mind your feet.', 'Lily pads everywhere. This could get sticky.'],
@@ -820,6 +833,9 @@ Object.assign(C.LINES, {
   drz_goose: ['Goose ahead! Paddle quietly and nobody gets honked.', 'There is a goose on that rock, and it has opinions.', 'Goose Rock coming up. Do not make eye contact.'],
   drz_whirlpool: ['Whirlpool! Stay wide, stay wide!', 'Here comes the whirlpool. Round and round we go.', 'Mind the whirlpool! It is very welcoming.'],
   drz_log: ['Log across the river! Time to hop!', 'A log! Everybody jump!', 'Log ahead. Hop it, or meet it.'],
+  drz_falls: ['Waterfall ahead! Hold on to your feathers!', 'Here comes the waterfall! It is a long way down.', 'Over the falls they go! Tuck and roll!'],
+  drz_booster: ["Thunderbill's Booster is on the bank, and it is LOADED!", 'Mind the Booster! Thunderbill is in a helping mood.', 'The Booster cannon! Somebody is getting a lift!'],
+  drz_fishing: ['Somebody is fishing off the bank! Keep your heads down!', 'Fishing line ahead! Duck. Literally.', 'Gone Fishing! The angler has been waiting all day.'],
   drz_jump: ['Ski jump! Everybody airborne!', 'Here comes the ski jump! Ducks can fly. Briefly.', 'Up the ramp they go! Thunderbill would be proud.'],
   dre_rapids: ['{duck} is flying through the rapids!', 'WHEEE! {duck} found the fast water!', '{duck} rides the rapids like a log flume!', 'Look at {duck} go through the white water!'],
   dre_padhop: ['{duck} is hopping the lily pads! Barely touching the water!', 'Pad to pad to pad! {duck} is skipping the queue!', '{duck} hops the lilies like stepping stones!', 'Hop, hop, hop! {duck} never got its feet wet!'],
@@ -839,6 +855,10 @@ Object.assign(C.LINES, {
   dre_wrongway: ['WRONG WAY! {duck} is swimming upstream!', '{duck}, the finish line is the OTHER way!', 'Turn around, {duck}! Turn around!', '{duck} has decided to race back to the start!'],
   dre_rocket: ['ROCKET START for {duck}!', '{duck} is out of the blocks like a cannon shot!', 'What a start by {duck}!', '{duck} got the jump on everybody!'],
   dre_snooze: ['{duck} is still asleep on the start line!', 'Somebody wake {duck}! The race has started!', '{duck} slept through the starting gun. And it was a CANNON.', 'Everybody is gone and {duck} is having a lovely dream.'],
+  dre_cannonball: ['CANNONBALL! {duck} goes over the falls in style!', '{duck} tucks in and SPLASH! Perfect ten!', 'Over the waterfall: {duck} makes it look easy!', 'What a dive from {duck}! The judges are on their feet!'],
+  dre_tumble: ['{duck} tumbles down the waterfall!', 'Head over tail for {duck}!', '{duck} went over the falls the hard way!', 'That was not graceful, {duck}. But you are still going!'],
+  dre_kaboom: ['KABOOM! The Booster fires {duck} down the river!', '{duck} just got CANNONED! Thunderbill, you legend!', 'Here comes {duck}, airmail, courtesy of the Booster!', 'Fire in the hole! {duck} is flying!'],
+  dre_hooked: ['{duck} is HOOKED! Up out of the water!', 'The angler has caught {duck}! Catch and release, please!', '{duck} is dangling from a fishing line!', 'Wrong catch! Put {duck} back, please!'],
   drFeather: ['And the Good Sport Feather goes to {duck}. Wear it proudly.', 'Every paddle counts. {duck}, this feather is for you.', '{duck} takes home the Good Sport Feather. A true sport.'],
 });
 Object.assign(C.DUCK_LINES, {
@@ -856,6 +876,9 @@ Object.assign(C.AWARDS, {
   d_sub: { name: 'Run Silent', desc: ['Took the underwater shortcut.', 'Went under. Came up ahead. No comment.'] },
   d_air: { name: 'Frequent Flyer', desc: ['Biggest air off the ski jump.', 'Left the river entirely. Came back eventually.'] },
   d_honk: { name: 'Goose Bumps', desc: ['Honked back upstream. Paddled on.', 'Met the goose. Has thoughts about the goose.'] },
+  d_falls: { name: 'Perfect Ten', desc: ['Went over the waterfall in style.', 'Took the waterfall like a high diver.'] },
+  d_kaboom: { name: 'Human Cannonball', desc: ["Fired down the river by Thunderbill's Booster.", 'Got a lift from the Booster. Thunderbill approves.'] },
+  d_hooked: { name: 'Catch of the Day', desc: ['Caught on a fishing line. Thrown back. Swam on.', 'Hooked, lifted, released. Still finished.'] },
   d_spin: { name: 'Spin Cycle', desc: ['Went round the whirlpool. More than once.', 'Fully rinsed by the whirlpool.'] },
 });
 
@@ -1083,7 +1106,7 @@ function computeFame(races, todayKey) {
       if (!players.has(k)) players.set(k, { name: e.p, wins: 0, races: 0, podiums: 0, best: -1e9 });
       const P = players.get(k);
       P.name = e.p; P.races++; if (i === 0 && contest) P.wins++; if (i < 3 && contest) P.podiums++; if (!derby) P.best = Math.max(P.best, e.dist);
-      if (derby) { if (Number.isFinite(e.time)) { swims.push({ time: e.time, p: e.p, d: e.d, date: r.date, len: r.len || 'classic' }); if ((r.len || 'classic') === 'classic' && !(P.swim <= e.time)) P.swim = e.time; } }
+      if (derby) { const len = derbyRecLen(r); if (len && Number.isFinite(e.time)) { swims.push({ time: e.time, p: e.p, d: e.d, date: r.date, len }); if (len === 'classic' && !(P.swim <= e.time)) P.swim = e.time; } }
       else launches.push({ dist: e.dist, p: e.p, d: e.d, date: r.date });
       if (r.date && r.date.slice(0, 7) === month) {
         if (!monthly.has(k)) monthly.set(k, { name: e.p, pts: 0, wins: 0 });
@@ -2226,9 +2249,9 @@ function flightSeed(raceSeed, playerKey, shot) { return hash('flight', raceSeed 
 // typed in can never change a time. The show only plays the timelines back.
 const DERBY = (() => {
   const FPS = 60, DT = 1 / FPS, V0 = 57;
-  const ST = { SWIM: 0, BOOST: 1, HOP: 2, SLOW: 3, EAT: 4, BACK: 5, SPIN: 6, AIR: 7, BONK: 8, SURF: 9, DIVE: 10, SLEEP: 11, WRONG: 12, SLIDE: 13, DONE: 14, DIZZY: 15, HELLO: 16, FLOP: 17 };
-  const ZONE_W = { rapids: 170, lilies: 110, ice: 150, bread: 50, goose: 60, whirlpool: 80, log: 24, jump: 44 };
-  const ZONE_TYPES = ['rapids', 'lilies', 'bread', 'goose', 'whirlpool', 'log', 'jump'];
+  const ST = { SWIM: 0, BOOST: 1, HOP: 2, SLOW: 3, EAT: 4, BACK: 5, SPIN: 6, AIR: 7, BONK: 8, SURF: 9, DIVE: 10, SLEEP: 11, WRONG: 12, SLIDE: 13, DONE: 14, DIZZY: 15, HELLO: 16, FLOP: 17, HOOK: 18 };
+  const ZONE_W = { rapids: 170, lilies: 110, ice: 150, bread: 50, goose: 60, whirlpool: 80, log: 24, jump: 44, falls: 40, booster: 60, fishing: 80 };
+  const ZONE_TYPES = ['rapids', 'lilies', 'bread', 'goose', 'whirlpool', 'log', 'jump', 'falls', 'booster', 'fishing'];
   function lenOf(id) { return C.DERBY_LEN.find(l => l.id === id) || C.DERBY_LEN[1]; }
 
   // the river of the day: the same set pieces for every duck. o.types (tests) names the set pieces outright.
@@ -2236,7 +2259,7 @@ const DERBY = (() => {
     const len = lenOf(lenId), L = len.ft, rng = new Rng(hash('river', dayKey, len.id));
     const mod = cond ? cond.mod : 'standard';
     const pool = rng.shuffle(ZONE_TYPES);
-    const forced = mod === 'ice' ? ['ice'] : mod === 'trampark' ? ['jump'] : mod === 'geese' ? ['goose'] : mod === 'bouncy' ? ['lilies'] : [];
+    const forced = mod === 'ice' ? ['ice'] : mod === 'trampark' ? ['jump'] : mod === 'geese' ? ['goose'] : mod === 'bouncy' ? ['lilies'] : mod === 'turbocannon' ? ['booster'] : [];
     let types = rng.shuffle(forced.concat(pool.filter(t => !forced.includes(t))).slice(0, len.zones));
     if (o && o.types) types = o.types.slice();
     const a = 0.12 * L, b = 0.88 * L, slot = (b - a) / Math.max(1, types.length);
@@ -2245,9 +2268,10 @@ const DERBY = (() => {
       return { type, i, w, x: Math.round(a + slot * i + rng.range(12, Math.max(13, slot - w - 12))) };
     });
     const par = L / V0, waves = [], wv = 1.9 * V0;
-    const nW = len.id === 'marathon' ? 2 : len.id === 'classic' ? 1 : (rng.chance(0.5) ? 1 : 0);
+    const nW = len.id === 'marathon' ? 3 : len.id === 'classic' ? 2 : 1;
+    const at = [[0.5], [0.3, 0.68], [0.22, 0.5, 0.78]][nW - 1];
     for (let k = 0; k < nW; k++) {
-      const hit = par * ((nW === 2 ? [0.3, 0.68][k] : 0.5) + rng.range(-0.08, 0.08));   // when the crest reaches the pack
+      const hit = par * (at[k] + rng.range(-0.06, 0.06));   // when the crest reaches the pack
       waves.push({ t0: Math.max(1.5, (hit * (wv - V0) - 150) / wv), x0: -150, v: wv });
     }
     return { id: len.id, name: len.name, ft: L, par, zones, waves, dayKey };
@@ -2270,7 +2294,7 @@ const DERBY = (() => {
     const start = hit('rocket', sroll < 0.04) ? 'rocket' : hit('snooze', sroll >= 0.04 && sroll < 0.08) ? 'snooze' : null;
     const moments = [];
     const addM = (id, p, a, b) => { const yes = pr.next() < p, x = pr.range(a, b) * L, u = pr.next(); if (hit(id, yes)) moments.push({ id, x, u, done: false }); };
-    addM('turbo', 0.30, 0.2, 0.9); addM('dive', 0.09, 0.25, 0.8); addM('nap', 0.02, 0.3, 0.7); addM('wrongway', 0.015, 0.3, 0.7); addM('hello', 0.14, 0.15, 0.85);
+    addM('turbo', 0.30, 0.2, 0.9); if (L >= 3000) addM('turbo', 0.22, 0.25, 0.85); addM('dive', 0.09, 0.25, 0.8); addM('nap', 0.02, 0.3, 0.7); addM('wrongway', 0.015, 0.3, 0.7); addM('hello', 0.14, 0.15, 0.85);
     moments.sort((p, q) => p.x - q.x);
 
     const X = [], H = [], S = [], S0 = [], events = [], gags = [];
@@ -2309,6 +2333,15 @@ const DERBY = (() => {
           else setHold(hop);
           break;
         }
+        case 'falls': {
+          // over the lip: everybody flies a little; some tuck in for a perfect splash, some tumble at the foot of it
+          const cb = hit('cannonball', u1 < 0.3), tumble = !cb && hit('tumble', u1 >= 0.3 && u1 < 0.46);
+          if (cb) setHold({ st: ST.AIR, ev: 'cannonball', dur: 1.0 * (1 + 0.3 * lowg), m: 1.35, peak: 30 * (1 + 0.6 * lowg), next: { st: ST.BOOST, dur: 1.4, m: 1.45 } });
+          else setHold({ st: ST.AIR, dur: 0.7 * (1 + 0.3 * lowg), m: 1.2, peak: 12 * (1 + 0.6 * lowg), next: tumble ? { st: ST.SPIN, ev: 'tumble', dur: 0.9 + 0.5 * u2, m: 0.35, next: { st: ST.DIZZY, dur: 0.6, m: 0.7 } } : { st: ST.BOOST, dur: 0.8, m: 1.15 } });
+          break;
+        }
+        case 'booster': if (hit('kaboom', u1 < (mod === 'turbocannon' ? 0.45 : 0.27))) setHold({ st: ST.AIR, ev: 'kaboom', dur: 1.7 * (1 + 0.3 * lowg), m: 2.3, peak: 70 * (1 + 0.5 * lowg), big: 1 }); break;
+        case 'fishing': if (hit('hooked', u1 < 0.2)) setHold({ st: ST.HOOK, ev: 'hooked', dur: 1.4 + 0.4 * u2, abs: -0.3, next: { st: ST.AIR, dur: 0.45, m: 0.7, peak: 5 } }); break;
         case 'jump': {
           const big = hit('bigair', u1 < 0.35), flop = !big && hit('flop', u1 >= 0.35 && u1 < 0.47);
           if (big) setHold({ st: ST.AIR, ev: 'bigair', dur: 1.4 * (1 + 0.3 * lowg), m: 1.5, peak: 48 * (1 + 0.6 * lowg), big: 1 });
@@ -2363,6 +2396,7 @@ const DERBY = (() => {
           else if (hold.st === ST.AIR) h = hold.peak * 4 * u * (1 - u);
           else if (hold.st === ST.DIVE) h = -6 * Math.sin(Math.PI * u);
           else if (hold.st === ST.SURF) h = 5 * smooth(u * 5) * smooth((1 - u) * 5);
+          else if (hold.st === ST.HOOK) h = 26 * Math.sin(Math.PI * Math.min(1, u * 1.1));
           else h = 0;
         } else { v = base; h = 0; }
         if (v > top) top = v;
@@ -2575,7 +2609,7 @@ function runSelfTest() {
       ts.sort((a, b) => a - b); med[len.id] = ts[ts.length >> 1];
       if (ts[0] < med[len.id] * 0.7 || ts[ts.length - 1] > med[len.id] * 1.45) wild++;
     }
-    check('Duck Race: on every river, under every rule, each duck gets home in a sensible time and the set pieces fit', capped === 0 && wild === 0 && fits && med.sprint > 16 && med.sprint < 26 && med.classic > 29 && med.classic < 42 && med.marathon > 47 && med.marathon < 66, capped + ' capped, ' + wild + ' wild; medians ' + C.DERBY_LEN.map(l => med[l.id].toFixed(1)).join(' / ') + ' s');
+    check('Duck Race: on every river, under every rule, each duck gets home in a sensible time and the set pieces fit', capped === 0 && wild === 0 && fits && med.sprint > 34 && med.sprint < 46 && med.classic > 54 && med.classic < 67 && med.marathon > 80 && med.marathon < 100, capped + ' capped, ' + wild + ' wild; medians ' + C.DERBY_LEN.map(l => med[l.id].toFixed(1)).join(' / ') + ' s');
     // every event can happen (and be asked for), has its call-out, and Bill has a line for it and for every set piece
     const all = DERBY.course(day, 'marathon', dcond, { types: Object.keys(DERBY.ZONE_W) });
     const missing = Object.keys(C.DERBY_EVENTS).filter(id => { let hit = 0; for (let k = 0; k < 6; k++) if (DERBY.simulate(derbySeed(raceSeed, 'f' + k), dcond, all, { force: id }).events.some(ev => ev.id === id)) hit++; return hit < 6; });
@@ -5786,7 +5820,7 @@ function createRace(sample) {
     record: rec && mode !== 'derby' ? rec.dist : null, recordStart: rec && mode !== 'derby' ? rec.dist : null,
     leaderKey: null, legend: [], revealDone: false, shuffled: false,
   };
-  if (mode === 'derby') { S.race.len = len; S.race.rrec = rrec ? rrec.time : null; S.race.rrecStart = S.race.rrec; }
+  if (mode === 'derby') { S.race.len = len; S.race.ft = DERBY.lenOf(len).ft; S.race.rrec = rrec ? rrec.time : null; S.race.rrecStart = S.race.rrec; }
   // bonus round shots go at the very end
   if (mode === 'derby') { /* one swim each: no bonus rounds on the river */ }
   else if (S.settings.bonusAmmo && S.race.mode === 'salvo') { for (let k = 1; k <= 3; k++) players.forEach((pl, pi) => { if ((pl.ammo | 0) >= k) S.race.queue.push({ p: pi, s: k, bonus: true }); }); }   // by round: each round is one volley
@@ -6104,6 +6138,9 @@ function derbyAwards(R) {
   const honk = st.find(e => has(e, 'honk')); if (honk) out.push({ id: 'd_honk', e: honk, v: '' });
   const spin = st.find(e => has(e, 'spin')); if (spin) out.push({ id: 'd_spin', e: spin, v: '' });
   const air = st.find(e => has(e, 'bigair')); if (air) out.push({ id: 'd_air', e: air, v: '' });
+  const falls = st.find(e => has(e, 'cannonball')); if (falls) out.push({ id: 'd_falls', e: falls, v: '' });
+  const boom = st.find(e => has(e, 'kaboom')); if (boom) out.push({ id: 'd_kaboom', e: boom, v: '' });
+  const hooked = st.find(e => has(e, 'hooked')); if (hooked) out.push({ id: 'd_hooked', e: hooked, v: '' });
   const top = by(e => e.r.top || 0); if (top.r.top) out.push({ id: 'd_top', e: top, v: String(top.r.top) });
   const chaos = by(e => e.r.n); if (chaos.r.n >= 3) out.push({ id: 'd_chaos', e: chaos, v: String(chaos.r.n) });
   if (n > 1) {
@@ -6265,7 +6302,7 @@ function resultsText(R) {
   const { awards, feather } = computeAwards(R);
   const hl = computeHighlights(R, 3, awards);   // (the same three the screen and the history show)
   const cond = S.cond;
-  const head = 'Duck Duck BOOM! · ' + shortDate(R.day) + ' · ' + st.length + ' duck' + (st.length === 1 ? '' : 's') + (isDerby(R) ? ' · Duck Race (' + derbyLenName(R) + ', ' + fmtFt(DERBY.lenOf(R.len).ft) + ')' : '') + ' · ' + modName(cond) + ' · Race ID ' + R.id + (R.practice ? ' · Practice' : '');
+  const head = 'Duck Duck BOOM! · ' + shortDate(R.day) + ' · ' + st.length + ' duck' + (st.length === 1 ? '' : 's') + (isDerby(R) ? ' · Duck Race (' + derbyLenName(R) + ', ' + fmtFt(derbyFt(R)) + ')' : '') + ' · ' + modName(cond) + ' · Race ID ' + R.id + (R.practice ? ' · Practice' : '');
   const lines = [head];
   // medals read at a glance in a chat (Teams and Slack draw them in colour)
   st.slice(0, 3).forEach((e, i) => lines.push(['🥇', '🥈', '🥉'][i] + ' ' + e.pl.name + ' · ' + e.pl.duck.name + ' · ' + fmtDist(st, i)));
@@ -6298,7 +6335,7 @@ function finalizeRace() {
       hl: computeHighlights(R, 3, awards),
       legend: R.legend.slice(0, 12),
     };
-    if (isDerby(R)) { rec.mode = 'derby'; rec.len = R.len; rec.res.forEach((x, i) => { x.time = st[i].r.time; x.dist = st[i].dist; }); }   // (dist is the race's score there, kept whole so the order stays exact: see derbyScore)
+    if (isDerby(R)) { rec.mode = 'derby'; rec.len = R.len; rec.ft = derbyFt(R); rec.res.forEach((x, i) => { x.time = st[i].r.time; x.dist = st[i].dist; }); }   // (dist is the race's score there, kept whole so the order stays exact: see derbyScore)
     const pk = billPickKey(R), pi = st.findIndex(e => e.pl.key === pk);
     if (pk && pi >= 0) rec.pick = { p: st[pi].pl.name, rank: pi + 1 };
     Store.refresh('history');   // another tab of the game may have saved a race since this one loaded: start from the saved list
@@ -9051,11 +9088,15 @@ function fmtGap(g) { return g < 0.0005 ? 'a feather' : fmtSecs(g, g < 0.0095); }
 // a result's "distance" in a Duck Race is a score: hundredths of a second, counted down from 10,000, so that the
 // fastest time is the biggest number and every standings list in the game sorts it the right way round
 function derbyScore(time) { return 10000 - time * 100; }
+function derbyFt(R) { R = R || S.race || {}; return R.ft || DERBY.lenOf(R.len).ft; }
 function derbyLenName(R) { return DERBY.lenOf((R || S.race || {}).len).name; }
 // fastest time ever swum over this length (real shows only), from the history
+// which of today's river lengths a saved Duck Race was swum over: null for a river that has since been made longer
+// (its times stay in the history, but they are never compared with today's river)
+function derbyRecLen(r) { const len = DERBY.lenOf(r.len || 'classic'), ft = r.ft || C.DERBY_OLD_FT[len.id]; return ft === len.ft ? len.id : null; }
 function riverRecord(races, len) {
   let best = null;
-  for (const r of races) { if (r.mode !== 'derby' || (r.len || 'classic') !== len) continue; for (const e of r.res) if (Number.isFinite(e.time) && (!best || e.time < best.time)) best = { time: e.time, p: e.p, d: e.d, date: r.date }; }
+  for (const r of races) { if (r.mode !== 'derby' || derbyRecLen(r) !== len) continue; for (const e of r.res) if (Number.isFinite(e.time) && (!best || e.time < best.time)) best = { time: e.time, p: e.p, d: e.d, date: r.date }; }
   return best;
 }
 function derbySnd(name, gap, ...args) { if (S.rt - (DB.sndAt[name] || -9) < gap) return; DB.sndAt[name] = S.rt; SFX.play(name, ...args); }
@@ -9091,6 +9132,7 @@ function derbyLoad(first) {
     L.phase = 'derby'; L.pt = 0; L.pl = null; L.q = null; L.tl = null; L.pb = null; L.result = null; L.drum = false; L.replay = false; L.photo = false; L.duckScreen = null; L.curLabel = null;
     DB.replay = false; DB.result = null; DB.tags = []; DB.lead = null; DB.front = null; DB.drumOn = false; DB.ticks = -1; DB.sndAt = {}; DB.T = 0; DB.rate = 1; DB.home = 0; DB.said = {}; DB.seen = null; DB.winner = null; DB.podT = null; DB.lastCx = null;
     DB.crs = DERBY.course(R.day, R.len, S.cond);
+    if (!R.ft) R.ft = DB.crs.ft;   // (a show resumed from before the rivers grew swims today's river)
     Particles.clear();
     DB.cam = { cx: 96, z: 2.6 };
     if (!vol.length) { DB.fl = []; DB.phase = 'idle'; DB.pt = 0; if (standings().length) setBig('SEE RESULTS', true); else { Store.del('current'); S.race = null; go('title'); } return; }
@@ -9154,7 +9196,7 @@ function derbyCountdown() {
 }
 function derbyResetDucks() {
   for (const f of DB.fl) { f.x = 0; f.h = 0; f.st = 0; f.v = 0; f.since = 0; f.done = false; f.place = 0; f.rank = 0; f.fired = 0; f.gagN = 0; f.wake = 0; f.doneAt = -1; f.tangled = false; f.hPrev = 0; f.drawT = 0; f.vh = 0; }
-  DB.home = 0; DB.tags = []; DB.lead = null; DB.front = null; DB.frontSince = 0; DB.said = {}; DB.seen = new Set(); DB.winner = null; DB.lastCall = 0; DB.rate = 1;
+  DB.home = 0; DB.tags = []; DB.lead = null; DB.front = null; DB.frontSince = 0; DB.said = {}; DB.seen = new Set(); DB.winner = null; DB.lastCall = 0; DB.callN = 0; DB.rate = 1;
 }
 function derbyGo(replay) {
   const n = DB.fl.length;
@@ -9289,6 +9331,7 @@ function derbyFireEvent(f, e) {
   if (E.sfx === 'honk') derbySnd('honk', 0.5, 2); else if (E.sfx === 'quack') derbySnd('quack', 0.3, f.pl.duck.pitch, 2); else derbySnd(E.sfx, 0.35);
   derbySplash(f, good ? 8 : 12, good ? 1 : 1.4);
   if (e.id === 'tangled') f.tangled = true;
+  if (e.id === 'kaboom') { Shake.add(7); derbySplash(f, 16, 1.6); }
   if (DB.replay) return;
   // Bill calls the big moments; small ones only when he has nothing else to say
   const quiet = S.rt - DB.lineAt, n = DB.fl.length;
@@ -9349,7 +9392,7 @@ function updateDerbyRun(dt) {
   }
   if (!DB.replay && n > 1 && DB.home === 0) derbyCalls(T, prevT, order);
   // the drumroll into the finish
-  if (!DB.replay && !DB.drumOn && DB.home === 0 && DB.lead && DB.lead.x > L0 - 330 && n > 1) { DB.drumOn = true; SFX.startDrum(Math.max(1.2, (DB.tWin - T) / DB.rate + 0.4)); }
+  if (!DB.replay && !DB.drumOn && DB.home === 0 && DB.lead && DB.lead.x > L0 - 330 && n > 1) { DB.drumOn = true; SFX.startDrum(Math.max(1.2, (DB.tWin - T) / DB.rate + 0.4)); if (!DB.said.fs) { DB.said.fs = 1; Caps.big('FINAL STRETCH!', { px: 72, dur: 1.5, y: 300, color: '#ffffff' }); } }
   // waves roll down the river
   for (let i = 0; i < crs.waves.length; i++) {
     const w = crs.waves[i], wx = w.x0 + w.v * (T - w.t0);
@@ -9378,13 +9421,19 @@ function derbyCalls(T, prevT, order) {
     DB.said['z' + z.i] = 1;
     if (derbySay('drz_' + z.type, {}, { prio: 1 }, 1.6)) return;
   }
+  if (!DB.said.q1 && L0 >= 3000 && lead.x >= L0 / 4) { DB.said.q1 = 1; if (second && derbySay('drQuarter', vars, Object.assign({ prio: 1 }, o), 1.0)) { DB.lastCall = S.rt; return; } }
+  if (!DB.said.q3 && L0 >= 3000 && lead.x >= L0 * 0.75 && lead.x < L0 - 380) { DB.said.q3 = 1; if (second && derbySay('drThreeQ', vars, Object.assign({ prio: 1 }, o), 1.0)) { DB.lastCall = S.rt; return; } }
   if (!DB.said.half && lead.x >= L0 / 2) { DB.said.half = 1; if (second && derbySay('drHalf', vars, Object.assign({ prio: 1 }, o), 1.0)) { DB.lastCall = S.rt; return; } }
   if (!DB.said.stretch && lead.x >= L0 - 330) { DB.said.stretch = 1; if (second && derbySay('drStretch', vars, Object.assign({ prio: 2 }, o), 0.4)) { DB.lastCall = S.rt; return; } }
   // nothing said for a while: call the race
   if (T > 4 && S.rt - DB.lineAt > 4.6 && S.rt - (DB.lastCall || 0) > 6 && lead.x < L0 - 380 && second) {
-    const pack = order.filter(f => !f.done && lead.x - f.x < 12).length;
-    DB.lastCall = S.rt;
-    if (pack >= 3) derbySay('drTight', { n: pack }, {}, 0); else derbySay('drCall', vars, o, 0);
+    const pack = order.filter(f => !f.done && lead.x - f.x < 12).length, racing = order.filter(f => !f.done && f !== lead);
+    DB.lastCall = S.rt; DB.callN = (DB.callN | 0) + 1;
+    // every third call is about somebody else in the race: every duck in a field of a dozen gets a word over a minute
+    const other = racing.length >= 3 && DB.callN % 3 === 0 ? racing.filter(f => !DB.seen || !DB.seen.has(f.pl.key))[0] || racing[(DB.callN * 7) % racing.length] : null;
+    if (pack >= 3) derbySay('drTight', { n: pack }, {}, 0);
+    else if (other) derbySay('drColor', { duck: other.pl.duck.name, player: other.pl.name }, { about: other.pl }, 0);
+    else derbySay('drCall', vars, o, 0);
   }
 }
 function derbyWinner(f) {
@@ -9504,7 +9553,7 @@ function drawDerbyBank(ctx, V, t) {
     const sx = V.sx(z.x + z.w / 2);
     if (sx < -200 || sx > 2120) continue;
     const Z = C.DERBY_ZONES[z.type];
-    derbySign(ctx, sx, by - 40, Z.sign, z.type === 'rapids' || z.type === 'jump' ? '#ffd23f' : z.type === 'bread' ? '#f6c56b' : z.type === 'ice' ? '#d3ecf8' : z.type === 'lilies' ? '#9be58b' : '#ff8a70', 26);
+    derbySign(ctx, sx, by - 40, Z.sign, Z.col, 26);
   }
   // the finish post and the Golden Loaf
   const fx0 = V.sx(L0);
@@ -9542,7 +9591,9 @@ function drawDerbyWater(ctx, V, t) {
   }
   ctx.lineCap = 'butt';
 }
+const DERBY_UPRIGHT = { goose: 1, booster: 1, fishing: 1 };
 function drawDerbyRiver(ctx, V, t) {
+  DB.rod = null;
   const crs = DB.crs, L0 = crs.ft, Y0 = DERBY_LOOK.shoreY, YB = DERBY_LOOK.laneBot + 46;
   drawDerbyWater(ctx, V, t);
   ctx.lineWidth = 3; ctx.lineCap = 'round';
@@ -9580,14 +9631,14 @@ function drawDerbyRiver(ctx, V, t) {
     ctx.stroke();
   }
   ctx.restore();
-  for (const zn of crs.zones) if (zn.type === 'goose') drawDerbyZone(ctx, V, zn, t, true);   // (the goose stands up straight)
+  for (const zn of crs.zones) if (DERBY_UPRIGHT[zn.type]) drawDerbyZone(ctx, V, zn, t, true);   // (the goose, the Booster and the angler stand up straight)
   ctx.lineCap = 'butt';
 }
 function drawDerbyZone(ctx, V, zn, t, upright) {
   const Y0 = DERBY_LOOK.shoreY + 10, YB = DERBY_LOOK.laneBot + 46, H = YB - Y0, z = V.z;
   const x0 = V.sx(zn.x), x1 = V.sx(zn.x + zn.w), w = x1 - x0;
   if (x1 < -300 || x0 > 2200) return;
-  if ((zn.type === 'goose') !== !!upright) return;
+  if (!!DERBY_UPRIGHT[zn.type] !== !!upright) return;
   const r = new Rng(hash('zoneart', zn.type, zn.x));
   switch (zn.type) {
     case 'rapids': {
@@ -9654,6 +9705,48 @@ function drawDerbyZone(ctx, V, zn, t, upright) {
       ell(ctx, cx, Y0 + 20 + bob, bw / 2 - 4, 9); fillStroke(ctx, '#d9a066', 3);
       break;
     }
+    case 'falls': {
+      // a stone lip across the river, the water pouring over it, and foam at the foot
+      const g = ctx.createLinearGradient(x0, 0, x1 + 30, 0); g.addColorStop(0, 'rgba(255,255,255,0.15)'); g.addColorStop(0.45, 'rgba(255,255,255,0.85)'); g.addColorStop(1, 'rgba(210,240,255,0.25)');
+      ctx.fillStyle = g; ctx.fillRect(x0, Y0, w + 30, H);
+      ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(70,150,210,0.55)';
+      for (let i = 0; i < 18; i++) { const y = Y0 + 8 + (i + 0.5) / 18 * (H - 16), u = (t * 2.4 + r.next()) % 1, x = x0 + 6 + u * (w + 18); ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 16, y + 2); ctx.stroke(); }
+      rr(ctx, x0 - 8, Y0 - 2, 16, H + 6, 6); fillStroke(ctx, '#8d96a6', 4);
+      ctx.fillStyle = 'rgba(255,255,255,0.9)';
+      for (let i = 0; i < 12; i++) { const y = Y0 + 10 + r.next() * (H - 20), rad = 9 + r.next() * 10 + Math.sin(t * 6 + i) * 3; circ(ctx, x1 + 18 + r.next() * 26, y, rad); ctx.fill(); }
+      break;
+    }
+    case 'booster': {
+      // Thunderbill's little brother on the far bank, aimed down the river; it goes off when it gives somebody a lift
+      const cx = (x0 + x1) / 2, cy = Y0 - 6, ST = DERBY.ST;
+      const shot = DB.phase === 'run' && DB.fl.some(f => f.st === ST.AIR && f.since < 0.4 && f.x >= zn.x - 4 && f.x <= zn.x + zn.w + 160);
+      const kick = shot ? 8 : 0, a = -0.42;
+      ctx.save(); ctx.translate(cx, cy + 8); ctx.scale(1.5, 1.5); ctx.translate(-cx, -cy);
+      ctx.save(); ctx.translate(cx - kick, cy - 30); ctx.rotate(a);
+      rr(ctx, -34, -17, 86, 34, 14); fillStroke(ctx, '#3b434d', 5);
+      rr(ctx, 40, -21, 16, 42, 6); fillStroke(ctx, '#2a3038', 5);
+      ctx.fillStyle = '#ffd23f'; ctx.fillRect(-10, -17, 8, 34); ctx.lineWidth = 3; ctx.strokeStyle = OUT; ctx.strokeRect(-10, -17, 8, 34);
+      if (shot) { ctx.fillStyle = 'rgba(255,210,63,0.9)'; ctx.beginPath(); ctx.moveTo(58, -22); ctx.lineTo(110, -34); ctx.lineTo(96, 0); ctx.lineTo(118, 30); ctx.lineTo(58, 20); ctx.closePath(); ctx.fill(); }
+      ctx.restore();
+      circ(ctx, cx - kick - 6, cy - 6, 20); fillStroke(ctx, '#8b5a2b', 5); circ(ctx, cx - kick - 6, cy - 6, 6); ctx.fillStyle = OUT; ctx.fill();
+      ctx.restore();
+      break;
+    }
+    case 'fishing': {
+      // a rod over the water from the far bank: the line drops to a bobber, or to whoever it has caught
+      const ST = DERBY.ST, caught = DB.phase === 'run' && DB.fl.some(f => f.st === ST.HOOK);
+      const fy = Y0 + H * 0.45 + Math.sin(t * 2.2) * 3, bx = x1 + 70, by0 = Y0 - 6, tx = (x0 + x1) / 2 + derbySkew(fy), ty = Y0 - (caught ? 38 : 52) + Math.sin(t * 1.7) * 3;
+      ell(ctx, bx + 30, by0 + 4, 24, 10); fillStroke(ctx, '#6d7a8a', 4);   // the bucket
+      ctx.lineCap = 'round'; ctx.lineWidth = 11; ctx.strokeStyle = OUT; ctx.beginPath(); ctx.moveTo(bx, by0); ctx.quadraticCurveTo((bx + tx) / 2, ty - 18, tx, ty); ctx.stroke();
+      ctx.lineWidth = 6; ctx.strokeStyle = '#c98a3e'; ctx.beginPath(); ctx.moveTo(bx, by0); ctx.quadraticCurveTo((bx + tx) / 2, ty - 18, tx, ty); ctx.stroke();
+      circ(ctx, bx - 12, by0 - 8, 8); fillStroke(ctx, '#9aa3ad', 3); ctx.lineCap = 'butt';
+      DB.rod = { x: tx, y: ty };
+      if (!caught) {
+        ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(31,26,46,0.75)'; ctx.beginPath(); ctx.moveTo(tx, ty); ctx.lineTo(tx + 4, fy - 8); ctx.stroke();
+        circ(ctx, tx + 4, fy, 9); fillStroke(ctx, '#ffffff', 3); ctx.beginPath(); ctx.arc(tx + 4, fy, 9, Math.PI, TAU); ctx.fillStyle = '#e8412c'; ctx.fill(); ctx.lineWidth = 3; ctx.strokeStyle = OUT; ctx.stroke();
+      }
+      break;
+    }
     case 'jump': {
       const lift = 26 + 4 * z;
       ctx.beginPath(); ctx.moveTo(x0, Y0 + 14); ctx.lineTo(x1, Y0 + 14 - lift); ctx.lineTo(x1, YB - lift); ctx.lineTo(x0, YB); ctx.closePath(); fillStroke(ctx, '#f6c56b', 5);
@@ -9686,6 +9779,7 @@ function derbyPose(f, t, top3) {
     case ST.DIZZY: o.pose = 'dizzy'; o.rot = Math.sin(t * 7) * 0.2; break;
     case ST.HELLO: o.pose = 'wave'; break;
     case ST.FLOP: o.pose = 'dizzy'; o.squash = 0.3; o.rot = 0.2; break;
+    case ST.HOOK: o.pose = 'scared'; o.clip = false; o.flap = t * 16 + f.bob; o.rot = Math.sin(t * 5 + f.bob) * 0.25; break;
   }
   return o;
 }
@@ -9715,6 +9809,7 @@ function drawDerbyActors(ctx, V, t) {
     if (o.squash) opts.squash = o.squash;
     if (winner) { opts.pose = 'happy'; opts.flap = t * 8; }
     let cy;
+    if (f.st === ST.HOOK && DB.rod && ph === 'run') { ctx.lineWidth = 2.5; ctx.strokeStyle = 'rgba(31,26,46,0.85)'; ctx.beginPath(); ctx.moveTo(DB.rod.x, DB.rod.y); ctx.lineTo(sx + sz * 0.08, wy - sz * 0.9 - hpx); ctx.stroke(); }
     if (o.clip && !winner) {
       cy = wy - sz * 0.18 + bob + sink;
       ctx.save(); ctx.beginPath(); ctx.rect(sx - sz * 2, wy - sz * 3, sz * 4, sz * 3 + 3); ctx.clip();
@@ -9833,7 +9928,7 @@ function drawDerbyHUD(ctx, V) {
     }
     rr(ctx, bx0, by - 9, bx1 - bx0, 18, 9); fillStroke(ctx, '#4aa8de', 4);
     const mx = x => lerp(bx0 + 6, bx1 - 6, clamp(x / L0, 0, 1));
-    for (const zn of crs.zones) { const a = mx(zn.x), b = Math.max(a + 6, mx(zn.x + zn.w)); rr(ctx, a, by - 6, b - a, 12, 4); ctx.fillStyle = zn.type === 'rapids' || zn.type === 'jump' ? '#ffd23f' : zn.type === 'lilies' ? '#5cbf4a' : zn.type === 'ice' ? '#eaf7ff' : zn.type === 'bread' ? '#f6c56b' : '#e8412c'; ctx.fill(); }
+    for (const zn of crs.zones) { const a = mx(zn.x), b = Math.max(a + 6, mx(zn.x + zn.w)); rr(ctx, a, by - 6, b - a, 12, 4); ctx.fillStyle = C.DERBY_ZONES[zn.type].map; ctx.fill(); }
     if (ph === 'run') for (const w of crs.waves) { const wx = w.x0 + w.v * (DB.T - w.t0); if (DB.T >= w.t0 && wx > 0 && wx < L0) { ctx.fillStyle = '#ffffff'; ctx.fillRect(mx(wx) - 2, by - 13, 4, 26); } }
     // finish flag
     for (let i = 0; i < 2; i++) for (let j = 0; j < 3; j++) { ctx.fillStyle = (i + j) % 2 ? OUT : '#fff'; ctx.fillRect(bx1 + 2 + i * 7, by - 11 + j * 7, 7, 7); }
@@ -10007,7 +10102,8 @@ function finishedShow() {
   return l && l.saved && !l.practice && Array.isArray(l.players) && l.players.length && Array.isArray(l.queue) ? l : null;
 }
 function showLabel(c) { return (c.day === todayKey() ? "Today's show" : 'Unfinished show from ' + shortDate(c.day)) + ' · ' + c.players.length + ' duck' + (c.players.length === 1 ? '' : 's') + ' · ' + (c.stage === 'launch' ? (c.mode === 'derby' ? (c.idx >= c.queue.length ? 'race run' : 'Duck Race, on the start line') : Math.min(c.idx, c.queue.length) + ' of ' + c.queue.length + ' launched') : c.stage === 'results' ? 'results' : 'reveal'); }
-function viewLastResults(c) { S.race = tidyShow(c); refreshWorld(); RS.back = true; RS.page = 2; RS.t = 0; RS.ru = null; go('results'); }
+function viewLastResults(c) { S.race = tidyShow(c); if (isDerby(S.race) && !S.race.ft) S.race.ft = C.DERBY_OLD_FT[S.race.len || 'classic'];   // (a race swum before the rivers grew)
+  refreshWorld(); RS.back = true; RS.page = 2; RS.t = 0; RS.ru = null; go('results'); }
 function stopShowAudio() { SFX.stopLong(0.08); Voice.stop(); }
 function primary(fromPointer) {
   if (Modal.isOpen) return;
@@ -10353,9 +10449,17 @@ function drawForecast(ctx, k) {
   if (derby) {
     // a Duck Race: what is on the river today (the same river for every duck)
     const crs = DERBY.course(S.race.day, S.race.len, cond);
-    line("TODAY'S RIVER", crs.name + ' · ' + fmtFt(crs.ft) + ' · ' + C.SKIES.find(s => s.id === cond.sky).name, crs.zones.map(z => C.DERBY_ZONES[z.type].sign.replace(/!$/, '')).join(' · ') + (crs.waves.length ? ' · WAVE' : ''));
+    // the set pieces in order, on two rows when they don't fit on one (a Marathon has ten of them)
+    const items = crs.zones.map(z => C.DERBY_ZONES[z.type].sign.replace(/!$/, '')).concat(crs.waves.length ? [crs.waves.length > 1 ? crs.waves.length + ' WAVES' : 'WAVE'] : []);
+    ctx.font = font(28, 800);
+    const rows = [''];
+    for (const it of items) { const r = rows[rows.length - 1], t = r ? r + ' · ' + it : it; if (!r || ctx.measureText(t).width <= 640 || rows.length >= 3) rows[rows.length - 1] = t; else rows.push(it); }
+    line("TODAY'S RIVER", crs.name + ' · ' + fmtFt(crs.ft) + ' · ' + C.SKIES.find(s => s.id === cond.sky).name, rows[0]);
+    const ry0 = yy - 128 + 80;
+    for (let i = 1; i < rows.length; i++) txt(ctx, rows[i], cx, ry0 + 32 * i, { px: 28, color: '#4a4458', sw: 0, align: 'left', maxW: 640, weight: 800 });
+    yy += 32 * (rows.length - 1);
     line('MODIFIER OF THE DAY', M.name, C.DERBY_MOD[cond.mod] || M.blurb, cond.mod === 'standard' ? OUT : '#c22f1f');
-    line('SEASON', SE.name + (cond.friday ? ' + ' + C.FRIYAY.name : ''));
+    if (rows.length < 3) line('SEASON', SE.name + (cond.friday ? ' + ' + C.FRIYAY.name : ''));   // (a long river's list needs the room; the season is all around it anyway)
   } else {
   line('SKY', C.SKIES.find(s => s.id === cond.sky).name);
   line('MODIFIER OF THE DAY', M.name, M.blurb, cond.mod === 'standard' ? OUT : '#c22f1f');
@@ -10607,6 +10711,9 @@ function awardIcon(ctx, id, x, y, s) {
     case 'd_surf': ctx.rotate(-0.5); ell(ctx, 0, 0, 30, 10); fillStroke(ctx, '#ff6fb5', 5); ctx.lineWidth = 4; ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.moveTo(-18, 0); ctx.lineTo(18, 0); ctx.stroke(); break;   // a surfboard
     case 'd_sub': ctx.lineCap = 'round'; ctx.lineWidth = 6; ctx.strokeStyle = OUT; ctx.beginPath(); ctx.moveTo(-6, 26); ctx.lineTo(-6, -14); ctx.quadraticCurveTo(-6, -26, 8, -26); ctx.lineTo(16, -26); ctx.stroke(); ctx.lineWidth = 4; ctx.strokeStyle = '#4ad7ff'; for (const k of [-1, 1]) { ctx.beginPath(); ctx.moveTo(k * 26, 14); ctx.quadraticCurveTo(k * 18, 8, k * 12, 14); ctx.stroke(); } break;   // a periscope
     case 'd_honk': ctx.lineJoin = 'round'; ctx.beginPath(); ctx.moveTo(-24, -8); ctx.lineTo(-10, -8); ctx.lineTo(12, -22); ctx.lineTo(12, 22); ctx.lineTo(-10, 8); ctx.lineTo(-24, 8); ctx.closePath(); fillStroke(ctx, '#ff9a1f', 5); ctx.lineCap = 'round'; ctx.lineWidth = 5; ctx.beginPath(); ctx.arc(12, 0, 12, -0.8, 0.8); ctx.stroke(); break;   // a horn
+    case 'd_falls': ctx.lineCap = 'round'; ctx.lineWidth = 6; ctx.strokeStyle = '#4ad7ff'; for (const k of [-12, 0, 12]) { ctx.beginPath(); ctx.moveTo(k, -24); ctx.lineTo(k, 12); ctx.stroke(); } ell(ctx, 0, 18, 26, 9); fillStroke(ctx, '#ffffff', 5); break;   // a waterfall
+    case 'd_kaboom': burstPath(ctx, 0, 0, 28, 14, 10, 0); fillStroke(ctx, '#ffd23f', 5); circ(ctx, 0, 0, 9); fillStroke(ctx, '#3b434d', 4); break;   // a cannon blast
+    case 'd_hooked': ctx.lineCap = 'round'; ctx.lineWidth = 6; ctx.strokeStyle = OUT; ctx.beginPath(); ctx.moveTo(4, -26); ctx.lineTo(4, 8); ctx.arc(-6, 8, 10, 0, Math.PI); ctx.lineTo(-16, 0); ctx.stroke(); break;   // a fish hook
     case 'd_spin': ctx.lineCap = 'round'; ctx.lineWidth = 6; ctx.strokeStyle = OUT; ctx.beginPath(); for (let a = 0; a < 11.5; a += 0.2) { const r = 3 + a * 2; if (a) ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); else ctx.moveTo(r, 0); } ctx.stroke(); break;   // a spiral
     case 'altitude': ctx.beginPath(); ctx.moveTo(0, -26); ctx.lineTo(22, 4); ctx.lineTo(8, 4); ctx.lineTo(8, 26); ctx.lineTo(-8, 26); ctx.lineTo(-8, 4); ctx.lineTo(-22, 4); ctx.closePath(); fillStroke(ctx, '#4ad7ff', 5); break;
     case 'airtime': circ(ctx, 0, 0, 24); fillStroke(ctx, '#fff', 5); ctx.lineWidth = 5; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -15); ctx.moveTo(0, 0); ctx.lineTo(11, 6); ctx.stroke(); break;
@@ -10698,7 +10805,7 @@ function drawAwards(ctx) {
 // paddle) when the winner touched the line, with the times
 function drawDerbyPanorama(ctx, st) {
   const R = S.race, t = S.time, n = st.length, LK = DERBY_LOOK;
-  const V = makeView(DERBY.lenOf(R.len).ft - 330, LK.bankY, 1.6);
+  const V = makeView(derbyFt(R) - 330, LK.bankY, 1.6);
   drawWorld(ctx, { cond: S.cond, course: { dayKey: R.day, pieces: [] }, V, t, pieceState: () => ({ time: t }), space: 0, markers: false });
   drawDerbyWater(ctx, V, t);
   const FX = 1610, tWin = n ? st[0].r.time : 0, tMax = n ? st[n - 1].r.time : 0, span = Math.max(1.2, tMax - tWin);
@@ -10732,11 +10839,16 @@ function drawDerbyPanorama(ctx, st) {
     if (!labeled.has(sp.e.pl.key)) continue;
     ctx.font = font(px);
     const label = fitTail(ctx, (sp.i + 1) + '. ' + sp.e.pl.name, ' · ' + fmtDist(st, sp.i), 330);
-    const w = Math.min(340, ctx.measureText(label).width + 24), h = px + 14, x = clamp(sp.x, w / 2 + 8, 1912 - w / 2);
-    let y = sp.y - sz * 0.9 - h / 2, lvl = 0;
-    const hit = () => placed.some(p => p.duck !== sp && Math.abs(p.x - x) < (p.w + w) / 2 + 4 && Math.abs(p.y - y) < (p.h + h) / 2 + 3);
-    while (lvl < 40 && y > 170 && hit()) { y -= 10; lvl++; }
-    placed.push({ x, y, w, h, label, sp, lvl });
+    const w = Math.min(340, ctx.measureText(label).width + 24), h = px + 14, x0 = clamp(sp.x, w / 2 + 8, 1912 - w / 2), y0 = sp.y - sz * 0.9 - h / 2;
+    const hit = (x, y) => placed.some(p => p.duck !== sp && Math.abs(p.x - x) < (p.w + w) / 2 + 4 && Math.abs(p.y - y) < (p.h + h) / 2 + 3);
+    // the nearest free spot: straight up first, then a little to either side (a bunched finish fills the sky above it)
+    let best = null;
+    for (let k = 0; k <= 14 && !(best && best.c <= k * 50); k++) for (const sg of k ? [-1, 1] : [1]) {
+      const x = clamp(x0 + sg * k * 50, w / 2 + 8, 1912 - w / 2);
+      for (let y = y0, lvl = 0; lvl < 50 && y > 170; y -= 10, lvl++) if (!hit(x, y)) { const c = (y0 - y) + k * 50; if (!best || c < best.c) best = { x, y, c, lvl: lvl + k }; break; }
+    }
+    if (!best) best = { x: x0, y: Math.max(171, y0 - 400), lvl: 1 };
+    placed.push({ x: best.x, y: best.y, w, h, label, sp, lvl: best.lvl });
   }
   for (const p of placed) if (p.sp && p.lvl > 0) { ctx.beginPath(); ctx.moveTo(clamp(p.sp.x, p.x - p.w / 2 + 10, p.x + p.w / 2 - 10), p.y + p.h / 2); ctx.lineTo(p.sp.x, p.sp.y - sz * 0.62); ctx.lineWidth = 2.5; ctx.strokeStyle = OUT; ctx.stroke(); }
   for (const p of placed) {
@@ -10747,7 +10859,7 @@ function drawDerbyPanorama(ctx, st) {
   }
   // header strip for screenshots
   rr(ctx, 60, 24, 1800, 110, 26); fillStrokeLifted(ctx, 'rgba(255,248,230,0.96)', 5);
-  txt(ctx, 'Duck Duck BOOM!  ·  ' + shortDate(R.day) + '  ·  Duck Race, ' + derbyLenName(R) + ' ' + fmtFt(DERBY.lenOf(R.len).ft) + '  ·  ' + n + ' duck' + (n === 1 ? '' : 's') + '  ·  ' + modName(S.cond), 960, 66, { px: 40, color: OUT, sw: 0, maxW: 1740 });
+  txt(ctx, 'Duck Duck BOOM!  ·  ' + shortDate(R.day) + '  ·  Duck Race, ' + derbyLenName(R) + ' ' + fmtFt(derbyFt(R)) + '  ·  ' + n + ' duck' + (n === 1 ? '' : 's') + '  ·  ' + modName(S.cond), 960, 66, { px: 40, color: OUT, sw: 0, maxW: 1740 });
   txt(ctx, 'Race ID ' + R.id + (R.practice ? ' · Practice' : '') + (st[0] ? '  ·  Winner: ' + st[0].pl.name + ' · ' + st[0].pl.duck.name + ' · ' + fmtDist(st, 0) : ''), 960, 108, { px: 28, color: '#6b6577', sw: 0, maxW: 1740 });
   button(ctx, 'copy', 40, 948, 330, 76, 'Copy results', { bg: '#9be58b', fn: () => copyText(resultsText(R), 'Results for the team chat') });
   button(ctx, 'fame2', 390, 948, 330, 76, 'Waddle of Fame', { fn: () => { FM.back = 'results'; RS.back = true; go('fame'); } });

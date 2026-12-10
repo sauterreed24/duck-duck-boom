@@ -14,7 +14,7 @@
 
 A daily cannon-launch duck game for team calls. Everyone who booked a meeting today gets a randomly generated duck. **Ol' Thunderbill** takes the whole flock in one barrel and fires them all at once (the **salvo**) across a field full of trampolines, geese, reply-all storms and the occasional UFO. The duck that lands farthest takes home **the Golden Loaf**.
 
-Or put them in the water instead: the **[Duck Race](#the-duck-race)** sends every duck down the river at once, past rapids, a whirlpool, a ski jump and a goose with opinions, and the first one across the line takes the loaf.
+Or put them in the water instead: the **[Duck Race](#the-duck-race)** sends every duck down the river at once, past rapids, a waterfall, a whirlpool, a ski jump, a fishing line, Thunderbill's own Booster cannon and a goose with opinions, and the first one across the line takes the loaf.
 
 <p align="center"><img src="docs/screenshot-race.jpg" alt="The Duck Race: a dozen ducks on the river, one catching big air off the ski jump, with the live leaderboard and the river map" width="720"></p>
 
@@ -98,15 +98,15 @@ In one-by-one mode, flights play close to real time. The launch always plays at 
 
 ## The Duck Race
 
-The other game in the box: the same ducks, the same roster, the same Golden Loaf, but on the river. Pick **Duck race** in the game box on the roster screen (or in Settings, or with the **Game** button on the title screen; `?race` in the address does it too). Next to it is the length: **Sprint** (1,200 ft, about 20 seconds), **Classic** (2,000 ft, about 35 seconds) or **Marathon** (3,200 ft, about a minute; `?len=sprint` and so on in the address). The choice is remembered.
+The other game in the box: the same ducks, the same roster, the same Golden Loaf, but on the river. Pick **Duck race** in the game box on the roster screen (or in Settings, or with the **Game** button on the title screen; `?race` in the address does it too). Next to it is the length: **Sprint** (2,300 ft, about 40 seconds), **Classic** (3,500 ft, about a minute) or **Marathon** (5,200 ft, about a minute and a half; `?len=sprint` and so on in the address). The choice is remembered.
 
 1. **Reveal** is the same, and **LOCK THEM IN** brings up the **River Forecast**: today's river with its set pieces in order, so everybody knows what is coming.
 2. **The start line:** the ducks paddle in and wait in a staggered paddock behind the rope. **START THE RACE** runs the 3-2-1 while they swim up to the rope, and Ol' Thunderbill is the starting gun.
-3. **The race:** every duck swims at once, each in its own lane (lanes are for show). The camera follows the front of the race and widens to keep the pack in. Every duck wears its player's name in a small field; in a big one the leaders and whoever is in the news do. A crown sits on whoever is in front, the **leaderboard** re-sorts live with each duck's gap to the leader, and the **river map** across the top shows every duck as a dot, what is coming, how far there is to go and the clock. Bill calls it like a race: the set pieces as the leaders reach them, lead changes, the halfway buoy, the final stretch and whatever happens to anybody.
+3. **The race:** every duck swims at once, each in its own lane (lanes are for show). The camera follows the front of the race and widens to keep the pack in. Every duck wears its player's name in a small field; in a big one the leaders and whoever is in the news do. A crown sits on whoever is in front, the **leaderboard** re-sorts live with each duck's gap to the leader, and the **river map** across the top shows every duck as a dot, what is coming, how far there is to go and the clock. Bill calls it like a race: the set pieces as the leaders reach them, lead changes, the quarter, halfway and three-quarter buoys, the final stretch, whatever happens to anybody, and a word now and then about a duck back in the pack.
 4. **The finish:** a drumroll over the last stretch, then the winner's name across the screen with confetti. A win by less than a quarter of a second is a **PHOTO FINISH!** in slow motion with a camera flash. Second and third get their call, and once the podium is settled the stragglers are hurried home. Finished ducks gather past the line, the winner out in front, hopping.
-5. **Results** are the same show: three awards (river ones such as **Wire to Wire**, **Hang Ten**, **Run Silent**, **Spin Cycle**, **Goose Bumps** and **Scenic Route**, as well as the Early Bird and the Late Bloomer, which here goes by the places at the halfway buoy), three stories, then the Golden Loaf on the podium with times instead of distances. The **Panorama** is the finish as a photo: every duck where it was when the winner touched the line, with the seconds marked across the water. **Copy results** names the game and the length.
+5. **Results** are the same show: three awards (river ones such as **Wire to Wire**, **Hang Ten**, **Run Silent**, **Spin Cycle**, **Goose Bumps**, **Perfect Ten**, **Human Cannonball**, **Catch of the Day** and **Scenic Route**, as well as the Early Bird and the Late Bloomer, which here goes by the places at the halfway buoy), three stories, then the Golden Loaf on the podium with times instead of distances. The **Panorama** is the finish as a photo: every duck where it was when the winner touched the line, with the seconds marked across the water. **Copy results** names the game and the length.
 
-**The river of the day** has three, five or seven set pieces (by length), picked and placed by the date, the same for every duck:
+**The river of the day** has four, seven or ten set pieces (by length), picked and placed by the date, the same for every duck:
 
 | Set piece | What can happen |
 | --- | --- |
@@ -117,9 +117,12 @@ The other game in the box: the same ducks, the same roster, the same Golden Loaf
 | The Whirlpool | about 1 in 5 goes round (**SPIN CYCLE!**); half of those are flung out the far side (**SLINGSHOT!**) |
 | The Log | everybody hops it; about 1 in 4 does not quite (**BONK!**) |
 | The Ski Jump | everybody takes off; about 1 in 3 gets **BIG AIR!**, about 1 in 8 a **BELLY FLOP!** |
+| The Waterfall | everybody goes over the lip; about 3 in 10 tuck in for a **CANNONBALL!** and a push, about 1 in 6 **TUMBLE!** at the foot of it |
+| Thunderbill's Booster | a cannon on the bank; about 1 duck in 4 gets fired down the river (**KABOOM!**) |
+| Gone Fishing | a rod over the water; about 1 duck in 5 is **HOOKED!**, lifted out and thrown back a little way upstream |
 | Ice Floes (Ice Rink days) | fast and slippery; about 1 in 5 has a **WIPEOUT!** |
 
-On top of that a **big wave** rolls down the river once on a Classic (twice on a Marathon, some days on a Sprint) and about 4 ducks in 10 catch it (**SURF'S UP!**), and every duck has its own moments: a **TURBO PADDLE!** (3 in 10), the underwater shortcut (**SUBMARINE!**, about 1 in 11), a **ROCKET START!** or sleeping through the gun (1 in 25 each), a mid-race **NAP TIME** (1 in 50) and the rare duck that swims the **WRONG WAY!** for a while (about 1 in 65). The day's modifier counts too: Bouncy Day has springier lily pads, Goose Migration and Trampoline Park guarantee a goose and a ski jump, Ice Rink puts ice floes on the river, Low Gravity makes every hop and jump hang, and the wind helps or hinders everybody a little.
+On top of that a **big wave** rolls down the river once on a Sprint, twice on a Classic and three times on a Marathon, and about 4 ducks in 10 catch it (**SURF'S UP!**), and every duck has its own moments: a **TURBO PADDLE!** (3 in 10, and another chance on the longer rivers), the underwater shortcut (**SUBMARINE!**, about 1 in 11), a **ROCKET START!** or sleeping through the gun (1 in 25 each), a mid-race **NAP TIME** (1 in 50) and the rare duck that swims the **WRONG WAY!** for a while (about 1 in 65). The day's modifier counts too: Bouncy Day has springier lily pads, Goose Migration, Trampoline Park and Turbo Cannon guarantee a goose, a ski jump and the Booster (which fires more often that day), Ice Rink puts ice floes on the river, Low Gravity makes every hop and jump hang, and the wind helps or hinders everybody a little.
 
 **Late arrivals and slips:** in the pause menu, **Add a late player** puts a duck on the start line if the gun has not gone, or gives it a **late heat** of its own afterwards (it swims the same river against the clock and takes its place on the board); **Remove someone** takes a duck off the line before the gun. Up to 40 ducks.
 
@@ -127,7 +130,7 @@ On top of that a **big wave** rolls down the river once on a Classic (twice on a
 
 **It is fair the same way the cannon is.** Each duck's whole race comes from its own seed (`hash(raceSeed, playerKey)`), the river of the day and the conditions, and from nothing else: who else is racing, the lanes, the order of the names, late arrivals, skips, replays and reloads never change a time. Looks never matter. Times are kept whole, so there are no ties; the board shows hundredths of a second and adds a decimal when two neighbours would look the same. A reload mid-race resumes at the start line with the same race.
 
-**Records:** a Duck Race counts for wins, podiums, streaks, rosettes, Team of the Day and the Duck of the Month points exactly like a cannon show, but its times never mix with distances: the pond record and the longest launches are the cannon's, and each river length has its own **river record** (fireworks when it falls) and its own page of fastest swims in the Waddle of Fame.
+**Records:** a Duck Race counts for wins, podiums, streaks, rosettes, Team of the Day and the Duck of the Month points exactly like a cannon show, but its times never mix with distances: the pond record and the longest launches are the cannon's, and each river length has its own **river record** (fireworks when it falls; times swum before a river was lengthened stay in the history but never count against today's river) and its own page of fastest swims in the Waddle of Fame.
 
 ## What's in it
 
