@@ -829,6 +829,8 @@ Object.assign(C.LINES, {
   drRecord: ['A NEW RIVER RECORD! {duck} in {time}!', '{time}! Nobody has paddled this river faster than {duck}!', 'Rewrite the record book: {duck}, {time}!'],
   drSoloEnd: ['{duck} stops the clock at {time}!', '{time} for {duck}! The river is impressed.'],
   drLate: ['{duck} is home in {time}: {rank} on the board!', 'A late swim, and {duck} slots in {rank} with {time}!'],
+  drFollowHome: ['{duck} is home in {place}! {player}, you watched every paddle of that.', '{place} for {duck}! {player}, that is a solid quarterly result.', '{duck} crosses in {place}. {player}, nobody cheered harder.', 'And {duck} is home, {place}! {player}, take a bow. A small one.', '{duck} finishes {place}! {player}, put that in the team newsletter.', '{place}! {duck} gets home, and {player} can finally blink again.'],
+  drCrown: ['The river has spoken! The Golden Loaf goes to {duck}!', 'Your champion of the river: {duck}!', '{duck} takes home the Golden Loaf! Fastest duck on the water today!', 'All hail {duck}, the fastest paddler in the building!', '{duck} wins the Golden Loaf! {player}, block out your calendar for the victory lap.'],
   drLast: ['And here comes {duck} to bring it home. Every paddle counts!', 'Last across is {duck}. The river thanks you for your visit.', '{duck} completes the set! Everybody is home.', '{duck} brings up the rear, and looks great doing it.', '{duck} rolls in last, which is still on time by duck standards.', 'And here is {duck}! Fashionably late, as is tradition.', '{duck} is home! The minutes will show that {duck} attended.', 'Last but not least: {duck}! Well, technically least. But we love you, {duck}.'],
   drStill: ['Still {n} ducks out on the river!', '{n} ducks still paddling for the line!', 'The loaf is gone, but {n} ducks are still racing for pride!', 'There are {n} ducks still swimming, and every one of them counts!', '{n} ducks are still out there, taking the scenic route on purpose.', 'The loaf is claimed, but {n} ducks are still giving it everything. Respect!'],
   drWave: ['Here comes a wave! Who can surf?', 'WAVE! Hang ten, everybody! Or hang webbed.', 'Big wave rolling down the river! Catch it if you can!', 'Wave incoming! Like a calendar invite, nobody saw it coming!', 'Big wave! Surf it, ducks! This is your team-building exercise!'],
@@ -9420,8 +9422,11 @@ function updateDerbyRun(dt) {
     derbySplash(f, 10, 1.2);
     if (DB.home === 1) derbyWinner(f);
     else if (DB.home <= 3 && n > 3) { derbySnd('ding', 0.1); derbyTag(f, ordinal(DB.home).toUpperCase() + '!', { color: DB.home === 2 ? '#e9eef5' : '#f0b27a', px: 34, dur: 2 }); }
+    else if (f.pl.key === DB.follow && n > 3 && DB.home < n) { derbySnd('ding', 0.1); derbyTag(f, ordinal(DB.home).toUpperCase() + '!', { color: '#4ad7ff', px: 34, dur: 2.4 }); }   // (the duck somebody follows gets its place too)
     else if (DB.home === n && n >= 4 && !DB.replay) { derbySay('drLast', { duck: f.pl.duck.name, player: f.pl.name }, { prio: 1, about: f.pl }, 0.6); derbySnd('pop', 0.1); }
     else derbySnd('pop', 0.12);
+    // Bill has a word for whoever was following this duck (the winner and the last duck have their own lines)
+    if (f.pl.key === DB.follow && DB.home > 1 && DB.home < n && n > 3 && !DB.replay) derbySay('drFollowHome', { duck: f.pl.duck.name, player: f.pl.name, place: ordinal(DB.home) }, { prio: 1, about: f.pl, stale: () => DB.phase !== 'run' }, 0.6);
   }
   const order = derbyPlaces();
   // events and gags as they happen
@@ -10621,7 +10626,7 @@ function crownMoment() {
   const cw = R.career && R.career.who[st[0].pl.key];   // a first Golden Loaf is for someone who has played before and never won
   const newChamp = !R.practice && st.length > 1 && !!cw && R.career.shows >= 3 && cw.races > 0 && cw.wins === 0;
   if (RS.margin != null) say('closeWin', { duck: st[0].pl.duck.name, margin: marginText(RS.margin) }, { prio: 2, delay: 0.3 });
-  else say(newChamp ? 'firstWin' : 'winner', { duck: st[0].pl.duck.name, player: st[0].pl.name }, { prio: 2, delay: 0.3 });
+  else say(newChamp ? 'firstWin' : isDerby(R) ? 'drCrown' : 'winner', { duck: st[0].pl.duck.name, player: st[0].pl.name }, { prio: 2, delay: 0.3 });
   // the runner-up has something to say about it
   if (st.length > 1) RS.ru = { text: Lines.next(RS.margin != null ? 'runnerUpClose' : 'runnerUp', {}, true), at: RS.t + 1.4 };
   if (RS.feather) say(isDerby(R) ? 'drFeather' : 'feather', { duck: RS.feather.pl.duck.name }, { delay: 2.9 });
