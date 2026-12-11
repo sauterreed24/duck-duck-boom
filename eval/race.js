@@ -118,9 +118,14 @@ async function main() {
   if (row2) await g.page.mouse.click(row2.x, row2.y);
   await steps(g.page, 2);
   const fol1 = await g.page.evaluate(() => DB.follow);
+  // a click on a duck on the river (whichever is on top at that spot) follows it too
+  const dk = await g.page.evaluate(() => { const b = S.buttons.filter(b => /^dbd/.test(b.id)).pop(); if (!b) return null; const cx = b.x + b.w / 2, cy = b.y + b.h * 0.6, top = hitButton(cx, cy); return { x: cx * VIEW.scale + VIEW.ox, y: cy * VIEW.scale + VIEW.oy, key: top && /^dbd/.test(top.id) ? top.id.slice(3) : null }; });
+  if (dk) await g.page.mouse.click(dk.x, dk.y);
+  await steps(g.page, 2);
+  const fol2 = await g.page.evaluate(() => DB.follow);
   if (row2) await g.page.mouse.click(row2.x, row2.y);   // (and follow it again through the skip and the replay)
   await steps(g.page, 2);
-  check('a click on a name on the board follows that duck: it stays in the picture; a second click lets go', back && fol0 && 'dbf' + fol0 === back.id && inView > 10 && outView === 0 && fol1 === null, JSON.stringify({ fol0, inView, outView, fol1 }));
+  check('a click on a name on the board follows that duck: it stays in the picture; a second click lets go; a click on a duck on the river follows it', back && fol0 && 'dbf' + fol0 === back.id && inView > 10 && outView === 0 && fol1 === null && dk && dk.key && fol2 === dk.key, JSON.stringify({ fol0, inView, outView, fol1, fol2 }));
   // skip, then the replay: the same race again, nothing recorded twice
   await g.page.keyboard.press('s'); await steps(g.page, 10);
   const sk = await state(g.page), skT = await times(g.page);
