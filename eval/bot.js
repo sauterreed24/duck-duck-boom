@@ -129,23 +129,30 @@
     const otxt = window.txt;
     // (anything drawn that reads "undefined", "NaN" or still has a {placeholder} in it is a bug on screen)
     window.txt = function (ctx, str) { const s = String(str); if (/undefined|NaN|\{\w+\}|null|Infinity|\[object/.test(s) && rec.bad.length < 20) rec.bad.push(S.screen + ': ' + s); return otxt.apply(this, arguments); };
-    // o.labels: who wears a name tag on the river, read from what the game drew (DB.drawnTags) each drawn frame of
-    // the race, on the show clock (so drawing every Nth frame measures the same thing). Per duck, while it is in the
-    // picture and still racing: the share of that time it is labelled, the longest stretch without a label, how many
-    // separate times it was labelled. For the picture: labels that vanish in under a second (flicker), how many are
-    // up at once, how many sit two or more steps above their duck (stacked), and labels drawn over each other.
-    const lab = o.labels ? { d: {}, last: null, secs: 0, flick: 0, tagS: 0, tagMax: 0, stackS: 0, stackMax: 0, overlaps: 0 } : null;
+    // o.labels: who wears a name tag on the river, each drawn frame of the race, on the show clock (so drawing every
+    // Nth frame measures the same thing). A tag counts only if its text reached the screen: the game's list of placed
+    // tags (DB.drawnTags) says whose tag is where, and the text drawn at that spot must be that label (a version that
+    // places tags and never draws them must not pass). Per duck, while it is in the picture and still racing: the
+    // share of that time it is labelled, the longest stretch without a label, how many separate times it was labelled,
+    // and the share of that time its middle is under another duck's tag (what the tags cost: a duck you cannot see or
+    // click). For the picture: labels that vanish in under a second (flicker), how many are up at once, how many sit
+    // two or more steps above their duck (stacked), and labels drawn over each other.
+    const lab = o.labels ? { d: {}, last: null, secs: 0, flick: 0, tagS: 0, tagMax: 0, stackS: 0, stackMax: 0, overlaps: 0, undrawn: 0 } : null;
     const odt = window.drawDerbyTags;
     if (lab) window.drawDerbyTags = function () {
-      const out = odt.apply(this, arguments);
+      const seen = [], inner = window.txt;
+      window.txt = function (ctx, str, x, y) { seen.push({ s: String(str), x, y }); return inner.apply(this, arguments); };
+      let out; try { out = odt.apply(this, arguments); } finally { window.txt = inner; }
       if (DB.phase !== 'run' || DB.replay) { lab.last = null; return out; }
       const dt = lab.last == null ? 0 : Math.min(0.25, Math.max(0, S.rt - lab.last)); lab.last = S.rt;
-      const tags = DB.drawnTags || [], worn = new Set(tags.map(p => p.f));
+      const placed = DB.drawnTags || [], tags = placed.filter(p => seen.some(t => t.s === String(p.label) && Math.abs(t.x - p.x) < 1 && Math.abs(t.y - p.y) < 3)), worn = new Set(tags.map(p => p.f));
+      lab.undrawn += placed.length - tags.length;
       for (const f of DB.fl) {
-        const d = lab.d[f.pl.key] || (lab.d[f.pl.key] = { vis: 0, tag: 0, gap: 0, gapMax: 0, spells: 0, on: false, len: 0 });
+        const d = lab.d[f.pl.key] || (lab.d[f.pl.key] = { vis: 0, tag: 0, gap: 0, gapMax: 0, spells: 0, on: false, len: 0, under: 0 });
         const inPic = f.sy != null && f.sx > 20 && f.sx < 1480 && !f.done;
         if (!inPic) { d.on = false; continue; }   // (a label lost with its duck leaving the picture is not a flicker)
         d.vis += dt;
+        if (tags.some(p => p.f !== f && Math.abs(p.x - f.sx) < p.w / 2 && Math.abs(p.y - f.sy) < p.h / 2)) d.under += dt;
         if (worn.has(f)) { d.tag += dt; d.gap = 0; if (!d.on) { d.on = true; d.spells++; d.len = 0; } d.len += dt; }
         else { d.gap += dt; if (d.gap > d.gapMax) d.gapMax = d.gap; if (d.on) { d.on = false; if (d.len < 1) lab.flick++; } }
       }
@@ -191,8 +198,8 @@
         frameMs: rec.frameMs, awards: aw.map(a => a.id), hl, text: resultsText(R), cond: { mod: S.cond.mod || null, sky: S.cond.sky }, screen: S.screen, people: R.players.map(p => ({ key: p.key, duck: p.duck.name, name: p.name })),
         saved: S.history.some(r => r.id === R.id),
         labels: lab ? {
-          secs: lab.secs, flick: lab.flick, tagMean: lab.secs ? lab.tagS / lab.secs : 0, tagMax: lab.tagMax, stackMean: lab.secs ? lab.stackS / lab.secs : 0, stackMax: lab.stackMax, overlaps: lab.overlaps,
-          ducks: st.map(e => { const d = lab.d[e.pl.key] || { vis: 0, tag: 0, gapMax: 0, spells: 0 }; return { k: e.pl.key, vis: d.vis, share: d.vis ? d.tag / d.vis : 0, gap: d.gapMax, spells: d.spells }; }),
+          secs: lab.secs, flick: lab.flick, tagMean: lab.secs ? lab.tagS / lab.secs : 0, tagMax: lab.tagMax, stackMean: lab.secs ? lab.stackS / lab.secs : 0, stackMax: lab.stackMax, overlaps: lab.overlaps, undrawn: lab.undrawn,
+          ducks: st.map(e => { const d = lab.d[e.pl.key] || { vis: 0, tag: 0, gapMax: 0, spells: 0, under: 0 }; return { k: e.pl.key, vis: d.vis, share: d.vis ? d.tag / d.vis : 0, gap: d.gapMax, spells: d.spells, under: d.under }; }),
         } : null,
       };
     } finally { window.txt = otxt; window.drawDerbyTags = odt; S.dbg.derby = null; }

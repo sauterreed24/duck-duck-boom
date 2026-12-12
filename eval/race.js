@@ -276,13 +276,29 @@ async function main() {
   check('the draw cost grows no faster than the field: forty ducks under 2.5 times twelve (mean draw per frame)', big.n === 40 && big.frameMs.length > 600 && m12 > 0 && m40 < m12 * 2.5, '12 ducks ' + m12.toFixed(1) + ' ms, 40 ducks ' + m40.toFixed(1) + ' ms, headless software rendering');
   // name tags on the river, read from what was drawn (EVAL.runRace's labels). Up to ten ducks all wear one; above
   // that the leaders and the news come first, and the rest take turns. Measured when the turns were added (main before
-  // -> after): twelve ducks, the typical duck labelled 0.28 -> 0.76 of its time in the picture, the longest stretch
-  // without a label 62 -> 9 s, tags gone in under a second 14 -> 0; forty ducks, never labelled 2 -> 0, longest 61 -> 20 s.
+  // -> after, on this file's two races): twelve ducks, the typical duck labelled 0.28 -> 0.76 of its time in the picture,
+  // the longest stretch without a label 62 -> 5 s, tags gone in under a second 14 -> 0; forty ducks, never labelled
+  // 2 -> 0, longest 61 -> 14 s. A tag counts only if its text was drawn where the game says it put it, so a tag that
+  // is placed and never painted reads as no tag. The price is 'under': the share of a duck's time its middle sits
+  // under somebody else's tag (0.06 at twelve, 0.15 at forty; ten ducks, all tagged as they always were: 0.12 to 0.17).
   const lb12 = await run({ names: NAMES, draw: 3, labels: true }), l12 = labelStats(lb12);
   check('twelve ducks: every duck can be found on the river (the typical duck wears its name over half the time, none goes 20 seconds without it), and the tags change nobody\'s time', l12.ducks === 12 && l12.medianShare >= 0.5 && l12.gapMax <= 20 && l12.never === 0 && same(lb12.times, base.times), 'typical duck ' + l12.medianShare + ', least ' + l12.minShare + ', longest without ' + l12.gapMax + ' s, ' + l12.tagMean + ' tags up on average');
-  check('twelve ducks: a name tag stays up long enough to read (at most 3 gone in under a second) and none is drawn over another', l12.flick <= 3 && l12.overlaps === 0, l12.flick + ' gone in under a second, ' + l12.overlaps + ' overlaps');
+  check('twelve ducks: a name tag stays up long enough to read (at most 3 gone in under a second), none is drawn over another, and a duck is under somebody else\'s tag no more than it is with ten ducks all tagged', l12.flick <= 3 && l12.overlaps === 0 && l12.undrawn === 0 && l12.under <= 0.12, l12.flick + ' gone in under a second, ' + l12.overlaps + ' overlaps, under another\'s tag ' + l12.under + ' of the time');
+  // (this race is the second with more than three ducks in this page: the follow tip has been shown, which is when
+  // the lone-duck line used to be spoken to a full field)
+  const soloLine = /Just a duck, a river and a dream|is away! The clock is running/;
+  const lone = await run({ n: 1, len: 'sprint', draw: 5, seed: 5 });
+  check('Bill sends a field off as a field in every race of a session, and a lone duck off by name', !lb12.bill.some(l => soloLine.test(l.text)) && lb12.bill.some(l => l.ph === 'run') && lone.bill.some(l => soloLine.test(l.text)), (lb12.bill.find(l => soloLine.test(l.text)) || lb12.bill.find(l => l.ph === 'run') || { text: 'no line' }).text);
   const lb40 = await run({ n: 40, len: 'classic', draw: 3, labels: true, seed: 99 }), l40 = labelStats(lb40);
-  check('forty ducks: every duck gets its name up, none goes 30 seconds without it, no tag is drawn over another, same times', l40.ducks === 40 && l40.never === 0 && l40.gapMax <= 30 && l40.overlaps === 0 && same(lb40.times, big.times), 'typical duck ' + l40.medianShare + ', longest without ' + l40.gapMax + ' s, at most ' + l40.tagMax + ' tags up, ' + l40.flick + ' gone in under a second');
+  check('forty ducks: every duck gets its name up, none goes 30 seconds without it, no tag is drawn over another, same times', l40.ducks === 40 && l40.never === 0 && l40.gapMax <= 30 && l40.overlaps === 0 && l40.undrawn === 0 && same(lb40.times, big.times), 'typical duck ' + l40.medianShare + ', longest without ' + l40.gapMax + ' s, at most ' + l40.tagMax + ' tags up, ' + l40.flick + ' gone in under a second, under another\'s tag ' + l40.under);
+  // ten ducks and fewer are drawn as they always were: everyone tagged all race long, and the turn-taking's
+  // bookkeeping (the "N more" chip it steers round) moves nobody's tag
+  const lb10 = await run({ day: DAY, seed: 77, n: 10, draw: 1, labels: true }), l10 = labelStats(lb10);
+  check('ten ducks: everyone wears a name all race long, stacked no higher than before the turn-taking (mean steps up 1.32 on this race)', l10.ducks === 10 && l10.medianShare >= 0.95 && l10.minShare >= 0.85 && l10.overlaps === 0 && l10.stackMean <= 1.4, 'typical duck ' + l10.medianShare + ', least ' + l10.minShare + ', mean steps up ' + l10.stackMean);
+  // a hint toast sits under the row of badges while the ducks line up and race (the "click a duck to follow it" hint
+  // used to touch the PRACTICE badge), and back where it always was once the result card is up (lower, it sat on the card)
+  const toastAt = await g.page.evaluate(() => { const was = DB.phase, top = ph => { DB.phase = ph; Toast.show('x', 1); return parseFloat(Toast.el.style.top); }; const r = { was, run: top('run'), idle: top(was) }; DB.phase = was; return r; });
+  check('a hint toast clears the row of badges during a race and the result card after it', toastAt.was === 'idle' && toastAt.run >= 190 && toastAt.idle <= 150, JSON.stringify(toastAt));
   // every event on purpose, on screen
   const evs = await g.page.evaluate(() => Object.keys(C.DERBY_EVENTS));
   const unseen = [];
