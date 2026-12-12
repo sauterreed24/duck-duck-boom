@@ -11,9 +11,10 @@
 //   6. every river length under every rule of the day, from one duck to forty: no errors, nothing broken on screen
 //   7. a phone host (touch only): pause, mute, skip, replay
 //   8. the cannon still works after a Duck Race, and the two kinds of show keep separate records
+//   9. name tags on the river: in a field too big to tag everybody at once, every duck can still be found
 // Prints PASS/FAIL per check; exit code 1 on any failure.
 //   node eval/race.js
-const { openGame } = require('./harness');
+const { openGame, labelStats } = require('./harness');
 
 const NAMES = ['Ada', 'Bo', 'Cy', 'Dee', 'Eli', 'Fay', 'Gus', 'Hal', 'Ivy', 'Jo', 'Kit', 'Lu'];
 const DAY = '2026-06-17', SEED = 0x5EED1234;
@@ -273,6 +274,15 @@ async function main() {
   // (measured: the river costs about 12 ms a frame here and each duck about 0.35 ms, so forty ducks read 1.3 to 1.8
   // times twelve; a draw cost that grew faster than the field would read 3 times and up)
   check('the draw cost grows no faster than the field: forty ducks under 2.5 times twelve (mean draw per frame)', big.n === 40 && big.frameMs.length > 600 && m12 > 0 && m40 < m12 * 2.5, '12 ducks ' + m12.toFixed(1) + ' ms, 40 ducks ' + m40.toFixed(1) + ' ms, headless software rendering');
+  // name tags on the river, read from what was drawn (EVAL.runRace's labels). Up to ten ducks all wear one; above
+  // that the leaders and the news come first, and the rest take turns. Measured when the turns were added (main before
+  // -> after): twelve ducks, the typical duck labelled 0.28 -> 0.76 of its time in the picture, the longest stretch
+  // without a label 62 -> 9 s, tags gone in under a second 14 -> 0; forty ducks, never labelled 2 -> 0, longest 61 -> 20 s.
+  const lb12 = await run({ names: NAMES, draw: 3, labels: true }), l12 = labelStats(lb12);
+  check('twelve ducks: every duck can be found on the river (the typical duck wears its name over half the time, none goes 20 seconds without it), and the tags change nobody\'s time', l12.ducks === 12 && l12.medianShare >= 0.5 && l12.gapMax <= 20 && l12.never === 0 && same(lb12.times, base.times), 'typical duck ' + l12.medianShare + ', least ' + l12.minShare + ', longest without ' + l12.gapMax + ' s, ' + l12.tagMean + ' tags up on average');
+  check('twelve ducks: a name tag stays up long enough to read (at most 3 gone in under a second) and none is drawn over another', l12.flick <= 3 && l12.overlaps === 0, l12.flick + ' gone in under a second, ' + l12.overlaps + ' overlaps');
+  const lb40 = await run({ n: 40, len: 'classic', draw: 3, labels: true, seed: 99 }), l40 = labelStats(lb40);
+  check('forty ducks: every duck gets its name up, none goes 30 seconds without it, no tag is drawn over another, same times', l40.ducks === 40 && l40.never === 0 && l40.gapMax <= 30 && l40.overlaps === 0 && same(lb40.times, big.times), 'typical duck ' + l40.medianShare + ', longest without ' + l40.gapMax + ' s, at most ' + l40.tagMax + ' tags up, ' + l40.flick + ' gone in under a second');
   // every event on purpose, on screen
   const evs = await g.page.evaluate(() => Object.keys(C.DERBY_EVENTS));
   const unseen = [];
