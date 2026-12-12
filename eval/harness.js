@@ -18,6 +18,7 @@ async function openGame(opts) {
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   // the wall-clock date is fixed (the title, "today's show" and the day's ducks follow it); timers still run
   if (opts.date) await page.clock.setFixedTime(new Date(opts.date + 'T10:00:00'));
+  if (opts.init) await page.addInitScript(opts.init);   // (e.g. a stand-in for a browser API Chromium doesn't have)
   if (!opts.live) await page.addInitScript(BOT);
   await page.goto(GAME + (opts.query || ''));
   await page.waitForFunction(() => typeof S !== 'undefined');
@@ -45,4 +46,21 @@ function seedSet(name, n) {
   throw new Error('unknown seed set ' + name);
 }
 
-module.exports = { openGame, seedSet, GAME };
+// Duck Race name tags: one race's numbers, from EVAL.runRace({ labels: true }). Ducks in the picture for under two
+// seconds are left out (a duck that swims straight through has nothing to measure).
+function labelStats(r) {
+  const L = r.labels, d = L.ducks.filter(x => x.vis > 2);
+  const asc = a => a.slice().sort((x, y) => x - y), sh = asc(d.map(x => x.share)), gp = asc(d.map(x => x.gap));
+  const r2 = x => Math.round(x * 100) / 100, r1 = x => Math.round(x * 10) / 10;
+  return {
+    n: r.n, ducks: d.length, secs: r1(L.secs),
+    medianShare: r2(sh[sh.length >> 1]), minShare: r2(sh[0]),
+    gapMax: r1(gp[gp.length - 1]), gapP90: r1(gp[Math.min(gp.length - 1, Math.floor(gp.length * 0.9))]),
+    minSpells: Math.min.apply(null, d.map(x => x.spells)), never: d.filter(x => !x.spells).length,
+    flick: L.flick, tagMean: r1(L.tagMean), tagMax: L.tagMax, stackMean: r2(L.stackMean), stackMax: L.stackMax, overlaps: L.overlaps, undrawn: L.undrawn,
+    // the share of all duck-time in the picture spent with the duck's middle under another duck's tag
+    under: Math.round(d.reduce((a, x) => a + x.under, 0) / Math.max(1e-9, d.reduce((a, x) => a + x.vis, 0)) * 1000) / 1000,
+  };
+}
+
+module.exports = { openGame, seedSet, labelStats, GAME };

@@ -2,6 +2,8 @@
 // Phone tap targets: how big is everything a host taps, on a phone held sideways (emulated iPhone 13, touch only)?
 // Measures every visible control on the roster (12 names on it), the pause/settings menu, and the canvas buttons on
 // the title, reveal, show and results screens, in CSS pixels on the phone. Target: WCAG 2.2's 24 px minimum (2.5.8).
+// Also: the volume sliders' thumbs (an iPhone moves a slider only by its thumb), measured from the pixels; and whether a
+// first-time host on an empty roster sees where to type names without scrolling (four touch screens).
 //   node eval/phone.js            prints the numbers
 //   require('./phone').targets()  returns them (eval/run.js prints them as check 13)
 const { openGame } = require('./harness');
@@ -29,6 +31,7 @@ async function targets() {
   // the roster's header (count, warnings, Undo, Title, Settings) stays in view when the list is scrolled to the end
   const header = await page.evaluate(() => { const r = document.getElementById('roster'); r.scrollTop = 1e6; const t = r.querySelector('.top').getBoundingClientRect(), b = r.getBoundingClientRect(); return t.top >= b.top - 1 && t.bottom <= b.bottom; });
   await page.evaluate(() => { S.settings.bonusAmmo = false; go('title'); openSettings(false); }); await steps(5); all.push(...await dom('settings'));
+  const thumbs = await sliderThumbs(page);
   await page.evaluate(() => Modal.close()); await steps(5);
   await page.evaluate(() => { createRace(); go('reveal'); }); await steps(60 * 8); all.push(...await cv('reveal'));
   // to the show (host presses the big button whenever it is lit), then the results
@@ -45,11 +48,50 @@ async function targets() {
   const by = {};
   for (const t of all) { const k = t.where; by[k] = by[k] || { n: 0, ok: 0, min: 1e9 }; by[k].n++; if (Math.min(t.w, t.h) >= 24) by[k].ok++; by[k].min = Math.min(by[k].min, Math.min(t.w, t.h)); }
   const sorted = all.map(t => Math.min(t.w, t.h)).sort((a, b) => a - b);
-  return { n: all.length, ok: all.length - small.length, share: Math.round((all.length - small.length) / all.length * 100) / 100, median: Math.round(sorted[sorted.length >> 1]), min: Math.round(sorted[0]), by, smallest: small.sort((a, b) => Math.min(a.w, a.h) - Math.min(b.w, b.h)).slice(0, 12).map(t => t.where + ':' + t.id + ' ' + Math.round(t.w) + 'x' + Math.round(t.h)), errors: g.errors.length, header };
+  const names = await nameBox();
+  return { thumbs, thumbMin: Math.min(...thumbs.map(t => t.h)), names, namesOk: Object.values(names).filter(Boolean).length, namesN: Object.keys(names).length, n: all.length, ok: all.length - small.length, share: Math.round((all.length - small.length) / all.length * 100) / 100, median: Math.round(sorted[sorted.length >> 1]), min: Math.round(sorted[0]), by, smallest: small.sort((a, b) => Math.min(a.w, a.h) - Math.min(b.w, b.h)).slice(0, 12).map(t => t.where + ':' + t.id + ' ' + Math.round(t.w) + 'x' + Math.round(t.h)), errors: g.errors.length, header };
 }
-module.exports = { targets };
+// each volume slider's thumb: how tall it is under a finger (CSS px). The thumb is the game's red (#e8412c, the sliders'
+// accent colour): the tallest run of red pixels in the slider's box (the filled part of the track is thinner)
+async function sliderThumbs(page) {
+  const ids = await page.evaluate(() => [...document.querySelectorAll('#modal input[type=range]')].filter(e => e.offsetParent).map(e => e.id));
+  const out = [];
+  for (const id of ids) {
+    const el = await page.$('#' + id);
+    await el.scrollIntoViewIfNeeded();
+    const b = await el.boundingBox(), pad = 20;
+    const png = (await page.screenshot({ clip: { x: Math.max(0, b.x - pad), y: Math.max(0, b.y - pad), width: b.width + 2 * pad, height: b.height + 2 * pad } })).toString('base64');
+    out.push({ id, h: await page.evaluate(async src => {
+      const im = new Image(); im.src = 'data:image/png;base64,' + src; await im.decode();
+      const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const g = c.getContext('2d'); g.drawImage(im, 0, 0);
+      const d = g.getImageData(0, 0, c.width, c.height).data;
+      const red = (x, y) => { const i = (y * c.width + x) * 4; return Math.abs(d[i] - 232) < 40 && Math.abs(d[i + 1] - 65) < 45 && Math.abs(d[i + 2] - 44) < 45; };
+      let best = 0;
+      for (let x = 0; x < c.width; x++) { let run = 0; for (let y = 0; y < c.height; y++) { if (red(x, y)) best = Math.max(best, ++run); else run = 0; } }
+      return best;
+    }, png) });
+  }
+  return out;
+}
+// a first-time host on an empty roster: is the box for today's names (and the one-name box) on screen without scrolling?
+async function nameBox() {
+  const { devices } = require('playwright');
+  const out = {};
+  for (const dev of ['iPhone 13 landscape', 'iPhone 13', 'Pixel 7 landscape', 'iPad Pro 11 landscape']) {
+    const g = await openGame({ date: DAY, device: devices[dev] });
+    await g.page.evaluate(() => { for (let i = 0; i < 20; i++) EVAL.step(true); S.roster = []; go('roster'); for (let i = 0; i < 10; i++) EVAL.step(true); });
+    out[dev] = await g.page.evaluate(() => {
+      const r = document.getElementById('roster').getBoundingClientRect(), seen = e => { const b = e.getBoundingClientRect(); return b.top >= r.top && b.bottom <= Math.min(r.bottom, innerHeight) + 1; };
+      return seen(document.getElementById('paste')) && seen(document.getElementById('addname'));
+    });
+    await g.close();
+  }
+  return out;
+}
+module.exports = { targets, sliderThumbs, nameBox };
 if (require.main === module) targets().then(r => {
   console.log('13 phone taps  targets >= 24 px on a sideways iPhone: ' + r.ok + '/' + r.n + ' (' + r.share + '); median ' + r.median + ' px, smallest ' + r.min + ' px; roster header in view when scrolled ' + r.header + '; errors ' + r.errors);
   console.log('   by screen: ' + Object.entries(r.by).map(([k, v]) => k + ' ' + v.ok + '/' + v.n + ' (min ' + Math.round(v.min) + ')').join(', '));
   console.log('   smallest: ' + r.smallest.join(', '));
+  console.log('   slider thumbs (px): ' + r.thumbs.map(t => t.id + ' ' + t.h).join(', ') + '; name box in view on an empty roster: ' + r.namesOk + '/' + r.namesN + ' (' + Object.entries(r.names).map(([k, v]) => k + ' ' + v).join(', ') + ')');
 }).catch(e => { console.error(e); process.exit(1); });

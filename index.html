@@ -51,7 +51,14 @@
   .touch #roster .top { position: sticky; top: -22px; z-index: 2; background: var(--paper); margin: -22px -28px 0; padding: 22px 28px 10px; }
   .touch #roster .row .ammo, .touch #roster .row select { font-size: 34px; min-height: 84px; width: auto; padding: 2px 6px; }
   .touch #roster #rundo { max-width: 600px; }
+  .touch #roster.empty .side { order: -1; }   /* nobody on the roster yet: where to type names comes first */
   .touch #modal #smvol { width: 520px !important; }
+  /* a touch screen's volume sliders: a thumb a finger can grab (an iPhone moves a slider only from its thumb) */
+  .touch #modal input[type=range] { -webkit-appearance: none; appearance: none; background: transparent; }
+  .touch #modal input[type=range]::-webkit-slider-runnable-track { height: 20px; border-radius: 10px; background: #d8ccb2; border: 3px solid #1d1d1b; }
+  .touch #modal input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 100px; height: 100px; margin-top: -43px; border-radius: 50%; background: #e8412c; border: 6px solid #1d1d1b; }
+  .touch #modal input[type=range]::-moz-range-track { height: 20px; border-radius: 10px; background: #d8ccb2; border: 3px solid #1d1d1b; }
+  .touch #modal input[type=range]::-moz-range-thumb { width: 92px; height: 92px; border-radius: 50%; background: #e8412c; border: 6px solid #1d1d1b; }
   #turn b { display: block; font-size: 34px; line-height: 1.1; color: var(--gold); }
 
   /* ---------- shared form look (host screens) ---------- */
@@ -1014,7 +1021,7 @@ const Store = (() => {
 // and no camera flash
 const REDUCED_MOTION = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 function defaultSettings() {
-  return { teams: deepClone(C.TEAM_DEFAULTS), volume: 0.6, muted: false, shake: !REDUCED_MOTION, voice: false, turboDefault: false, autoAdvance: false, practice: false, bonusAmmo: false, salvo: true, music: true, musicVol: 0.5, game: 'cannon', raceLen: 'classic' };
+  return { teams: deepClone(C.TEAM_DEFAULTS), volume: 0.6, muted: false, shake: !REDUCED_MOTION, voice: false, turboDefault: false, autoAdvance: false, practice: false, bonusAmmo: false, salvo: true, music: true, musicVol: 0.5, game: 'cannon', raceLen: 'classic', silentOk: false };
 }
 function loadSettings() {
   const s = Object.assign(defaultSettings(), Store.get('settings', {}) || {});
@@ -1026,6 +1033,11 @@ function loadSettings() {
   return s;
 }
 function saveSettings() { Store.set('settings', S.settings); }
+// an iPhone's silent switch silences web audio unless the page asks to be a player ("playback": which also pauses other
+// apps' music while it plays); Safari only, so the setting only shows where the browser has it
+const AUDIO_SESSION = typeof navigator !== 'undefined' && navigator.audioSession && 'type' in navigator.audioSession ? navigator.audioSession : null;
+// (muted, the game lets go of being a player, so other apps' music can come back)
+function applyAudioSession() { if (AUDIO_SESSION) try { AUDIO_SESSION.type = S.settings.silentOk && !S.settings.muted ? 'playback' : 'auto'; } catch (e) { /* not allowed here */ } }
 
 function loadRoster() {
   const r = Store.get('roster', null);
@@ -5097,7 +5109,7 @@ function pumpCourse() {
 /* ---------- toast ---------- */
 const Toast = {
   el: null, timer: 0,
-  show(msg, ms) { if (!this.el) this.el = document.getElementById('toast'); this.el.textContent = msg; this.el.style.top = S.screen === 'launch' ? '150px' : '24px';   // under the distance counter during a show
+  show(msg, ms) { if (!this.el) this.el = document.getElementById('toast'); this.el.textContent = msg; this.el.style.top = S.screen === 'launch' ? (L.phase === 'derby' && DB.phase !== 'result' && DB.phase !== 'idle' ? '200px' : '150px') : '24px';   // under the distance counter during a show (during a river race, under the row of badges too)
     this.el.classList.add('on'); clearTimeout(this.timer); this.timer = setTimeout(() => this.el.classList.remove('on'), ms || 1800); },
 };
 
@@ -5429,7 +5441,7 @@ function importDataFromText(text, confirmed) {
     }
     const n = Store.importAll(obj);
     S.settings = loadSettings(); S.roster = loadRoster(); S.history = loadHistory();
-    SFX.setVolume(S.settings.volume); SFX.setMuted(S.settings.muted);
+    SFX.setVolume(S.settings.volume); SFX.setMuted(S.settings.muted); applyAudioSession();
     S.race = null;
     if (Store.full) Toast.show('Imported, but browser storage is full: not all of it is saved in this browser yet. This session has everything; clear some site data, then import again.', 7000);
     else Toast.show('Imported ' + n + ' sections. ' + S.history.length + ' races in history.' + (savedShow() ? ' The saved show can be resumed from the title screen.' : ''), 3200);
@@ -5451,6 +5463,7 @@ function openSettings(fromPause) {
     '<div class="field">Volume <input type="range" min="0" max="100" id="svol" value="' + Math.round(st.volume * 100) + '"> <span id="svolv">' + Math.round(st.volume * 100) + '%</span></div>' +
     '<label class="field"><input type="checkbox" id="smute"' + (st.muted ? ' checked' : '') + '> Mute (M)</label>' +
     '<div class="field"><label><input type="checkbox" id="smusic"' + (st.music !== false ? ' checked' : '') + '> Music (N)</label> <input type="range" min="0" max="100" id="smvol" value="' + Math.round(st.musicVol * 100) + '" title="Music volume" style="width:200px"> <span id="smvolv">' + Math.round(st.musicVol * 100) + '%</span></div>' +
+    (AUDIO_SESSION && S.touch ? '<label class="field"><input type="checkbox" id="ssilent"' + (st.silentOk ? ' checked' : '') + '> Sound even when the phone is on silent (pauses other music)</label>' : '') +
     '<label class="field"><input type="checkbox" id="sshake"' + (st.shake ? ' checked' : '') + '> Screen shake</label>' +
     '<label class="field"><input type="checkbox" id="svoice"' + (st.voice ? ' checked' : '') + '> Announcer voice (reads Bill\'s lines aloud)</label>' +
     '<label class="field"><input type="checkbox" id="sturbo"' + (st.turboDefault ? ' checked' : '') + '> Start every show in turbo</label>' +
@@ -5474,8 +5487,9 @@ function openSettings(fromPause) {
       el.querySelector('#svol').oninput = e => { st.volume = e.target.value / 100; el.querySelector('#svolv').textContent = e.target.value + '%'; SFX.setVolume(st.volume); saveSettings(); };
       // during a paused show the sound is held: the level check plays once the show resumes
     el.querySelector('#svol').onchange = () => { if (S.paused && S.pauseHush) S.previewVol = true; else SFX.play('quack', 1.2); };
-      el.querySelector('#smute').onchange = e => { st.muted = e.target.checked; SFX.setMuted(st.muted); if (st.muted) Voice.stop(); saveSettings(); };
+      el.querySelector('#smute').onchange = e => { st.muted = e.target.checked; SFX.setMuted(st.muted); if (st.muted) Voice.stop(); saveSettings(); applyAudioSession(); };
       el.querySelector('#sshake').onchange = e => { st.shake = e.target.checked; saveSettings(); };
+      const sil = el.querySelector('#ssilent'); if (sil) sil.onchange = e => { st.silentOk = e.target.checked; saveSettings(); applyAudioSession(); if (st.silentOk) { if (S.paused && S.pauseHush) S.previewVol = true; else SFX.play('quack', 1.2); } };
       el.querySelector('#smusic').onchange = e => { st.music = e.target.checked; SFX.setMusicOn(st.music); saveSettings(); };
       el.querySelector('#smvol').oninput = e => { st.musicVol = e.target.value / 100; el.querySelector('#smvolv').textContent = e.target.value + '%'; SFX.setMusicLevel(st.musicVol * 2); saveSettings(); };
       el.querySelector('#svoice').onchange = e => { st.voice = e.target.checked; saveSettings(); if (st.voice) { Voice.pause(false); Voice.speak('Bill Featherstone here. Testing, testing.'); } else Voice.stop(); };
@@ -5491,7 +5505,7 @@ function openSettings(fromPause) {
       el.querySelector('#dimport').onclick = () => file.click();
       file.onchange = () => { const f = file.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => { if (importDataFromText(String(rd.result))) Modal.close(); }; rd.readAsText(f); };
       el.querySelector('#dpaste').onclick = () => Modal.open('<h2>Import from text</h2><div class="note">Paste the contents of a Duck Duck BOOM! backup file:</div><textarea class="out" id="ptext"></textarea><div class="row"><button class="btn green" id="pgo">Import</button><button class="btn ghost" id="pcancel">Cancel</button></div>', e2 => { e2.querySelector('#pgo').onclick = () => { if (importDataFromText(e2.querySelector('#ptext').value)) Modal.close(); }; e2.querySelector('#pcancel').onclick = () => Modal.close(); });
-      el.querySelector('#dwipe').onclick = () => confirmBox('Erase the roster, settings and the whole Waddle of Fame from this browser? Export first if you want a backup.', 'Erase everything', () => { Store.wipe(); S.settings = loadSettings(); SFX.setVolume(S.settings.volume); SFX.setMuted(S.settings.muted); Voice.stop(); S.roster = []; S.history = []; S.race = null; setPaused(false); go('title'); Toast.show('All Duck Duck BOOM! data erased.'); }, () => openSettings(fromPause));
+      el.querySelector('#dwipe').onclick = () => confirmBox('Erase the roster, settings and the whole Waddle of Fame from this browser? Export first if you want a backup.', 'Erase everything', () => { Store.wipe(); S.settings = loadSettings(); applyAudioSession(); SFX.setVolume(S.settings.volume); SFX.setMuted(S.settings.muted); Voice.stop(); S.roster = []; S.history = []; S.race = null; setPaused(false); go('title'); Toast.show('All Duck Duck BOOM! data erased.'); }, () => openSettings(fromPause));
       const ab = el.querySelector('#dabandon');
       if (ab) ab.onclick = () => confirmBox(S.race && S.race.saved ? (S.race.practice ? 'Close these practice results and go back to the title? (Practice races are not saved.)' : 'Close these results and go back to the title? They are already saved in the Waddle of Fame.') : 'Abandon the current show? Nothing from it will be saved.', S.race && S.race.saved ? 'Close results' : 'Abandon show', () => { if (S.race && S.race.saved) keepFinishedShow(); else Store.del('current'); S.race = null; setPaused(false); go('title'); }, () => openSettings(fromPause));
       el.querySelectorAll('[data-rm]').forEach(bt => bt.onclick = () => { const pi = +bt.dataset.rm; const nm = S.race.players[pi].name; confirmBox('Take ' + nm + "'s duck out of today's show?", 'Remove', () => { removePlayer(pi); setPaused(false); }, () => openSettings(fromPause)); });
@@ -5508,6 +5522,7 @@ const Roster = {
     this.el = document.getElementById('roster');
     this.el.classList.remove('hidden');
     this.undo = null; clearTimeout(this.undoTimer);   // an Undo offer doesn't outlive a visit to the roster
+    this.el.classList.toggle('empty', !S.roster.length);   // (opened with nobody on it: a touch screen shows the name boxes first)
     this.render();
   },
   hide() { if (this.el) this.el.classList.add('hidden'); },
@@ -5675,7 +5690,7 @@ const Roster = {
     const warnText = over.length ? 'Only 40 fit, so ' + over.length + ' sit' + (over.length === 1 ? 's' : '') + ' out: ' + over.slice(0, 3).join(', ') + (over.length > 3 ? ' +' + (over.length - 3) + ' more' : '') : checked === 1 ? 'Solo run: one duck versus the record!' : '';
     const warnFull = over.length ? 'Sitting out: ' + over.join(', ') : warnText;
     this.el.innerHTML =
-      '<div class="top"><div><h1>Who booked today?</h1><div class="sub">' + esc(prettyDate(today)) + ' · tick who booked · click a name to fix it · dots move teams · up to 40 ducks</div></div>' +
+      '<div class="top"><div><h1>Who booked today?</h1><div class="sub">' + esc(prettyDate(today)) + ' · tick who booked · ' + (S.touch ? 'tap' : 'click') + ' a name to fix it · dots move teams · up to 40 ducks</div></div>' +
       '<div style="text-align:right;flex:none"><div class="bar" style="justify-content:flex-end;margin-bottom:6px;flex-wrap:nowrap">' + (this.undo ? '<button class="btn small" id="rundo" title="Put this person back on the roster">↶ Undo: put ' + esc(this.undo.p.name) + ' back</button>' : '') + '<button class="btn small ghost" id="rback">◀ Title</button><button class="btn small ghost" id="rset">Settings</button></div><div class="total">' + checked + ' duck' + (checked === 1 ? '' : 's') + ' booked</div><div class="warn" id="rwarn"' + (warnText ? ' title="' + esc(warnFull) + '"' : '') + '>' + esc(warnText) + '</div></div></div>' +
       (!S.roster.length ? '<div class="stale">New here? <button class="btn small green" id="rsample">Try a practice show with ' + SAMPLE_NAMES.length + ' sample ducks</button> It stays off your roster and the Waddle of Fame.</div>' : '') +
       (stale ? '<div class="stale">' + (oldTicks.length === checked ? 'These ticks are' : oldTicks.length + ' of the ticks are') + ' from ' + esc(prettyDate(oldDay)) + '. New day? <button class="btn small" id="rfresh">' + (oldTicks.length === checked ? 'Untick everyone' : 'Untick those ' + oldTicks.length) + '</button></div>' : '') +
@@ -9260,8 +9275,8 @@ function derbyGo(replay) {
   Caps.big(n > 1 ? "AND THEY'RE OFF!" : 'GO!', { px: 96, dur: 1.8, y: 300 });
   if (replay) Caps.big('INSTANT REPLAY', { px: 64, color: '#ffffff', y: 400, delay: 0.1 });
   else if (n > 1) say('drGo', { n }, { delay: 0.4, prio: 1 });
-  if (n > 3 && !S.followTip) { S.followTip = true; setTimeout(() => { if (DB.phase === 'run' && !DB.follow) Toast.show((S.touch ? 'Tap' : 'Click') + ' a duck, or its name on the leaderboard, to follow it.', 4500); }, 4000); }
   else say('drGoSolo', { duck: DB.fl[0].pl.duck.name }, { delay: 0.4, prio: 1 });
+  if (n > 3 && !S.followTip) { S.followTip = true; setTimeout(() => { if (DB.phase === 'run' && !DB.follow) Toast.show((S.touch ? 'Tap' : 'Click') + ' a duck, or its name on the leaderboard, to follow it.', 4500); }, 4000); }
   if (n > 2) SFX.play('cheer', 1.4);
   SFX.play('splash');
 }
@@ -9924,25 +9939,76 @@ function drawDerbyTags(ctx, V) {
   const pick = S.race ? billPickKey(S.race) : null;
   const called = new Set(DB.tags.map(g => g.f));
   const hud = [{ x: 255, y: 73, w: 480, h: 128 }, { x: 995, y: 86, w: 980, h: 150 }];
+  if (DB.moreChip && ph === 'run' && n > 10) hud.push(DB.moreChip);   // (a small field is drawn exactly as it always was)
   const placed = [];
   const hit = (x, y, w, h) => placed.concat(hud).some(p => Math.abs(p.x - x) < (p.w + w) / 2 + 4 && Math.abs(p.y - y) < (p.h + h) / 2 + 2);
-  // who wears a name tag: everyone in a small field; in a big one the front of the race and whoever is in the news
+  // who wears a name tag: everyone in a small field. In a big one the front of the race and whoever is in the news
+  // come first, as ever; then every duck with open water around it; and the ducks in a bunch take turns, a few at a
+  // time, whoever has waited longest first, so everybody's duck can be found on the river and no bunch is a wall of tags.
   const fk = ph === 'run' ? DB.follow : null, hk = ph === 'run' && !S.touch && S.hover && /^db[dft]/.test(S.hover) ? S.hover.slice(3) : null;
-  const want = f => n <= 10 || f.pl.key === leadKey || f.pl.key === fk || f.pl.key === hk || called.has(f) || (ph === 'run' ? f.rank <= 3 : (ph === 'result' || ph === 'idle') ? (f.finalRank || 9) <= 3 : false);
-  const list = DB.fl.filter(f => f.sy != null && f.sx > 20 && f.sx < 1480 && want(f)).sort((a, b) => ((b.pl.key === fk || b.pl.key === hk ? 8 : 0) + (b.pl.key === leadKey ? 4 : 0) + (called.has(b) ? 2 : 0)) - ((a.pl.key === fk || a.pl.key === hk ? 8 : 0) + (a.pl.key === leadKey ? 4 : 0) + (called.has(a) ? 2 : 0)) || a.rank - b.rank);
+  const inPic = f => f.sy != null && f.sx > 20 && f.sx < 1480;
+  // (in a big field a place in the top three counts once it has lasted half a second: in a bunch the places swap many
+  // times a second, and a tag for each swap is a tag nobody can read)
+  const settle = ph === 'run' && n > 10;
+  if (settle) for (const f of DB.fl) { if (f.rank > 3) f.topAt = null; else if (f.topAt == null) f.topAt = S.rt; }
+  const news = f => f.pl.key === leadKey || f.pl.key === fk || f.pl.key === hk || called.has(f) || (ph === 'run' ? f.rank <= 3 && (!settle || S.rt - f.topAt >= 0.5) : (ph === 'result' || ph === 'idle') ? (f.finalRank || 9) <= 3 : false);
+  const list = DB.fl.filter(f => inPic(f) && (n <= 10 || news(f))).sort((a, b) => ((b.pl.key === fk || b.pl.key === hk ? 8 : 0) + (b.pl.key === leadKey ? 4 : 0) + (called.has(b) ? 2 : 0)) - ((a.pl.key === fk || a.pl.key === hk ? 8 : 0) + (a.pl.key === leadKey ? 4 : 0) + (called.has(a) ? 2 : 0)) || a.rank - b.rank);
   for (const f of DB.fl) f.tagY = null;
-  for (const f of list) {
-    const tm = teamOf(f.pl), r = S.race.results[f.pl.key];
+  // where a duck's tag would go: right above it, stepping up past the tags already placed (at most maxLvl steps).
+  // A tag taking its turn (shy) is a guest in the bunch: it takes the lowest step where it sits over nobody else's
+  // duck, if there is one, and then keeps that step (keep) while it can, so it neither hides a neighbour nor hops.
+  const spot = (f, maxLvl, shy, keep) => {
     ctx.font = font(fpx);
     const tail = (ph === 'result' || ph === 'idle' || f.done) && !DB.replay && f.tl ? ' · ' + fmtSecs(f.tl.time) : '';
     const label = fitTail(ctx, (f.pl.key === pick ? '★ ' : '') + f.pl.name, tail, 300 - 22);
     const w = Math.min(300, ctx.measureText(label).width + 22), h = fpx + 12;
-    const x = clamp(f.sx, w / 2 + 6, 1480 - w / 2);
-    let y = f.sy - px * 0.62 - h / 2, lvl = 0;
-    while (lvl < 6 && hit(x, y, w, h)) { y -= h + 3; lvl++; }
-    if (hit(x, y, w, h) || y < 150) continue;
-    placed.push({ x, y, w, h, label, tm, lvl, f, isLead: f.pl.key === leadKey && n > 1, fol: f.pl.key === fk });
-    f.tagY = y - h / 2;
+    const x = clamp(f.sx, w / 2 + 6, 1480 - w / 2), y0 = f.sy - px * 0.62 - h / 2;
+    const free = l => y0 - l * (h + 3) >= 150 && !hit(x, y0 - l * (h + 3), w, h);
+    const over = l => DB.fl.some(g => g !== f && g.sy != null && Math.abs(g.sx - x) < w / 2 + 6 && Math.abs(g.sy - (y0 - l * (h + 3))) < h / 2 + 6);
+    let lvl = -1;
+    if (keep != null && keep <= maxLvl && free(keep)) lvl = keep;
+    else {
+      for (let l = 0; l <= maxLvl && lvl < 0; l++) if (free(l)) lvl = l;   // (the first free step, as ever)
+      if (shy && lvl >= 0 && over(lvl)) for (let l = lvl + 1; l <= maxLvl; l++) if (free(l) && !over(l)) { lvl = l; break; }
+    }
+    return lvl < 0 ? null : { x, y: y0 - lvl * (h + 3), w, h, label, tm: teamOf(f.pl), lvl, f, isLead: f.pl.key === leadKey && n > 1, fol: f.pl.key === fk };
+  };
+  const put = (p, kind) => { p.kind = kind; placed.push(p); p.f.tagY = p.y - p.h / 2; return true; };
+  const place = (f, maxLvl, kind, shy, keep) => { const p = spot(f, maxLvl, shy, keep); return p ? put(p, kind) : false; };
+  if (ph === 'run' && n > 10) {
+    const now = S.rt, K = n > 28 ? 6 : n > 16 ? 5 : 4, GATE = 2.6 / K;   // (K tags taking turns, 2.6 s each, one changing hands every GATE)
+    const racing = f => inPic(f) && !f.done;
+    // the duck somebody follows and the leader keep the spot right above them
+    for (const f of list) if (f.pl.key === fk || f.pl.key === hk || f.pl.key === leadKey) place(f, 6, 'news');
+    // then the tags that are already up. The ones that only just came up go first: whatever a tag is up for (a call-out,
+    // a turn, a duck that was third for a moment), it stays long enough to read, and the older tags, which have been
+    // read, go around it. In a bunch at a set piece twenty call-outs want a tag at once: without this they all blink.
+    DB.turns = (DB.turns || []).filter(t => now - t.t0 < 2.6 && racing(t.f));
+    const turn = f => DB.turns.some(t => t.f === f), fresh = f => now - f.lbOn < 1.2;
+    const up = DB.fl.filter(f => inPic(f) && f.tagY == null && f.lbOn != null && (news(f) || (!f.done && (turn(f) || fresh(f))))).sort((a, b) => (fresh(b) ? 1 : 0) - (fresh(a) ? 1 : 0) || a.lbOn - b.lbOn || a.rank - b.rank);
+    for (const f of up) { if (news(f)) place(f, 6, 'news'); else place(f, fresh(f) ? 6 : 3, turn(f) ? 'turn' : 'hold', false, f.lbLvl); }
+    DB.turns = DB.turns.filter(t => t.f.tagY != null);   // (a turn that found no room at all is over)
+    // the rest of the news
+    for (const f of list) if (f.tagY == null) place(f, 6, 'news');
+    // open water: a tag that sits right on its duck, on nobody else's tag and over nobody else's duck
+    const rest = DB.fl.filter(f => racing(f) && f.tagY == null && !news(f)).sort((a, b) => a.rank - b.rank);
+    for (const f of rest) {
+      const p = spot(f, 0);
+      const clear = !!p && !DB.fl.some(g => g !== f && g.sy != null && Math.abs(g.sx - p.x) < (g.sz + p.w) / 2 - 6 && Math.abs(g.sy - p.y) < (g.sz * 0.9 + p.h) / 2 - 4);
+      if (!clear) { f.clr = null; continue; }
+      if (f.clr == null) f.clr = now;
+      if (f.lbOn != null || now - f.clr >= 0.35) put(p, 'open');   // (clear for a moment first, so two ducks passing don't blink)
+    }
+    // the next turn goes to whoever has gone longest without a tag
+    if (DB.turns.length < K && now - (DB.turnAt == null ? -9 : DB.turnAt) >= GATE) {
+      const wait = rest.filter(f => f.tagY == null).sort((a, b) => (a.lbAt == null ? -1 : a.lbAt) - (b.lbAt == null ? -1 : b.lbAt) || b.rank - a.rank);
+      for (const f of wait) if (place(f, 3, 'turn', true)) { DB.turns.push({ f, t0: now }); DB.turnAt = now; break; }
+    }
+    for (const f of DB.fl) { if (f.tagY != null) { f.lbAt = now; if (f.lbOn == null) f.lbOn = now; } else { f.lbOn = null; f.lbLvl = null; } }
+    for (const p of placed) p.f.lbLvl = p.lvl;
+  } else {
+    for (const f of list) place(f, 6, 'news');
+    if (DB.turns) { DB.turns = null; DB.turnAt = null; for (const f of DB.fl) { f.lbAt = null; f.lbOn = null; f.lbLvl = null; f.clr = null; f.topAt = null; } }
   }
   for (const p of placed) if (p.lvl > 0) { ctx.beginPath(); ctx.moveTo(p.x, p.y + p.h / 2); ctx.lineTo(p.f.sx, p.f.sy - px * 0.4); ctx.lineWidth = 2.5; ctx.strokeStyle = OUT; ctx.stroke(); }
   for (const p of placed) {
@@ -10040,7 +10106,8 @@ function drawDerbyHUD(ctx, V) {
   // ducks out of the picture behind the pack
   if (ph === 'run') {
     const behind = DB.fl.filter(f => !f.done && f.sx != null && f.sx < -20).length;
-    if (behind) { const label = '◀ ' + behind + ' more'; ctx.font = font(24); const w = ctx.measureText(label).width + 28; rr(ctx, 14, 600, w, 40, 14); fillStrokeLifted(ctx, '#fff8e6', 4, 4); txt(ctx, label, 14 + w / 2, 621, { px: 24, color: OUT, sw: 0 }); }
+    DB.moreChip = null;
+    if (behind) { const label = '◀ ' + behind + ' more'; ctx.font = font(24); const w = ctx.measureText(label).width + 28; rr(ctx, 14, 600, w, 40, 14); fillStrokeLifted(ctx, '#fff8e6', 4, 4); txt(ctx, label, 14 + w / 2, 621, { px: 24, color: OUT, sw: 0 }); DB.moreChip = { x: 14 + w / 2, y: 622, w: w + 4, h: 44 }; }   // (name tags and call-outs keep off it: it is drawn after them)
   }
   if ((ph === 'result' || ph === 'idle') && DB.result) drawDerbyResult(ctx, DB.result);
   // badges
@@ -11178,7 +11245,7 @@ CV.addEventListener('pointerup', e => { const p = toLogical(e); const b = hitBut
 document.addEventListener('pointerdown', () => primeAudio(), { capture: true });
 // on a phone, a finger going down doesn't count as a gesture that may start sound: lifting it (or the click after) does
 ['pointerup', 'touchend', 'click'].forEach(ev => document.addEventListener(ev, () => primeAudio(), { capture: true, passive: true }));
-function toggleMute() { primeAudio(); S.settings.muted = !S.settings.muted; SFX.setMuted(S.settings.muted); if (S.settings.muted) Voice.stop(); saveSettings(); Toast.show(S.settings.muted ? 'Muted' : 'Sound on'); }
+function toggleMute() { primeAudio(); S.settings.muted = !S.settings.muted; SFX.setMuted(S.settings.muted); if (S.settings.muted) Voice.stop(); saveSettings(); applyAudioSession(); Toast.show(S.settings.muted ? 'Muted' : 'Sound on'); }
 function typingTarget(e) {
   const t = e.target; if (!t) return false;
   const tag = (t.tagName || '').toLowerCase();
@@ -11328,6 +11395,10 @@ window.DDB = DDB;
 
 function boot() {
   resize();
+  applyAudioSession();
+  // a player keeps sounding in the background (switched to another app, the phone locked): with "sound even on silent"
+  // on, the sound is held while the page is hidden (a drumroll mustn't drone on over the next app), as iOS does otherwise
+  document.addEventListener('visibilitychange', () => { if (AUDIO_SESSION && S.settings.silentOk) SFX.pause(document.hidden || (S.paused && S.pauseHush)); });
   SFX.setVolume(S.settings.volume);
   refreshWorld(true);
   if (S.debugOn) DebugPanel.build();
