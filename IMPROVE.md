@@ -63,8 +63,8 @@ measured, train seeds (held-out in brackets where it was run).
 | 13 | Phone host (emulated iPhone 13, touch only): show controls a touch host can reach (pause, mute, skip, replay); share of an upright phone's screen the show covers; sound starts on the first tap | experience / platform | 4/4; hint or ≥ 0.9 with the trial; yes on a real phone | 0/4; 33%, no hint; unverifiable here | **4/4**; 33% + "turn sideways" hint (trial `sideways`: **96%**); fix built, **needs the owner's phone** |
 | 13b | Phone tap targets (`eval/phone.js`): controls ≥ 24 px (WCAG 2.2 minimum) on a sideways iPhone 13: roster (12 names, Bonus Ammo on), settings, title, reveal, show, results; the roster header stays in view when scrolled | accessibility / platform | ≥ 0.95; yes | 24/122 (0.20), median 10 px; n/a | **139/139 (1.00)**, median 27 px; **yes** |
 | 13c | Phone setup (`eval/phone.js`): volume slider thumbs under a finger on a sideways iPhone (red inside of the thumb, px); an empty roster shows where to type names without scrolling (iPhone sideways and upright, Pixel 7, iPad) | onboarding / platform | ≥ 24 px; 4/4 | 4 px; 0/4 | **24 px (27 after the review's bigger thumb, see Log); 4/4** |
-| 14 | Duck Race, whose duck is whose (`eval/run.js`, from the name tags actually drawn; 4 twelve-duck and 2 thirty-duck races): the typical duck's share of its time in the picture with its name up; the longest stretch any duck goes without it; tags gone in under a second, per race | experience | n12 ≥ 0.5, ≤ 20 s, ≤ 3; nobody never named | n12 0.19, 63 s, 10.5; n30 0.11, 54 s, 25.5 (held-out: n12 0.27, 53 s, 10.3; n30 0.12, 61 s, 38.5, one duck never named) | **n12 0.70, 12.7 s, 0.25; n30 0.37, 22 s, 8.5** (held-out: n12 0.73, 10.6 s, 0.75; n30 0.39, 16 s, 8; nobody never named) |
-| 8 | Robustness: page errors; `eval/play.js` (25 checks since session 5); `eval/race.js` (44 checks since session 6); `DDB.selfTest()` (57 checks, run by `eval/run.js` since session 6); one-by-one shows reach the crowning; the same suites on GitHub for every pull request | robustness | 0; all; all; pass; all; green | 0; 16/16; n/a; pass; 2/2; no automatic run | 0; 25/25; 44/44; pass; 2/2; green |
+| 14 | Duck Race, whose duck is whose (`eval/run.js`, from the name tags actually drawn; 4 twelve-duck and 2 thirty-duck races): the typical duck's share of its time in the picture with its name up; the longest stretch any duck goes without it; tags gone in under a second, per race | experience | n12 ≥ 0.5, ≤ 20 s, ≤ 3; nobody never named | n12 0.19, 63 s, 10.5; n30 0.11, 54 s, 25.5 (held-out: n12 0.27, 53 s, 10.3; n30 0.12, 61 s, 38.5, one duck never named) | **n12 0.71, 8.2 s, 0.25; n30 0.37, 13 s, 7** (held-out: n12 0.72, 11 s, 0.75; n30 0.41, 11 s, 8.5; nobody never named). The price, a duck under another duck's tag: n12 0.05 → 0.09 of the time, n30 0.11 (ten ducks, all tagged: 0.12 to 0.17) |
+| 8 | Robustness: page errors; `eval/play.js` (25 checks since session 5); `eval/race.js` (47 checks since session 6); `DDB.selfTest()` (57 checks, run by `eval/run.js` since session 6); one-by-one shows reach the crowning; the same suites on GitHub for every pull request | robustness | 0; all; all; pass; all; green | 0; 16/16; n/a; pass; 2/2; no automatic run | 0; 25/25; 47/47; pass; 2/2; green |
 | 9 | Contrast: worst text-on-team-colour pair drawn in a flight (WCAG ratio) | accessibility | ≥ 3.0 | 2.25 (white on orange) | **4.36** |
 | 10 | Events told: distance-changing events whose duck got a call-out drawn while it was in the picture, a big impact caption naming it, or a Bill line naming it, within ~2 s (6 rendered shows) | readability (guard) | no worse | 0.982 (0.966) | 0.982 (0.966) |
 | 11 | Results readability: highlight rows (and the copied results' highlight) that say whose duck each mentioned duck is; rows cut off (2-line limit) | experience | ≥ 0.95; 0 cut | 0.00, 0.00; 0 cut | **1.00, 1.00** (1.00); 0 cut (also with 40-character names). Award cards naming another duck that say whose: 0/15 → **15/15** (16/16), 0 cut |
@@ -93,12 +93,17 @@ enforce the phone autoplay rule, so the session 4 fix could not be shown failing
 8. Duck Race on a phone: a name tag is a tap target of about 16×11 px on a sideways iPhone (tapping it follows that
    duck). The duck under it and its row on the board are the finger-sized ways in; `eval/phone.js` does not measure
    the river yet.
-9. Duck Race, forty ducks at a set piece: a dozen or so tags a race still come and go in under a second, all call-outs
-   for a whole bunch hitting the same thing at once (was 27 to 50). A cap on call-out tags per bunch would end it.
+9. Duck Race, thirty to forty ducks at a set piece: 7 to 30 tags a race still come and go in under a second, all
+   call-outs for a whole bunch hitting the same thing at once (main: 25 to 50), and a duck sits under somebody else's
+   tag 0.11 to 0.15 of the time (main 0.06; ten ducks all tagged 0.12 to 0.17). A cap on call-out tags per bunch
+   would cut both.
 10. The Duck Race has only check 14 on the scorecard. The cannon's other questions (Bill's longest silence, repeated
     lines, events told, contrast on the river's tags) were not asked of it yet.
 11. GitHub's run does not enforce the scorecard's targets (they need many seeds and a quiet machine). A cheap
     version: fail when check 14 or checks 1, 2 and 5 miss their targets on the quick seed set.
+12. Two checks lean on the wall clock and could fail on a slow machine without a bug: `eval/play.js`'s 150 ms wait
+    for a double-tap guard, and the Duck Race draw-cost ratio (forty ducks under 2.5 times twelve, measured 1.5).
+    Neither has failed, here or on GitHub.
 
 ## Alternatives
 - **A′, player's name written into Bill's line** ("Whiteboard (Cyrus) bounced right back!"): scored the same as the
@@ -109,7 +114,7 @@ enforce the phone autoplay rule, so the session 4 fix could not be shown failing
 ## Strategy
 | Kind of change | Tried | Kept | Notes |
 |---|---|---|---|
-| Readability (who is who on screen) | 7 (A, A′, B3′, H1, C1, U1; T1 the Duck Race's tags) | 6 | Cheap, large measured gains; found by reading screenshots of every screen. Session 2's gain was smaller (one screen left) |
+| Readability (who is who on screen) | 7 (A, A′, B3′, H1, C1, U1; T1 the Duck Race's tags, with their cost measured after the review) | 6 | Cheap, large measured gains; found by reading screenshots of every screen. Session 2's gain was smaller (one screen left) |
 | Onboarding (first-time host) | 2 | 2 | Found by playing from an empty browser; session 3's sample show was the bolder one |
 | Measurement fixes | 6 | 6 | Both found by screenshotting a "miss" before treating it as a game problem |
 | Accessibility (contrast) | 1 | 1 | Found by measuring every text-on-colour pair drawn |
@@ -125,7 +130,8 @@ enforce the phone autoplay rule, so the session 4 fix could not be shown failing
 - The title only offers RESUME for *today's* show: playthroughs fix the browser clock (`openGame({ date })`), or the
   resume check passes vacuously by starting a fresh race with the same seed.
 - A metric counted from game state (call-outs issued) can be gamed by things that never reach the screen: keep a
-  rendered twin of every experience check ("drawn").
+  rendered twin of every experience check ("drawn"). A list the game keeps of what it drew is still game state: hook
+  the drawing call and compare (round 8's review: tags placed and never painted passed the first tag checks).
 - Before routing anything new through Bill, count his blocked lines: he is already saturated during a salvo.
 - Screenshot every new on-screen element at the busiest moment it can appear (a pile-up near the end of a flight).
 - Every new hint or control gets both a keyboard and a pointer playthrough check. (confirmed: the session 3 review
@@ -156,6 +162,11 @@ enforce the phone autoplay rule, so the session 4 fix could not be shown failing
 - When more things want a place on screen than fit, the newest goes first and stays a minimum time; the older ones
   go around it. Placing the oldest or the most important first makes everything blink. (provisional: round 8, tags
   gone in under a second 10.5 → 0.25 a race)
+- Anything added to the screen covers something: measure what it covers next to what it gains, and compare with a
+  case the game already accepts (round 8: turn tags over other ducks 0.05 → 0.09, ten ducks all tagged 0.12 to 0.17).
+  (provisional)
+- Bookkeeping a new rule keeps (a box to steer round, a timer) is switched on only where the rule runs, and the old
+  case is compared with main frame by frame, not by its summary numbers. (provisional: round 8, ten-duck races)
 - Time a suite alone before planning around it, and give a background run of several suites the longest limit: the
   Duck Race suite is ~15 min alone and over 30 with two other browsers running. (provisional)
 - A new invariant test, or playthrough check, must fail on a deliberately broken copy: session 2's first highlight
@@ -353,8 +364,46 @@ Done, in order:
     twelve; two ducks never named at forty).
   - Two small things seen while screenshotting, fixed: the "click a duck to follow it" hint touched the PRACTICE
     badge (it now sits under the badge row on the river); a call-out could be drawn under the "◀ more" chip.
-- Checks 1–12 identical to main on train and held-out. Final suites: play 25/25, race 44/44, phone 143/143, self test
-  57 checks, 0 page errors, locally and on GitHub.
+- Checks 1–12 identical to main on train and held-out. Suites before the review: play 25/25, race 44/44, phone
+  143/143, self test 57 checks, 0 page errors, locally and on GitHub.
+
+**Independent review** (a separate agent, the commits only). No blocking defect. It re-ran the merge, the syntax
+rule, the lockfile install and the tags' state over about 7,300 frames (pause, follow, hover, turbo, skip, replay,
+late heats) and found those sound. What it did find, all fixed, evaluator first:
+1. *The new tag checks took the game's word.* They read the game's own list of tags, so a copy that placed every tag
+   and painted none passed. The recorder now hooks the text drawing and counts a tag only when its text was drawn
+   where the game says it is. On that broken copy the twelve-duck share reads 0.16 with 5,897 tags never drawn.
+2. *What the turn tags cost was never measured.* A click on a duck landed on somebody else's tag more often (twelve
+   ducks 3.7% → 6.3% of the time, forty 5.8% → 14.7%). Now measured as "under": the share of a duck's time its middle
+   sits under another duck's tag. Main 0.05 (twelve) and 0.06 (forty); the first version 0.12 and 0.14. A tag taking
+   its turn now picks the lowest step that is over nobody's duck, when there is one, and keeps its step from frame to
+   frame: 0.09 and 0.11 on the same races, and the one-frame hop of a new turn tag is gone. For scale, ten ducks all
+   tagged, as the game always drew them, read 0.12 to 0.17. Accepted at that (Backlog 9).
+3. *The turn-taking changed small fields too.* The "N more" chip it steers round was steered round in every field,
+   with a box bigger than the chip: at ten ducks 55 of 319 frames drew differently and one tag went three steps up.
+   Now only above ten ducks, with the chip's own box; ten-duck races draw the same tags in the same places as main
+   on every frame of two races.
+4. *The hint toast* sat under the badge row after the race as well, on top of the result card. Now only while the
+   ducks line up and race.
+5. *Already live on main:* the follow tip had been written between Bill's "they're off" line and its lone-duck twin,
+   so from the second race of a session a full field was sent off with "just a duck, a river and a dream".
+6. *The README* said a tag that comes up stays long enough to read. True at twelve to twenty ducks; at thirty and
+   forty some call-out tags still come and go. Reworded as measured, and the Duck Race screenshot retaken.
+7. *The scorecard run* passed with a page error in the phone pass or with a Duck Race that never ran. Both fail it now.
+Three new race checks (Bill's line, ten ducks drawn as before, the toast) each fail on the commit before the fixes
+and pass after; the twelve- and forty-duck checks now require every placed tag to have been drawn.
+Accepted, not fixed: two checks still lean on the wall clock (Backlog 12); `drawDerbyTags` itself costs more (0.08 →
+0.66 ms a frame at twelve ducks, 0.33 → 1.45 ms at forty), inside the noise of a 19 to 27 ms frame.
+
+**Final** (after the fixes; held-out in brackets): typical share at twelve ducks **0.71** (0.72), longest stretch
+without a name **8.2 s** (11 s: the 10 s prediction is met on train and missed by a second on held-out); blinking
+tags 0.25 a race (0.75); under another's tag 0.09 (0.10). Thirty ducks 0.37, 13 s, 7 a race, 0.11 (0.41, 11 s, 8.5,
+0.12). Suites: play 25/25, race 47/47, phone 143/143, self test 57 checks, 0 page errors; checks 1–12 identical to
+main on both seed sets.
+
+Process notes for next session: the review's first finding was the Playbook's own rule (keep a rendered twin of every
+check) not applied to a new check, so that rule now says how. Two long runs were lost to timing (three browsers at
+once; a suite restarted to pick up a late check): write every check before starting a 20-minute run.
 
 ## Playtest notes
 (None yet. Add what the owner says after trying it, with dates.)
