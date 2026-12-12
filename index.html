@@ -5109,7 +5109,7 @@ function pumpCourse() {
 /* ---------- toast ---------- */
 const Toast = {
   el: null, timer: 0,
-  show(msg, ms) { if (!this.el) this.el = document.getElementById('toast'); this.el.textContent = msg; this.el.style.top = S.screen === 'launch' ? '150px' : '24px';   // under the distance counter during a show
+  show(msg, ms) { if (!this.el) this.el = document.getElementById('toast'); this.el.textContent = msg; this.el.style.top = S.screen === 'launch' ? (L.phase === 'derby' ? '200px' : '150px') : '24px';   // under the distance counter during a show (on the river, under the row of badges too)
     this.el.classList.add('on'); clearTimeout(this.timer); this.timer = setTimeout(() => this.el.classList.remove('on'), ms || 1800); },
 };
 
@@ -9939,25 +9939,67 @@ function drawDerbyTags(ctx, V) {
   const pick = S.race ? billPickKey(S.race) : null;
   const called = new Set(DB.tags.map(g => g.f));
   const hud = [{ x: 255, y: 73, w: 480, h: 128 }, { x: 995, y: 86, w: 980, h: 150 }];
+  if (DB.moreChip && ph === 'run') hud.push(DB.moreChip);
   const placed = [];
   const hit = (x, y, w, h) => placed.concat(hud).some(p => Math.abs(p.x - x) < (p.w + w) / 2 + 4 && Math.abs(p.y - y) < (p.h + h) / 2 + 2);
-  // who wears a name tag: everyone in a small field; in a big one the front of the race and whoever is in the news
+  // who wears a name tag: everyone in a small field. In a big one the front of the race and whoever is in the news
+  // come first, as ever; then every duck with open water around it; and the ducks in a bunch take turns, a few at a
+  // time, whoever has waited longest first, so everybody's duck can be found on the river and no bunch is a wall of tags.
   const fk = ph === 'run' ? DB.follow : null, hk = ph === 'run' && !S.touch && S.hover && /^db[dft]/.test(S.hover) ? S.hover.slice(3) : null;
-  const want = f => n <= 10 || f.pl.key === leadKey || f.pl.key === fk || f.pl.key === hk || called.has(f) || (ph === 'run' ? f.rank <= 3 : (ph === 'result' || ph === 'idle') ? (f.finalRank || 9) <= 3 : false);
-  const list = DB.fl.filter(f => f.sy != null && f.sx > 20 && f.sx < 1480 && want(f)).sort((a, b) => ((b.pl.key === fk || b.pl.key === hk ? 8 : 0) + (b.pl.key === leadKey ? 4 : 0) + (called.has(b) ? 2 : 0)) - ((a.pl.key === fk || a.pl.key === hk ? 8 : 0) + (a.pl.key === leadKey ? 4 : 0) + (called.has(a) ? 2 : 0)) || a.rank - b.rank);
+  const inPic = f => f.sy != null && f.sx > 20 && f.sx < 1480;
+  // (in a big field a place in the top three counts once it has lasted half a second: in a bunch the places swap many
+  // times a second, and a tag for each swap is a tag nobody can read)
+  const settle = ph === 'run' && n > 10;
+  if (settle) for (const f of DB.fl) { if (f.rank > 3) f.topAt = null; else if (f.topAt == null) f.topAt = S.rt; }
+  const news = f => f.pl.key === leadKey || f.pl.key === fk || f.pl.key === hk || called.has(f) || (ph === 'run' ? f.rank <= 3 && (!settle || S.rt - f.topAt >= 0.5) : (ph === 'result' || ph === 'idle') ? (f.finalRank || 9) <= 3 : false);
+  const list = DB.fl.filter(f => inPic(f) && (n <= 10 || news(f))).sort((a, b) => ((b.pl.key === fk || b.pl.key === hk ? 8 : 0) + (b.pl.key === leadKey ? 4 : 0) + (called.has(b) ? 2 : 0)) - ((a.pl.key === fk || a.pl.key === hk ? 8 : 0) + (a.pl.key === leadKey ? 4 : 0) + (called.has(a) ? 2 : 0)) || a.rank - b.rank);
   for (const f of DB.fl) f.tagY = null;
-  for (const f of list) {
-    const tm = teamOf(f.pl), r = S.race.results[f.pl.key];
+  // where a duck's tag would go: right above it, stepping up past the tags already placed (at most maxLvl steps)
+  const spot = (f, maxLvl) => {
     ctx.font = font(fpx);
     const tail = (ph === 'result' || ph === 'idle' || f.done) && !DB.replay && f.tl ? ' · ' + fmtSecs(f.tl.time) : '';
     const label = fitTail(ctx, (f.pl.key === pick ? '★ ' : '') + f.pl.name, tail, 300 - 22);
     const w = Math.min(300, ctx.measureText(label).width + 22), h = fpx + 12;
     const x = clamp(f.sx, w / 2 + 6, 1480 - w / 2);
     let y = f.sy - px * 0.62 - h / 2, lvl = 0;
-    while (lvl < 6 && hit(x, y, w, h)) { y -= h + 3; lvl++; }
-    if (hit(x, y, w, h) || y < 150) continue;
-    placed.push({ x, y, w, h, label, tm, lvl, f, isLead: f.pl.key === leadKey && n > 1, fol: f.pl.key === fk });
-    f.tagY = y - h / 2;
+    while (lvl < maxLvl && hit(x, y, w, h)) { y -= h + 3; lvl++; }
+    return hit(x, y, w, h) || y < 150 ? null : { x, y, w, h, label, tm: teamOf(f.pl), lvl, f, isLead: f.pl.key === leadKey && n > 1, fol: f.pl.key === fk };
+  };
+  const put = (p, kind) => { p.kind = kind; placed.push(p); p.f.tagY = p.y - p.h / 2; return true; };
+  const place = (f, maxLvl, kind) => { const p = spot(f, maxLvl); return p ? put(p, kind) : false; };
+  if (ph === 'run' && n > 10) {
+    const now = S.rt, K = n > 28 ? 6 : n > 16 ? 5 : 4, GATE = 2.6 / K;   // (K tags taking turns, 2.6 s each, one changing hands every GATE)
+    const racing = f => inPic(f) && !f.done;
+    // the duck somebody follows and the leader keep the spot right above them
+    for (const f of list) if (f.pl.key === fk || f.pl.key === hk || f.pl.key === leadKey) place(f, 6, 'news');
+    // then the tags that are already up. The ones that only just came up go first: whatever a tag is up for (a call-out,
+    // a turn, a duck that was third for a moment), it stays long enough to read, and the older tags, which have been
+    // read, go around it. In a bunch at a set piece twenty call-outs want a tag at once: without this they all blink.
+    DB.turns = (DB.turns || []).filter(t => now - t.t0 < 2.6 && racing(t.f));
+    const turn = f => DB.turns.some(t => t.f === f), fresh = f => now - f.lbOn < 1.2;
+    const up = DB.fl.filter(f => inPic(f) && f.tagY == null && f.lbOn != null && (news(f) || (!f.done && (turn(f) || fresh(f))))).sort((a, b) => (fresh(b) ? 1 : 0) - (fresh(a) ? 1 : 0) || a.lbOn - b.lbOn || a.rank - b.rank);
+    for (const f of up) place(f, fresh(f) || news(f) ? 6 : 3, news(f) ? 'news' : turn(f) ? 'turn' : 'hold');
+    DB.turns = DB.turns.filter(t => t.f.tagY != null);   // (a turn that found no room at all is over)
+    // the rest of the news
+    for (const f of list) if (f.tagY == null) place(f, 6, 'news');
+    // open water: a tag that sits right on its duck, on nobody else's tag and over nobody else's duck
+    const rest = DB.fl.filter(f => racing(f) && f.tagY == null && !news(f)).sort((a, b) => a.rank - b.rank);
+    for (const f of rest) {
+      const p = spot(f, 0);
+      const clear = !!p && !DB.fl.some(g => g !== f && g.sy != null && Math.abs(g.sx - p.x) < (g.sz + p.w) / 2 - 6 && Math.abs(g.sy - p.y) < (g.sz * 0.9 + p.h) / 2 - 4);
+      if (!clear) { f.clr = null; continue; }
+      if (f.clr == null) f.clr = now;
+      if (f.lbOn != null || now - f.clr >= 0.35) put(p, 'open');   // (clear for a moment first, so two ducks passing don't blink)
+    }
+    // the next turn goes to whoever has gone longest without a tag
+    if (DB.turns.length < K && now - (DB.turnAt == null ? -9 : DB.turnAt) >= GATE) {
+      const wait = rest.filter(f => f.tagY == null).sort((a, b) => (a.lbAt == null ? -1 : a.lbAt) - (b.lbAt == null ? -1 : b.lbAt) || b.rank - a.rank);
+      for (const f of wait) if (place(f, 1, 'turn')) { DB.turns.push({ f, t0: now }); DB.turnAt = now; break; }
+    }
+    for (const f of DB.fl) { if (f.tagY != null) { f.lbAt = now; if (f.lbOn == null) f.lbOn = now; } else f.lbOn = null; }
+  } else {
+    for (const f of list) place(f, 6, 'news');
+    if (DB.turns) { DB.turns = null; DB.turnAt = null; for (const f of DB.fl) { f.lbAt = null; f.lbOn = null; f.clr = null; f.topAt = null; } }
   }
   for (const p of placed) if (p.lvl > 0) { ctx.beginPath(); ctx.moveTo(p.x, p.y + p.h / 2); ctx.lineTo(p.f.sx, p.f.sy - px * 0.4); ctx.lineWidth = 2.5; ctx.strokeStyle = OUT; ctx.stroke(); }
   for (const p of placed) {
@@ -10055,7 +10097,8 @@ function drawDerbyHUD(ctx, V) {
   // ducks out of the picture behind the pack
   if (ph === 'run') {
     const behind = DB.fl.filter(f => !f.done && f.sx != null && f.sx < -20).length;
-    if (behind) { const label = '◀ ' + behind + ' more'; ctx.font = font(24); const w = ctx.measureText(label).width + 28; rr(ctx, 14, 600, w, 40, 14); fillStrokeLifted(ctx, '#fff8e6', 4, 4); txt(ctx, label, 14 + w / 2, 621, { px: 24, color: OUT, sw: 0 }); }
+    DB.moreChip = null;
+    if (behind) { const label = '◀ ' + behind + ' more'; ctx.font = font(24); const w = ctx.measureText(label).width + 28; rr(ctx, 14, 600, w, 40, 14); fillStrokeLifted(ctx, '#fff8e6', 4, 4); txt(ctx, label, 14 + w / 2, 621, { px: 24, color: OUT, sw: 0 }); DB.moreChip = { x: 14 + w / 2, y: 620, w: w + 8, h: 48 }; }   // (name tags and call-outs keep off it: it is drawn after them)
   }
   if ((ph === 'result' || ph === 'idle') && DB.result) drawDerbyResult(ctx, DB.result);
   // badges
