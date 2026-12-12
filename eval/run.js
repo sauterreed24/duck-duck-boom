@@ -9,7 +9,7 @@
 // pause, reload, a key-mashing host) are in eval/play.js.
 const fs = require('fs');
 const path = require('path');
-const { openGame, seedSet } = require('./harness');
+const { openGame, seedSet, labelStats } = require('./harness');
 
 const args = process.argv.slice(2);
 const opt = k => { const i = args.indexOf(k); return i >= 0 ? (args[i + 1] && !args[i + 1].startsWith('--') ? args[i + 1] : true) : null; };
@@ -180,7 +180,22 @@ async function main() {
   const worst = {};
   for (const p of ink) { const c = contrast(p.bg, p.ink); if (!(p.bg in worst) || c < worst[p.bg].c) worst[p.bg] = { c: r2(c), ink: p.ink }; }
   card.ink = { min: r2(Math.min(...Object.values(worst).map(w => w.c))), swatches: Object.keys(worst).length, worst };
+  // the Duck Race's name tags (check 14): who can be found on the river, from what was drawn (every 3rd frame)
+  {
+    const small = SET === 'holdout' ? 'quickH' : 'quick', rows = { 12: [], 30: [] };
+    const mean = (a, k) => r2(a.reduce((s, x) => s + x[k], 0) / Math.max(1, a.length)), max = (a, k) => Math.max.apply(null, a.map(x => x[k]));
+    for (const [n, count] of quick ? [[12, 1]] : [[12, 4], [30, 2]]) for (const c of seedSet(small, n).slice(0, count)) {
+      const r = await g.page.evaluate(o => { const r = EVAL.runRace(o); return { n: r.n, labels: r.labels, error: r.error }; }, { day: c.day, seed: c.seed, n, draw: 3, labels: true });
+      if (r.labels) rows[n].push(labelStats(r)); else (card.raceErrors = card.raceErrors || []).push(n + ' ducks, seed ' + c.seed + ': ' + (r.error || 'no tags recorded'));
+    }
+    card.raceTags = {};
+    for (const n of [12, 30]) if (rows[n].length) card.raceTags['n' + n] = { races: rows[n].length, medianShare: mean(rows[n], 'medianShare'), minShare: Math.min.apply(null, rows[n].map(x => x.minShare)), gapMax: max(rows[n], 'gapMax'), gapP90: mean(rows[n], 'gapP90'), never: max(rows[n], 'never'), flick: mean(rows[n], 'flick'), tagMean: mean(rows[n], 'tagMean'), tagMax: max(rows[n], 'tagMax'), overlaps: max(rows[n], 'overlaps'), under: mean(rows[n], 'under'), undrawn: max(rows[n], 'undrawn') };
+  }
+  // the game's own tests (DDB.selfTest() in the browser console): seeding, fairness, saved data, older-browser syntax
+  const st = await g.page.evaluate(() => { const r = runSelfTest(); return { ok: !!r.ok, n: r.checks.length, failed: r.checks.filter(c => /FAIL/.test(c)).slice(0, 10) }; });
+  card.selfTest = st;
   card.errors = g.errors.length;
+  card.pageErrors = g.errors.slice(0, 10);
   // phone tap targets (eval/phone.js): a sideways iPhone, touch only
   if (!quick) card.phone = await require('./phone').targets();
   card.secs = Math.round((Date.now() - t0) / 1000);
@@ -206,10 +221,26 @@ function printCard(c) {
   L.push('11 results    highlights that say whose duck ' + s.hl.named + '; copied highlight ' + s.hl.copy + (c.n30 ? ' (n30 ' + c.n30.hl.named + ')' : '') + '; rows wrapped ' + s.hl.wrapped + ', cut off ' + s.hl.cut + (c.n30 ? ' (n30 cut ' + c.n30.hl.cut + ')' : ''));
   L.push('   award cards naming another duck that say whose ' + s.cards.named + '/' + s.cards.naming + '; cards cut off ' + s.cards.cut + (c.n30 ? ' (n30 ' + c.n30.cards.named + '/' + c.n30.cards.naming + ', cut ' + c.n30.cards.cut + ')' : ''));
   if (c.told) L.push('10 events told distance-changing events the audience is told about (drawn call-out, big caption or Bill) ' + c.told.share + ' of ' + c.told.events);
+  if (c.raceTags) for (const k of Object.keys(c.raceTags)) { const t = c.raceTags[k]; L.push('14 race tags   Duck Race ' + k + ' (' + t.races + ' races): typical duck wears its name ' + t.medianShare + ' of its time in the picture (least ' + t.minShare + '); longest stretch without it ' + t.gapMax + ' s (p90 ' + t.gapP90 + '); never named ' + t.never + '; tags gone in under a second ' + t.flick + ' a race; ' + t.tagMean + ' tags up (most ' + t.tagMax + '); drawn over each other ' + t.overlaps + '; a duck under another\'s tag ' + t.under + ' of the time' + (t.undrawn ? '; TAGS PLACED BUT NOT DRAWN ' + t.undrawn : '')); }
   if (c.phone) L.push('13 phone taps  tap targets >= 24 px on a sideways iPhone ' + c.phone.ok + '/' + c.phone.n + ' (' + c.phone.share + '); median ' + c.phone.median + ' px, smallest ' + c.phone.min + ' px; roster header in view when scrolled: ' + c.phone.header);
-  L.push('8 errors       ' + c.errors + ' page errors; one-by-one shows reaching the crowning ' + (c.classic || []).filter(Boolean).length + '/' + (c.classic || []).length + '   (' + c.secs + ' s)');
+  if (c.phone) L.push('13c phone setup volume slider thumbs under a finger (smallest) ' + c.phone.thumbMin + ' px; empty roster shows where to type names without scrolling ' + c.phone.namesOk + '/' + c.phone.namesN + ' touch screens');
+  L.push('8 errors       ' + c.errors + ' page errors; one-by-one shows reaching the crowning ' + (c.classic || []).filter(Boolean).length + '/' + (c.classic || []).length + (c.selfTest ? '; self test ' + (c.selfTest.ok ? 'passed' : 'FAILED') + ' (' + c.selfTest.n + ' checks)' : '') + '   (' + c.secs + ' s)');
+  for (const e of c.pageErrors || []) L.push('   page error: ' + e);
+  for (const e of (c.selfTest && c.selfTest.failed) || []) L.push('   self test: ' + e);
   console.log(L.join('\n'));
 }
 
-if (require.main === module) main().catch(e => { console.error(e); process.exit(1); });
-module.exports = { measure, summarize };
+// The scorecard is a measurement (its targets are judged against IMPROVE.md), but some things are plain breakage and
+// fail the run: a page error (in the shows or in the phone pass), a one-by-one show that never reaches the crowning,
+// a Duck Race that did not run, a failed self test.
+function broken(c) {
+  const out = [];
+  if (c.errors) out.push(c.errors + ' page error(s)');
+  if ((c.classic || []).some(x => !x)) out.push('a one-by-one show did not reach the crowning');
+  if (c.selfTest && !c.selfTest.ok) out.push('the self test failed');
+  for (const e of c.raceErrors || []) out.push('a Duck Race did not run (' + e + ')');
+  if (c.phone && c.phone.errors) out.push(c.phone.errors + ' page error(s) in the phone pass');
+  return out;
+}
+if (require.main === module) main().then(c => { const b = broken(c); if (b.length) { console.log('BROKEN: ' + b.join('; ')); process.exitCode = 1; } }).catch(e => { console.error(e); process.exit(1); });
+module.exports = { measure, summarize, broken };

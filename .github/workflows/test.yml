@@ -1,0 +1,41 @@
+# Runs the game's test suites on every pull request and on every change to main (the branch the Play link serves).
+# The game itself has no build step and no dependencies: these jobs only install Playwright's Chromium to play it.
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  suite:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Playthroughs (cannon, menus, phone host)
+            run: node eval/play.js
+          - name: Duck Race playthroughs
+            run: node eval/race.js
+          - name: Scorecard, self test and phone tap targets
+            run: node eval/run.js
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: ${{ matrix.run }}
