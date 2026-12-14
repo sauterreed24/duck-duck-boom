@@ -126,9 +126,12 @@
     S.dbg.derby = o.force || null;
     const every = o.draw === true ? 1 : o.draw | 0;
     const rec = { bill: [], bad: [], bigs: [], tags: [], frameMs: [], presses: 0, at: {}, leads: [], heats: 0 };
+    const mc = EVAL._mc || (EVAL._mc = document.createElement('canvas').getContext('2d'));
     const otxt = window.txt;
     // (anything drawn that reads "undefined", "NaN" or still has a {placeholder} in it is a bug on screen)
-    window.txt = function (ctx, str) { const s = String(str); if (/undefined|NaN|\{\w+\}|null|Infinity|\[object/.test(s) && rec.bad.length < 20) rec.bad.push(S.screen + ': ' + s); return otxt.apply(this, arguments); };
+    let frameTxt = [];   // every text of the frame being drawn, and where (a call-out counts only once its words reach the screen)
+    const lx = (ctx, x) => { const m = ctx.getTransform(), o = EVAL._m0 || m; return (m.a * x + m.e - o.e) / (o.a || 1); };   // where on the 1920-wide stage a text lands (call-outs are drawn at 0 under their own transform)
+    window.txt = function (ctx, str, x) { const s = String(str); frameTxt.push({ s, x: lx(ctx, x) }); if (/undefined|NaN|\{\w+\}|null|Infinity|\[object/.test(s) && rec.bad.length < 20) rec.bad.push(S.screen + ': ' + s); return otxt.apply(this, arguments); };
     // o.labels: who wears a name tag on the river, each drawn frame of the race, on the show clock (so drawing every
     // Nth frame measures the same thing). A tag counts only if its text reached the screen: the game's list of placed
     // tags (DB.drawnTags) says whose tag is where, and the text drawn at that spot must be that label (a version that
@@ -137,11 +140,28 @@
     // and the share of that time its middle is under another duck's tag (what the tags cost: a duck you cannot see or
     // click). For the picture: labels that vanish in under a second (flicker), how many are up at once, how many sit
     // two or more steps above their duck (stacked), and labels drawn over each other.
-    const lab = o.labels ? { d: {}, last: null, secs: 0, flick: 0, tagS: 0, tagMax: 0, stackS: 0, stackMax: 0, overlaps: 0, undrawn: 0 } : null;
+    const lab = o.labels ? { d: {}, last: null, secs: 0, flick: 0, callS: 0, anonS: 0, tagS: 0, tagMax: 0, stackS: 0, stackMax: 0, overlaps: 0, undrawn: 0 } : null;
+    // the river map's header line: the distance to go on the left, the clock on the right, IN FRONT between them.
+    // hud.gap is the least room ever drawn between IN FRONT and either neighbour (negative: drawn over each other).
+    const FT = CanvasRenderingContext2D.prototype, oft = FT.fillText, hud = { gap: null, n: 0, togo: null, clock: null };
+    FT.fillText = function (str, x) {
+      const s = String(str);
+      if (S.screen === 'launch' && L.phase === 'derby') {
+        if (/ TO GO$/.test(s) && this.textAlign === 'left') hud.togo = x + this.measureText(s).width;
+        else if (/^\d+\.\d s$/.test(s) && this.textAlign === 'right') hud.clock = x - this.measureText(s).width;
+        else if (/^IN FRONT: /.test(s) && hud.togo != null && hud.clock != null) {
+          const w = this.measureText(s).width, l = this.textAlign === 'center' ? x - w / 2 : x, g = Math.min(l - hud.togo, hud.clock - (l + w));
+          hud.n++; if (hud.gap == null || g < hud.gap) hud.gap = g;
+        }
+      }
+      return oft.apply(this, arguments);
+    };
     const odt = window.drawDerbyTags;
-    if (lab) window.drawDerbyTags = function () {
+    window.drawDerbyTags = function () {
+      EVAL._m0 = arguments[0].getTransform();   // (the stage's own transform, as the tags are drawn)
+      if (!lab) return odt.apply(this, arguments);
       const seen = [], inner = window.txt;
-      window.txt = function (ctx, str, x, y) { seen.push({ s: String(str), x, y }); return inner.apply(this, arguments); };
+      window.txt = function (ctx, str, x, y) { seen.push({ s: String(str), x, y, lx: lx(ctx, x) }); return inner.apply(this, arguments); };
       let out; try { out = odt.apply(this, arguments); } finally { window.txt = inner; }
       if (DB.phase !== 'run' || DB.replay) { lab.last = null; return out; }
       const dt = lab.last == null ? 0 : Math.min(0.25, Math.max(0, S.rt - lab.last)); lab.last = S.rt;
@@ -156,6 +176,8 @@
         if (worn.has(f)) { d.tag += dt; d.gap = 0; if (!d.on) { d.on = true; d.spells++; d.len = 0; } d.len += dt; }
         else { d.gap += dt; if (d.gap > d.gapMax) d.gapMax = d.gap; if (d.on) { d.on = false; if (d.len < 1) lab.flick++; } }
       }
+      // a call-out drawn over a duck that wears no name: the audience sees SPLASH! and cannot tell whose duck it was
+      for (const g of DB.tags) { const f = g.f; if (f.sy == null || f.sx < 20 || f.sx > 1480 || !seen.some(t => t.s === g.text && Math.abs(t.lx - f.sx) < 240)) continue; lab.callS += dt; if (!worn.has(f)) lab.anonS += dt; }
       const st = tags.filter(p => p.lvl >= 2).length;
       lab.secs += dt; lab.tagS += tags.length * dt; lab.stackS += st * dt;
       if (tags.length > lab.tagMax) lab.tagMax = tags.length;
@@ -171,6 +193,7 @@
       let guard = 0, lastCap = null, lastPh = null, lastLead = null, late = (o.late || []).slice();
       while (guard++ < 60 * 900) {
         const draw = every > 0 && guard % every === 0;
+        frameTxt = [];
         const ms = EVAL.step(draw);
         const ph = S.screen === 'launch' ? (L.phase === 'derby' ? DB.phase : L.phase) : S.screen;
         if (ph !== lastPh) { if (rec.at[ph] == null) rec.at[ph] = S.rt - t0; if (ph === 'run' && !DB.replay) rec.heats++; lastPh = ph; }
@@ -180,9 +203,12 @@
           if (lead !== lastLead) { rec.leads.push([DB.T, lead]); lastLead = lead; }
         }
         // (call-outs on the start line too: the defending champion's)
-        if (S.screen === 'launch') for (const g of DB.tags) if (!g._seen) { g._seen = 1; rec.tags.push({ T: DB.T, key: g.f.pl.key, text: g.text, ph }); }
+        if (S.screen === 'launch') for (const g of DB.tags) {
+          if (!g._seen) { g._seen = { T: DB.T, key: g.f.pl.key, text: g.text, ph, drawn: false }; rec.tags.push(g._seen); }
+          if (draw && !g._seen.drawn && g.f.sx != null && frameTxt.some(t => t.s === g.text && Math.abs(t.x - g.f.sx) < 240)) g._seen.drawn = true;
+        }
         for (const b of Caps.bigs) if (!b._seen && S.rt >= b.t0) { b._seen = 1; rec.bigs.push(String(b.text)); }
-        if (Caps.cur && Caps.cur.text !== lastCap) { lastCap = Caps.cur.text; rec.bill.push({ t: S.rt - t0, ph, text: lastCap, who: Caps.cur.who ? Caps.cur.who.map(p => p.key) : [] }); if (/undefined|NaN|\{\w+\}|\[object/.test(lastCap)) rec.bad.push('bill: ' + lastCap); }
+        if (Caps.cur && Caps.cur.text !== lastCap) { lastCap = Caps.cur.text; mc.font = font(34, 800); rec.bill.push({ t: S.rt - t0, ph, text: lastCap, who: Caps.cur.who ? Caps.cur.who.map(p => p.key) : [], trunc: wrapText(mc, lastCap, 1250, 0).length > 2 }); if (/undefined|NaN|\{\w+\}|\[object/.test(lastCap)) rec.bad.push('bill: ' + lastCap); }
         if (ph === 'idle' && late.length && R.idx >= R.queue.length) { for (const nm of late) addLatePlayer(nm, 0); late = []; continue; }
         if (ph === 'idle' && !o.toResults && R.idx >= R.queue.length) break;
         if (o.toResults && S.screen === 'results' && Big.label === 'DONE' && RS.crowned && RS.t - (RS.crownAt || 0) > 5) break;
@@ -197,12 +223,13 @@
         at: rec.at, showT: S.rt - t0, frames: guard, heats: rec.heats, presses: rec.presses, leads: rec.leads, bill: rec.bill, bigs: rec.bigs, tags: rec.tags, bad: rec.bad,
         frameMs: rec.frameMs, awards: aw.map(a => a.id), hl, text: resultsText(R), cond: { mod: S.cond.mod || null, sky: S.cond.sky }, screen: S.screen, people: R.players.map(p => ({ key: p.key, duck: p.duck.name, name: p.name })),
         saved: S.history.some(r => r.id === R.id),
+        hud: { gap: hud.gap == null ? null : Math.round(hud.gap), n: hud.n },
         labels: lab ? {
-          secs: lab.secs, flick: lab.flick, tagMean: lab.secs ? lab.tagS / lab.secs : 0, tagMax: lab.tagMax, stackMean: lab.secs ? lab.stackS / lab.secs : 0, stackMax: lab.stackMax, overlaps: lab.overlaps, undrawn: lab.undrawn,
+          secs: lab.secs, flick: lab.flick, tagMean: lab.secs ? lab.tagS / lab.secs : 0, tagMax: lab.tagMax, stackMean: lab.secs ? lab.stackS / lab.secs : 0, stackMax: lab.stackMax, overlaps: lab.overlaps, undrawn: lab.undrawn, callS: lab.callS, anonS: lab.anonS,
           ducks: st.map(e => { const d = lab.d[e.pl.key] || { vis: 0, tag: 0, gapMax: 0, spells: 0, under: 0 }; return { k: e.pl.key, vis: d.vis, share: d.vis ? d.tag / d.vis : 0, gap: d.gapMax, spells: d.spells, under: d.under }; }),
         } : null,
       };
-    } finally { window.txt = otxt; window.drawDerbyTags = odt; S.dbg.derby = null; }
+    } finally { window.txt = otxt; window.drawDerbyTags = odt; FT.fillText = oft; S.dbg.derby = null; }
   };
 
   // Text on team colours: run part of a rendered flight with the three teams painted in the given swatches, and record

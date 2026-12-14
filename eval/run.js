@@ -185,11 +185,26 @@ async function main() {
     const small = SET === 'holdout' ? 'quickH' : 'quick', rows = { 12: [], 30: [] };
     const mean = (a, k) => r2(a.reduce((s, x) => s + x[k], 0) / Math.max(1, a.length)), max = (a, k) => Math.max.apply(null, a.map(x => x[k]));
     for (const [n, count] of quick ? [[12, 1]] : [[12, 4], [30, 2]]) for (const c of seedSet(small, n).slice(0, count)) {
-      const r = await g.page.evaluate(o => { const r = EVAL.runRace(o); return { n: r.n, labels: r.labels, error: r.error }; }, { day: c.day, seed: c.seed, n, draw: 3, labels: true });
-      if (r.labels) rows[n].push(labelStats(r)); else (card.raceErrors = card.raceErrors || []).push(n + ' ducks, seed ' + c.seed + ': ' + (r.error || 'no tags recorded'));
+      const r = await g.page.evaluate(o => { const r = EVAL.runRace(o); return { n: r.n, labels: r.labels, error: r.error, bill: r.bill, people: r.people, ev: r.ev, tags: r.tags, bad: r.bad, hud: r.hud, at: r.at }; }, { day: c.day, seed: c.seed, n, draw: 3, labels: true });
+      if (r.labels) rows[n].push(labelStats(r));
+      if (r.bill) {
+        // Bill on the river, asked what the cannon's rows 1, 5 and 10 ask: lines said twice in one race, his longest
+        // silence while the ducks swim, captions cut off, lines about a duck that do not say whose it is (a name chip
+        // on his bar or the player's name in the line), river events with no call-out drawn over that duck
+        const q = card.raceTalk = card.raceTalk || { races: 0, repeats: 0, gap: 0, cut: 0, duckLines: 0, unnamed: 0, events: 0, untold: 0, bad: 0, hudGap: 1e9 };
+        const texts = r.bill.map(l => l.text), run = r.bill.filter(l => l.ph === 'run');
+        q.races++; q.repeats += texts.length - new Set(texts).size; q.cut += r.bill.filter(l => l.trunc).length; q.bad += r.bad.length;
+        // (silence is measured over the whole swim, gun to result: a race where he says nothing is one long silence)
+        const marks = [r.at.run].concat(run.map(l => l.t), [r.at.result]);
+        for (let i = 1; i < marks.length; i++) q.gap = Math.max(q.gap, r2(marks[i] - marks[i - 1]));
+        for (const l of r.bill) { const ps = r.people.filter(p => l.text.includes(p.duck)); if (!ps.length) continue; q.duckLines++; if (!ps.every(p => l.who.includes(p.key) || l.text.includes(p.name))) q.unnamed++; }
+        // (told: a call-out whose words were drawn at that duck while it swam, one for each thing that happened to it)
+        for (const k of Object.keys(r.ev)) { const e = r.ev[k].length, d = r.tags.filter(t => t.key === k && t.ph === 'run' && t.drawn).length; q.events += e; q.untold += Math.max(0, e - d); }
+        if (r.hud && r.hud.gap != null) q.hudGap = Math.min(q.hudGap, r.hud.gap);
+      } else (card.raceErrors = card.raceErrors || []).push(n + ' ducks, seed ' + c.seed + ': ' + (r.error || 'no tags recorded'));
     }
     card.raceTags = {};
-    for (const n of [12, 30]) if (rows[n].length) card.raceTags['n' + n] = { races: rows[n].length, medianShare: mean(rows[n], 'medianShare'), minShare: Math.min.apply(null, rows[n].map(x => x.minShare)), gapMax: max(rows[n], 'gapMax'), gapP90: mean(rows[n], 'gapP90'), never: max(rows[n], 'never'), flick: mean(rows[n], 'flick'), tagMean: mean(rows[n], 'tagMean'), tagMax: max(rows[n], 'tagMax'), overlaps: max(rows[n], 'overlaps'), under: mean(rows[n], 'under'), undrawn: max(rows[n], 'undrawn') };
+    for (const n of [12, 30]) if (rows[n].length) card.raceTags['n' + n] = { races: rows[n].length, medianShare: mean(rows[n], 'medianShare'), minShare: Math.min.apply(null, rows[n].map(x => x.minShare)), gapMax: max(rows[n], 'gapMax'), gapP90: mean(rows[n], 'gapP90'), never: max(rows[n], 'never'), flick: mean(rows[n], 'flick'), tagMean: mean(rows[n], 'tagMean'), tagMax: max(rows[n], 'tagMax'), overlaps: max(rows[n], 'overlaps'), under: mean(rows[n], 'under'), anon: mean(rows[n], 'anon'), undrawn: max(rows[n], 'undrawn') };
   }
   // the game's own tests (DDB.selfTest() in the browser console): seeding, fairness, saved data, older-browser syntax
   const st = await g.page.evaluate(() => { const r = runSelfTest(); return { ok: !!r.ok, n: r.checks.length, failed: r.checks.filter(c => /FAIL/.test(c)).slice(0, 10) }; });
@@ -221,9 +236,11 @@ function printCard(c) {
   L.push('11 results    highlights that say whose duck ' + s.hl.named + '; copied highlight ' + s.hl.copy + (c.n30 ? ' (n30 ' + c.n30.hl.named + ')' : '') + '; rows wrapped ' + s.hl.wrapped + ', cut off ' + s.hl.cut + (c.n30 ? ' (n30 cut ' + c.n30.hl.cut + ')' : ''));
   L.push('   award cards naming another duck that say whose ' + s.cards.named + '/' + s.cards.naming + '; cards cut off ' + s.cards.cut + (c.n30 ? ' (n30 ' + c.n30.cards.named + '/' + c.n30.cards.naming + ', cut ' + c.n30.cards.cut + ')' : ''));
   if (c.told) L.push('10 events told distance-changing events the audience is told about (drawn call-out, big caption or Bill) ' + c.told.share + ' of ' + c.told.events);
-  if (c.raceTags) for (const k of Object.keys(c.raceTags)) { const t = c.raceTags[k]; L.push('14 race tags   Duck Race ' + k + ' (' + t.races + ' races): typical duck wears its name ' + t.medianShare + ' of its time in the picture (least ' + t.minShare + '); longest stretch without it ' + t.gapMax + ' s (p90 ' + t.gapP90 + '); never named ' + t.never + '; tags gone in under a second ' + t.flick + ' a race; ' + t.tagMean + ' tags up (most ' + t.tagMax + '); drawn over each other ' + t.overlaps + '; a duck under another\'s tag ' + t.under + ' of the time' + (t.undrawn ? '; TAGS PLACED BUT NOT DRAWN ' + t.undrawn : '')); }
+  if (c.raceTags) for (const k of Object.keys(c.raceTags)) { const t = c.raceTags[k]; L.push('14 race tags   Duck Race ' + k + ' (' + t.races + ' races): typical duck wears its name ' + t.medianShare + ' of its time in the picture (least ' + t.minShare + '); longest stretch without it ' + t.gapMax + ' s (p90 ' + t.gapP90 + '); never named ' + t.never + '; tags gone in under a second ' + t.flick + ' a race; ' + t.tagMean + ' tags up (most ' + t.tagMax + '); drawn over each other ' + t.overlaps + '; a duck under another\'s tag ' + t.under + ' of the time; call-out time over a duck with no name tag ' + t.anon + (t.undrawn ? '; TAGS PLACED BUT NOT DRAWN ' + t.undrawn : '')); }
+  if (c.raceTalk) { const q = c.raceTalk; L.push('15 race talk   Duck Race (' + q.races + ' races): lines said twice in a race ' + q.repeats + '; longest silence while racing ' + q.gap + ' s; captions cut off ' + q.cut + '; lines about a duck that do not say whose ' + q.unnamed + '/' + q.duckLines + '; river events with no call-out ' + q.untold + '/' + q.events + '; broken text ' + q.bad + '; least room round IN FRONT ' + q.hudGap + ' px'); }
   if (c.phone) L.push('13 phone taps  tap targets >= 24 px on a sideways iPhone ' + c.phone.ok + '/' + c.phone.n + ' (' + c.phone.share + '); median ' + c.phone.median + ' px, smallest ' + c.phone.min + ' px; roster header in view when scrolled: ' + c.phone.header);
   if (c.phone) L.push('13c phone setup volume slider thumbs under a finger (smallest) ' + c.phone.thumbMin + ' px; empty roster shows where to type names without scrolling ' + c.phone.namesOk + '/' + c.phone.namesN + ' touch screens');
+  if (c.phone && c.phone.river) L.push('13d phone river Duck Race, 12 ducks mid-race, what a finger follows a duck with: the duck ' + c.phone.river.duck + ' px, its board row ' + c.phone.river.row + ' px, its name tag ' + c.phone.river.tag + ' px');
   L.push('8 errors       ' + c.errors + ' page errors; one-by-one shows reaching the crowning ' + (c.classic || []).filter(Boolean).length + '/' + (c.classic || []).length + (c.selfTest ? '; self test ' + (c.selfTest.ok ? 'passed' : 'FAILED') + ' (' + c.selfTest.n + ' checks)' : '') + '   (' + c.secs + ' s)');
   for (const e of c.pageErrors || []) L.push('   page error: ' + e);
   for (const e of (c.selfTest && c.selfTest.failed) || []) L.push('   self test: ' + e);

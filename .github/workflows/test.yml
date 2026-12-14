@@ -30,6 +30,8 @@ jobs:
             run: node eval/race.js
           - name: Scorecard, self test and phone tap targets
             run: node eval/run.js
+          - name: Random host (12 seeded shows of both games)
+            run: node eval/fuzz.js 12
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
