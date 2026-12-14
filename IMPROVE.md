@@ -451,8 +451,9 @@ in cannon shows, a pause-menu monkey over 26 shows, junk in every saved key, set
 Left for the backlog: items 8 to 10.
 
 **Final**: play 25/25, race 53/53, phone 143/143, self test 57, 0 page errors; checks 1–12 identical to main on
-train (held-out: see the pull request). Row 14: n12 0.71, 8.2 s, 0.25 blinking (unchanged); n30 0.35, 14 s, 4.5
-blinking (was 7), call-outs over an unnamed duck 0.17.
+train and held-out. Row 14: n12 0.71, 8.2 s, 0.25 blinking (unchanged); n30 0.35, 14 s, 4.5 blinking (was 7),
+call-outs over an unnamed duck 0.17 (held-out: n12 0.72, 11 s, 0.75; n30 0.42, 11.6 s, 3 blinking (was 8.5), 0.15).
+Row 15 held-out: 0 repeats, 5.7 s, 0 cut, 0/111, 3/407, 97 px.
 
 Process notes: a new guard on saved data must be run against the self test's own fixtures before pushing (GitHub
 caught it, not me). A measure that reads the game's own list instead of the screen passed a broken game: the
