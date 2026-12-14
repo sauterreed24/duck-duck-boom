@@ -290,7 +290,9 @@ async function main() {
   const lone = await run({ n: 1, len: 'sprint', draw: 5, seed: 5 });
   check('Bill sends a field off as a field in every race of a session, and a lone duck off by name', !lb12.bill.some(l => soloLine.test(l.text)) && lb12.bill.some(l => l.ph === 'run') && lone.bill.some(l => soloLine.test(l.text)), (lb12.bill.find(l => soloLine.test(l.text)) || lb12.bill.find(l => l.ph === 'run') || { text: 'no line' }).text);
   const lb40 = await run({ n: 40, len: 'classic', draw: 3, labels: true, seed: 99 }), l40 = labelStats(lb40);
-  check('forty ducks: every duck gets its name up, none goes 30 seconds without it, no tag is drawn over another, same times', l40.ducks === 40 && l40.never === 0 && l40.gapMax <= 30 && l40.overlaps === 0 && l40.undrawn === 0 && same(lb40.times, big.times), 'typical duck ' + l40.medianShare + ', longest without ' + l40.gapMax + ' s, at most ' + l40.tagMax + ' tags up, ' + l40.flick + ' gone in under a second, under another\'s tag ' + l40.under);
+  // (a whole bunch hitting one set piece used to put a name on every duck for its call-out: 15 tags gone in under
+  // a second on this race; the first three ducks of each call-out wear their names now: 3)
+  check('forty ducks: every duck gets its name up, none goes 30 seconds without it, at most 6 tags blink away in under a second, no tag is drawn over another, same times', l40.ducks === 40 && l40.never === 0 && l40.gapMax <= 30 && l40.flick <= 6 && l40.overlaps === 0 && l40.undrawn === 0 && same(lb40.times, big.times), 'typical duck ' + l40.medianShare + ', longest without ' + l40.gapMax + ' s, at most ' + l40.tagMax + ' tags up, ' + l40.flick + ' gone in under a second, under another\'s tag ' + l40.under);
   // ten ducks and fewer are drawn as they always were: everyone tagged all race long, and the turn-taking's
   // bookkeeping (the "N more" chip it steers round) moves nobody's tag
   const lb10 = await run({ day: DAY, seed: 77, n: 10, draw: 1, labels: true }), l10 = labelStats(lb10);
