@@ -51,7 +51,78 @@ async function toRoster(page, pick) {
   return true;
 }
 
+// ---- 10. found by the round 9 review (on its own: DDB_ONLY=review node eval/race.js) ----
+async function review() {
+  let errs = 0;
+  // a big Duck Race resumed after a reload used to come back in turbo (the one-by-one show's rule for 16 ducks and up)
+  let v = await openGame({ date: DAY });
+  await setup(v.page);
+  const arm = () => v.page.evaluate(({ day, seed }) => {
+    S.settings.game = 'race'; S.settings.raceLen = 'sprint'; S.settings.practice = false; S.settings.autoAdvance = false; S.settings.turboDefault = false; S.dbg.day = day; S.dbg.seed = seed;
+    S.roster = Array.from({ length: 16 }, (_, i) => ({ name: 'Player ' + (i + 1), team: i % 3, checked: true, day })); S.race = null; Caps.reset(); go('roster'); Roster.hide(); createRace(); go('reveal');
+    let n = 0; while (n++ < 60 * 200 && !(S.screen === 'launch' && DB.phase === 'armed')) { EVAL.step(false); if (Big.enabled && Iris.t < 0 && S.rt - Big.lastPress > 0.4 && S.screen !== 'launch') primary(); }
+    return { turbo: S.turbo, phase: DB.phase };
+  }, { day: DAY, seed: SEED });
+  const b4 = await arm();
+  await v.page.reload(); await v.page.waitForFunction(() => typeof S !== 'undefined'); await setup(v.page); await steps(v.page, 10);
+  await v.page.keyboard.press('Space'); await steps(v.page, 40);
+  const af = await v.page.evaluate(() => { const seen = [], o = window.txt; window.txt = function (c, s) { seen.push(String(s)); return o.apply(this, arguments); }; EVAL.step(true); window.txt = o; return { turbo: S.turbo, mode: S.race && S.race.mode, n: S.race ? S.race.players.length : 0, badge: seen.some(s => /TURBO/.test(s)) }; });
+  check('sixteen ducks, reloaded on the start line and resumed: the race is not in turbo', b4.phase === 'armed' && !b4.turbo && af.mode === 'derby' && af.n === 16 && !af.turbo && !af.badge, 'before ' + b4.turbo + ', after ' + af.turbo + (af.badge ? ', TURBO badge drawn' : ''));
+  // a damaged Waddle of Fame entry (no duck name, from a hand-edited backup) used to stop the title drawing
+  const title = await v.page.evaluate(day => {
+    Store.del('current'); S.race = null; S.history = [{ id: 'X1', date: day, mode: 'derby', len: 'sprint', res: [{ p: 'Ada', dist: 6000, time: 40 }, { p: 'Bo', dist: 5900, time: 41 }] }, { id: 'X2', date: day, res: [{ p: 'Ada', dist: 900 }, { p: 'Bo', dist: 800 }] }];
+    STORY.key = null; go('title'); let err = ''; for (let i = 0; i < 20; i++) EVAL.step(false);
+    const seen = [], o = window.txt; window.txt = function (c, s) { seen.push(String(s)); return o.apply(this, arguments); };
+    try { draw(); } catch (e) { err = String(e); } window.txt = o;
+    return { err, buttons: S.buttons.length, bad: seen.filter(s => /undefined|NaN|\[object/.test(s)) };
+  }, DAY).catch(e => ({ err: String(e).split('\n')[0], buttons: 0, bad: [] }));
+  check('a saved race with no duck names in it still lets the title draw, buttons and all', !title.err && title.buttons >= 3 && !title.bad.length, (title.err || title.buttons + ' buttons') + ' ' + title.bad.join(' | '));
+  // a damaged show in progress (a player with no duck, from a hand-edited backup) used to throw on RESUME SHOW
+  await v.page.evaluate(day => { S.history = []; Store.del('last'); Store.set('current', { id: 'BAD1', stage: 'launch', mode: 'derby', len: 'sprint', day, seed: 5, players: [{ name: 'Ada', key: 'ada', team: 0 }], queue: [{ p: 0, s: 0 }], idx: 0, results: {} }); }, DAY);
+  const e0 = v.errors.length;
+  await v.page.reload(); await v.page.waitForFunction(() => typeof S !== 'undefined'); await setup(v.page); await steps(v.page, 10);
+  const dmg = { big: (await state(v.page)).big };
+  await v.page.keyboard.press('Space'); await steps(v.page, 40);
+  dmg.screen = (await state(v.page)).screen; dmg.errs = v.errors.length - e0;
+  check('a damaged show in progress is not offered for resume: the title starts a new show, no error', dmg.big !== 'RESUME SHOW' && dmg.screen === 'roster' && dmg.errs === 0, dmg.big + ' -> ' + dmg.screen + ', ' + dmg.errs + ' errors');
+  await v.page.evaluate(() => Store.del('current'));
+  errs += v.errors.length;
+  await v.close();
+  // a ?classic link, and the host picks Duck race on the roster: the show that starts is a Duck Race
+  v = await openGame({ date: DAY, query: '?classic' });
+  await setup(v.page);
+  const m0 = await v.page.evaluate(() => showMode());
+  await steps(v.page, 30); await v.page.keyboard.press('Space'); await steps(v.page, 30);
+  await v.page.fill('#paste', 'Ada\nBo\nCy'); await v.page.click('#onlybtn'); await steps(v.page, 5);
+  await v.page.selectOption('#tgame', 'race'); await steps(v.page, 5);
+  await v.page.mouse.click(5, 5); await v.page.keyboard.press('Space'); await steps(v.page, 20);
+  const m1 = await v.page.evaluate(() => S.race && S.race.mode);
+  check('on a ?classic link the page opens on the cannon, and picking Duck race there starts a Duck Race', m0 === 'classic' && m1 === 'derby', m0 + ' -> ' + m1);
+  errs += v.errors.length;
+  await v.close();
+  // a late heat is its own race: nobody from it "led the race" or "was 2nd at the halfway buoy" of the whole board
+  v = await openGame({ date: DAY });
+  let mixed = [], shows = 0;
+  for (let seed = 1; seed <= 6; seed++) {
+    const r = await v.page.evaluate(o => {
+      EVAL.runRace(o);
+      const R = S.race, st = standings(), A = computeAwards(R), hl = computeHighlights(R, 5, A.awards), n = st.length;
+      const late = R.players.filter(p => p.late), out = [];   // (led and the halfway place are a heat's own, the first heat's too)
+      for (const a of A.awards) if (['early', 'climber', 'd_wire'].indexOf(a.id) >= 0) out.push(C.AWARDS[a.id].name + ' -> ' + a.e.pl.name);
+      for (const t of hl) if (/led the race|halfway buoy|start line to the finish/.test(t)) out.push(t);
+      return { out, late: late.length, n };
+    }, { day: '2026-12-14', seed, names: ['Ada', 'Bo', 'Cy', 'Dee', 'Eli', 'Fay'], len: 'sprint', late: ['Zed', 'Yan', 'Xi', 'Wes', 'Val'], toResults: true, practice: true });
+    if (r.late === 5 && r.n === 11) shows++;
+    mixed = mixed.concat(r.out.map(t => 'seed ' + seed + ': ' + t));
+  }
+  check('six ducks and a late heat of five: no award or highlight credits a duck with leading the race, or a halfway place in it, when it only swam a heat of it', shows === 6 && !mixed.length, shows + '/6 shows; ' + (mixed.length ? mixed.length + ' mixed, e.g. ' + mixed[0] : 'none mixed'));
+  errs += v.errors.length;
+  await v.close();
+  return errs;
+}
+
 async function main() {
+  if (process.env.DDB_ONLY === 'review') { const e = await review(); check('no page errors in any playthrough', e === 0, e + ' errors'); const f = checks.filter(c => !c.ok).length; console.log(f ? f + ' FAILED' : 'ALL ' + checks.length + ' PASSED'); process.exitCode = f ? 1 : 0; return; }
   let errs = 0;
   // ---- 1. the whole show, as a host plays it ----
   let g = await openGame({ date: DAY });
@@ -292,7 +363,7 @@ async function main() {
   const lb40 = await run({ n: 40, len: 'classic', draw: 3, labels: true, seed: 99 }), l40 = labelStats(lb40);
   // (a whole bunch hitting one set piece used to put a name on every duck for its call-out: 15 tags gone in under
   // a second on this race; the first three ducks of each call-out wear their names now: 3)
-  check('forty ducks: every duck gets its name up, none goes 30 seconds without it, at most 6 tags blink away in under a second, no tag is drawn over another, same times', l40.ducks === 40 && l40.never === 0 && l40.gapMax <= 30 && l40.flick <= 6 && l40.overlaps === 0 && l40.undrawn === 0 && same(lb40.times, big.times), 'typical duck ' + l40.medianShare + ', longest without ' + l40.gapMax + ' s, at most ' + l40.tagMax + ' tags up, ' + l40.flick + ' gone in under a second, under another\'s tag ' + l40.under);
+  check('forty ducks: every duck gets its name up, none goes 30 seconds without it, at most 6 tags blink away in under a second, no tag is drawn over another, same times', l40.ducks === 40 && l40.never === 0 && l40.gapMax <= 30 && l40.flick <= 6 && l40.overlaps === 0 && l40.undrawn === 0 && same(lb40.times, big.times), 'typical duck ' + l40.medianShare + ', longest without ' + l40.gapMax + ' s, at most ' + l40.tagMax + ' tags up, ' + l40.flick + ' gone in under a second, under another\'s tag ' + l40.under + ', call-out time over an unnamed duck ' + l40.anon);
   // ten ducks and fewer are drawn as they always were: everyone tagged all race long, and the turn-taking's
   // bookkeeping (the "N more" chip it steers round) moves nobody's tag
   const lb10 = await run({ day: DAY, seed: 77, n: 10, draw: 1, labels: true }), l10 = labelStats(lb10);
@@ -351,73 +422,7 @@ async function main() {
     errs += v.errors.length;
     await v.close();
   }
-  // ---- 10. found by the round 9 review ----
-  {
-    // a big Duck Race resumed after a reload used to come back in turbo (the one-by-one show's rule for 16 ducks and up)
-    let v = await openGame({ date: DAY });
-    await setup(v.page);
-    const arm = () => v.page.evaluate(({ day, seed }) => {
-      S.settings.game = 'race'; S.settings.raceLen = 'sprint'; S.settings.practice = false; S.settings.autoAdvance = false; S.settings.turboDefault = false; S.dbg.day = day; S.dbg.seed = seed;
-      S.roster = Array.from({ length: 16 }, (_, i) => ({ name: 'Player ' + (i + 1), team: i % 3, checked: true, day })); S.race = null; Caps.reset(); go('roster'); Roster.hide(); createRace(); go('reveal');
-      let n = 0; while (n++ < 60 * 200 && !(S.screen === 'launch' && DB.phase === 'armed')) { EVAL.step(false); if (Big.enabled && Iris.t < 0 && S.rt - Big.lastPress > 0.4 && S.screen !== 'launch') primary(); }
-      return { turbo: S.turbo, phase: DB.phase };
-    }, { day: DAY, seed: SEED });
-    const b4 = await arm();
-    await v.page.reload(); await v.page.waitForFunction(() => typeof S !== 'undefined'); await setup(v.page); await steps(v.page, 10);
-    await v.page.keyboard.press('Space'); await steps(v.page, 40);
-    const af = await v.page.evaluate(() => { const seen = [], o = window.txt; window.txt = function (c, s) { seen.push(String(s)); return o.apply(this, arguments); }; EVAL.step(true); window.txt = o; return { turbo: S.turbo, mode: S.race && S.race.mode, n: S.race ? S.race.players.length : 0, badge: seen.some(s => /TURBO/.test(s)) }; });
-    check('sixteen ducks, reloaded on the start line and resumed: the race is not in turbo', b4.phase === 'armed' && !b4.turbo && af.mode === 'derby' && af.n === 16 && !af.turbo && !af.badge, 'before ' + b4.turbo + ', after ' + af.turbo + (af.badge ? ', TURBO badge drawn' : ''));
-    // a damaged Waddle of Fame entry (no duck name, from a hand-edited backup) used to stop the title drawing
-    const title = await v.page.evaluate(day => {
-      Store.del('current'); S.race = null; S.history = [{ id: 'X1', date: day, mode: 'derby', len: 'sprint', res: [{ p: 'Ada', dist: 6000, time: 40 }, { p: 'Bo', dist: 5900, time: 41 }] }, { id: 'X2', date: day, res: [{ p: 'Ada', dist: 900 }, { p: 'Bo', dist: 800 }] }];
-      STORY.key = null; go('title'); let err = ''; for (let i = 0; i < 20; i++) EVAL.step(false);
-      const seen = [], o = window.txt; window.txt = function (c, s) { seen.push(String(s)); return o.apply(this, arguments); };
-      try { draw(); } catch (e) { err = String(e); } window.txt = o;
-      return { err, buttons: S.buttons.length, bad: seen.filter(s => /undefined|NaN|\[object/.test(s)) };
-    }, DAY).catch(e => ({ err: String(e).split('\n')[0], buttons: 0, bad: [] }));
-    check('a saved race with no duck names in it still lets the title draw, buttons and all', !title.err && title.buttons >= 3 && !title.bad.length, (title.err || title.buttons + ' buttons') + ' ' + title.bad.join(' | '));
-    // a damaged show in progress (a player with no duck, from a hand-edited backup) used to throw on RESUME SHOW
-    await v.page.evaluate(day => { S.history = []; Store.del('last'); Store.set('current', { id: 'BAD1', stage: 'launch', mode: 'derby', len: 'sprint', day, seed: 5, players: [{ name: 'Ada', key: 'ada', team: 0 }], queue: [{ p: 0, s: 0 }], idx: 0, results: {} }); }, DAY);
-    const e0 = v.errors.length;
-    await v.page.reload(); await v.page.waitForFunction(() => typeof S !== 'undefined'); await setup(v.page); await steps(v.page, 10);
-    const dmg = { big: (await state(v.page)).big };
-    await v.page.keyboard.press('Space'); await steps(v.page, 40);
-    dmg.screen = (await state(v.page)).screen; dmg.errs = v.errors.length - e0;
-    check('a damaged show in progress is not offered for resume: the title starts a new show, no error', dmg.big !== 'RESUME SHOW' && dmg.screen === 'roster' && dmg.errs === 0, dmg.big + ' -> ' + dmg.screen + ', ' + dmg.errs + ' errors');
-    await v.page.evaluate(() => Store.del('current'));
-    errs += v.errors.length;
-    await v.close();
-    // a ?classic link, and the host picks Duck race on the roster: the show that starts is a Duck Race
-    v = await openGame({ date: DAY, query: '?classic' });
-    await setup(v.page);
-    const m0 = await v.page.evaluate(() => showMode());
-    await steps(v.page, 30); await v.page.keyboard.press('Space'); await steps(v.page, 30);
-    await v.page.fill('#paste', 'Ada\nBo\nCy'); await v.page.click('#onlybtn'); await steps(v.page, 5);
-    await v.page.selectOption('#tgame', 'race'); await steps(v.page, 5);
-    await v.page.mouse.click(5, 5); await v.page.keyboard.press('Space'); await steps(v.page, 20);
-    const m1 = await v.page.evaluate(() => S.race && S.race.mode);
-    check('on a ?classic link the page opens on the cannon, and picking Duck race there starts a Duck Race', m0 === 'classic' && m1 === 'derby', m0 + ' -> ' + m1);
-    errs += v.errors.length;
-    await v.close();
-    // a late heat is its own race: nobody from it "led the race" or "was 2nd at the halfway buoy" of the whole board
-    v = await openGame({ date: DAY });
-    let mixed = [], shows = 0;
-    for (let seed = 1; seed <= 6; seed++) {
-      const r = await v.page.evaluate(o => {
-        EVAL.runRace(o);
-        const R = S.race, st = standings(), A = computeAwards(R), hl = computeHighlights(R, 5, A.awards), n = st.length;
-        const late = st.filter(e => e.r.of !== n).map(e => e.pl), out = [];
-        for (const a of A.awards) if (['early', 'climber', 'd_wire'].indexOf(a.id) >= 0 && late.indexOf(a.e.pl) >= 0) out.push(C.AWARDS[a.id].name + ' -> ' + a.e.pl.name);
-        for (const t of hl) if (/led the race|halfway buoy|start line to the finish/.test(t) && late.some(p => t.includes(p.duck.name))) out.push(t);
-        return { out, late: late.length, n };
-      }, { day: '2026-12-14', seed, names: ['Ada', 'Bo', 'Cy', 'Dee', 'Eli', 'Fay'], len: 'sprint', late: ['Zed', 'Yan', 'Xi', 'Wes', 'Val'], toResults: true, practice: true });
-      if (r.late === 5 && r.n === 11) shows++;
-      mixed = mixed.concat(r.out.map(t => 'seed ' + seed + ': ' + t));
-    }
-    check('six ducks and a late heat of five: no award or highlight credits a duck with leading, or a halfway place in, a race it only swam a heat of', shows === 6 && !mixed.length, shows + '/6 shows; ' + (mixed.length ? mixed.length + ' mixed, e.g. ' + mixed[0] : 'none mixed'));
-    errs += v.errors.length;
-    await v.close();
-  }
+  errs += await review();
   check('no page errors in any playthrough', errs === 0, errs + ' errors');
   const fails = checks.filter(c => !c.ok).length;
   console.log(fails ? fails + ' FAILED' : 'ALL ' + checks.length + ' PASSED');
