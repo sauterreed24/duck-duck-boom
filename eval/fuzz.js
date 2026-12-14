@@ -66,6 +66,8 @@ async function show(browser, c, wild) {
     if ((await state(page)).screen !== 'roster') { out.fail = 'never reached the roster'; return out; }
     if (c.touch) await page.evaluate(names => { S.roster = names.map((name, i) => ({ name, team: i % 3, checked: true })); Roster.render(); }, c.names);
     else { await page.fill('#paste', c.names.join('\n')); await page.click('#onlybtn'); await steps(page, 10); await page.mouse.click(5, 5); }
+    // (Bonus Ammo: a seeded 0 to 3 extra shots each, so the bonus volleys really fly)
+    if (c.bonus) await page.evaluate(k => { S.roster.forEach((p, i) => { p.ammo = (i * 7 + k) % 4; }); }, c.i);
     out.ticked = await page.evaluate(() => S.roster.filter(p => p.checked).map(p => p.name));
     if (wild) await page.evaluate(c => { S.settings.turboDefault = c.turbo; S.settings.autoAdvance = c.auto; }, c);
     const keys = ['s', 'r', 't', 'p', 'm', 'n'];
@@ -76,7 +78,9 @@ async function show(browser, c, wild) {
       if (st.modal) { const x = c.touch && await page.$('#sclose'); if (x) await x.tap(); else await page.keyboard.press('Escape'); }
       if (st.paused && ++pausedFor > 3) { await page.keyboard.press('p'); pausedFor = 0; if ((await state(page)).paused && c.touch) await page.evaluate(() => { S.paused = false; }); }
       if (!st.paused) pausedFor = 0;
-      if (wild) {
+      // (the wild host leaves the roster and any open box alone: unticking a player or pressing "Erase everything" is a
+      // different show, not a bug; the pause menu, the river and every other screen are fair game)
+      if (wild && st.screen !== 'roster' && !st.modal) {
         const a = r();
         if (a < 0.30) await press(st);
         else if (a < 0.55 && !c.touch) { const k = keys[Math.floor(r() * keys.length)]; out.log.push(k); await page.keyboard.press(k); }
@@ -122,7 +126,8 @@ async function main() {
       if (o.crowned && !o.saved) why.push(tag + ': the show was not saved');
       if (o.crowned && !o.reloadOk) why.push(tag + ': after a reload ' + o.reload);
     }
-    if (calm.crowned && wild.crowned && JSON.stringify(calm.results) !== JSON.stringify(wild.results)) why.push('the random host changed a result');
+    // (the wild host may take a duck out through the pause menu: every duck that did play must have the calm show's result)
+    if (calm.crowned && wild.crowned) { const ks = Object.keys(wild.results || {}); if (!ks.length || ks.some(k => JSON.stringify((calm.results || {})[k]) !== JSON.stringify(wild.results[k]))) why.push('the random host changed a result'); }
     if (calm.results && Object.keys(calm.results).length !== (calm.ticked || []).length) why.push('calm: ' + Object.keys(calm.results).length + ' results for ' + (calm.ticked || []).length + ' ducks');
     const tag = c.game + (c.game === 'race' ? ' ' + c.len : '') + ', ' + c.names.length + ' ducks (' + String(c.names[0]).slice(0, 12) + '...), ' + c.day + (c.touch ? ', touch' : '') + (c.bonus ? ', bonus ammo' : '') + (c.turbo ? ', turbo' : '') + (c.auto ? ', auto' : '');
     console.log((why.length ? 'FAIL ' : 'PASS ') + 'case ' + i + ': ' + tag + (why.length ? '\n     ' + why.join('\n     ') + '\n     last inputs: ' + wild.log.slice(-12).join(' ') : ''));

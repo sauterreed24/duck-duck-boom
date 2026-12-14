@@ -5080,6 +5080,7 @@ const S = {
 // ?race and ?len= in the address pick the Duck Race for this visit exactly as the pickers would, so the pickers show
 // it and can still change it (kept once any setting is saved)
 if (/[?&]race\b/.test(QS)) S.settings.game = 'race';
+else if (/[?&](classic|salvo)\b/.test(QS)) S.settings.game = 'cannon';   // (a cannon link opens on the cannon; the host can still pick the Duck Race on the page)
 { const m = /[?&]len=(sprint|classic|marathon)\b/.exec(QS); if (m) S.settings.raceLen = m[1]; }
 function teams() { return S.settings.teams; }
 // lazy: the caller only draws the field (title, roster). A new day's course is then test-flown in small slices while
@@ -5792,7 +5793,7 @@ function makePlayer(name, team, rerolls, ctx, day) {
 }
 // Salvo (every duck at once) is the main mode. One-by-one is still there: untick Salvo on the roster or in
 // Settings, or open the page with ?classic.
-function showMode() { return /[?&]classic\b/.test(QS) ? 'classic' : /[?&]salvo\b/.test(QS) ? 'salvo' : S.settings.game === 'race' ? 'derby' : S.settings.salvo === false ? 'classic' : 'salvo'; }
+function showMode() { return S.settings.game === 'race' ? 'derby' : /[?&]classic\b/.test(QS) ? 'classic' : /[?&]salvo\b/.test(QS) ? 'salvo' : S.settings.salvo === false ? 'classic' : 'salvo'; }
 function raceLenId() { return DERBY.lenOf(S.settings.raceLen).id; }
 // a first look without typing names: these guests fly a practice show (it stays off the roster and the Waddle of Fame)
 const SAMPLE_NAMES = ['Alex', 'Blair', 'Casey', 'Drew', 'Emery', 'Finley', 'Harper', 'Jordan'];
@@ -6139,8 +6140,10 @@ function careerOf(key, races) {
   return c;
 }
 // the Duck Race's awards: what happened on the river
-function derbyClimb(e, rank, n) { return !!e.r.half && rank <= 3 && e.r.half - rank >= Math.max(3, Math.round(n / 3)); }
-function derbyWire(e) { return e.r.led != null && e.r.win > 0 && e.r.led >= e.r.win * 0.8; }
+// (led, halfway place and the winner's time are a heat's own: a duck from a late heat has no such story on the whole board)
+function derbyWhole(e, n) { return e.r.of == null || e.r.of === n; }
+function derbyClimb(e, rank, n) { return derbyWhole(e, n) && !!e.r.half && rank <= 3 && e.r.half - rank >= Math.max(3, Math.round(n / 3)); }
+function derbyWire(e) { return derbyWhole(e, standings().length) && e.r.led != null && e.r.win > 0 && e.r.led >= e.r.win * 0.8; }
 function derbyAwards(R) {
   const st = standings();
   if (!st.length) return { awards: [], feather: null };
@@ -6154,7 +6157,7 @@ function derbyAwards(R) {
   const bread = st.find(e => has(e, 'snack')); if (bread) out.push({ id: 'bread', e: bread, v: '' });
   if (n >= 3) {
     if (derbyWire(st[0])) out.push({ id: 'd_wire', e: st[0], v: String(Math.min(100, Math.round(100 * st[0].r.led / st[0].r.win))) });
-    const early = st.filter((e, i) => storyEarly(e, i + 1)).sort((a, b) => b.r.led - a.r.led)[0];
+    const early = st.filter((e, i) => derbyWhole(e, n) && storyEarly(e, i + 1)).sort((a, b) => b.r.led - a.r.led)[0];
     if (early) out.push({ id: 'early', e: early, v: String(Math.round(early.r.led)), other: ordinal(st.indexOf(early) + 1) });
     const climbOf = e => (e.r.half || 0) - (st.indexOf(e) + 1);
     const climb = st.filter((e, i) => derbyClimb(e, i + 1, n)).sort((a, b) => climbOf(b) - climbOf(a))[0];
@@ -6195,7 +6198,7 @@ function derbyHighlights(R, max, awards) {
       const still = E.kind === 'obstacle' && n >= 4 && rank <= 3 ? ' and still finished ' + ordinal(rank) : '';
       cands.push({ s: E.score + (e.pi % 7) * 0.1, t: Lines.fill(E.hl, { duck }) + still + '.', who: duck, id });
     }
-    if (n >= 3 && storyEarly(e, rank)) cands.push({ s: 47 + (e.pi % 7) * 0.1, t: duck + ' led the race for ' + Math.round(e.r.led) + ' seconds and finished ' + ordinal(rank) + '.', who: duck, id: 'early' });
+    if (n >= 3 && derbyWhole(e, n) && storyEarly(e, rank)) cands.push({ s: 47 + (e.pi % 7) * 0.1, t: duck + ' led the race for ' + Math.round(e.r.led) + ' seconds and finished ' + ordinal(rank) + '.', who: duck, id: 'early' });
     if (n >= 3 && derbyClimb(e, rank, n)) cands.push({ s: 64 + (e.pi % 7) * 0.1, t: duck + ' was ' + ordinal(e.r.half) + ' at the halfway buoy and finished ' + ordinal(rank) + '.', who: duck, id: 'climber' });
   }
   if (n > 1) {
@@ -10278,7 +10281,7 @@ function go(screen) {
   if (screen === 'fame') { Particles.clear(); FM.t = 0; const any = computeFame(S.history, S.day).races > 0; FM.page = any ? 0 : 1; setBig(any ? 'NEXT PAGE' : 'BACK', true); }   // nothing on record: there is no next page
   if (screen === 'gallery') { GL.seed = freshSeed(); setBig('NEW BATCH', true); }
 }
-function storedShow() { const c = Store.get('current', null); return c && c.stage && c.stage !== 'done' && Array.isArray(c.players) && c.players.length && Array.isArray(c.queue) ? c : null; }
+function storedShow() { const c = Store.get('current', null); return c && c.stage && c.stage !== 'done' && Array.isArray(c.players) && c.players.length && c.players.every(p => p && typeof p === 'object' && typeof p.name === 'string' && p.duck && typeof p.duck === 'object') && Array.isArray(c.queue) ? c : null; }   // (a damaged show is no show: the title offers a new one)
 // a show that's still going (one already on the podium is finished: it's in the Waddle of Fame)
 function savedShow() { const c = storedShow(); return c && !(c.stage === 'results' && c.saved) ? c : null; }
 function finishedShow() {
@@ -10323,7 +10326,7 @@ function resumeRace(c) {
   L.phase = 'idle';   // never inherit a finished show's 'on the way to the results' state
   refreshWorld();
   Lines.reset(c.seed);
-  S.turbo = c.turbo != null ? !!c.turbo : (!!S.settings.turboDefault || (c.mode !== 'salvo' && c.players.length > 15));
+  S.turbo = c.turbo != null ? !!c.turbo : (!!S.settings.turboDefault || (c.mode !== 'salvo' && c.mode !== 'derby' && c.players.length > 15));   // (as createRace: only a big one-by-one show starts in turbo)
   Toast.show('Resuming race ' + c.id, 2000);
   if (c.stage === 'reveal' || c.stage === 'forecast') go('reveal');
   else if (c.stage === 'launch') { Particles.clear(); Caps.reset(); go('launch'); if (c.mode === 'derby') derbyLoad(true); else if (c.mode === 'salvo') salvoLoad(true); else loadDuck(true); }
@@ -10353,7 +10356,7 @@ function titleStory() {
   if (S.history.length) {
     const F = computeFame(S.history, S.day), last = lastRealRace(S.history);
     const w = last ? last.res.slice().sort((a, b) => b.dist - a.dist)[0] : null;
-    const sn = s => s.length > 22 ? s.slice(0, 21).trimEnd() + '…' : s;   // long names never push the end of a line off the card
+    const sn = s0 => { const s = String(s0 == null ? '' : s0); return s.length > 22 ? s.slice(0, 21).trimEnd() + '…' : s; };   // long names never push the end of a line off the card
     if (w) out.push('Defending champion: ' + sn(w.p) + (F.streak && F.streak.n > 1 && F.streak.key === personKey(w.p) ? ' (' + F.streak.n + ' in a row)' : ''));
     if (F.top10[0]) out.push('Pond record: ' + fmtFt(F.top10[0].dist) + ' by ' + sn(F.top10[0].d) + ' (' + sn(F.top10[0].p) + ')');
     if (F.swims) { const len = DERBY.lenOf(S.settings.raceLen).id, b = F.swims.find(x => x.len === len) || F.swims[0]; out.push('River record (' + DERBY.lenOf(b.len).name + '): ' + fmtSecs(b.time) + ' by ' + sn(b.d) + ' (' + sn(b.p) + ')'); }
