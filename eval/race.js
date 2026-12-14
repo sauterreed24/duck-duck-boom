@@ -295,6 +295,11 @@ async function main() {
   // bookkeeping (the "N more" chip it steers round) moves nobody's tag
   const lb10 = await run({ day: DAY, seed: 77, n: 10, draw: 1, labels: true }), l10 = labelStats(lb10);
   check('ten ducks: everyone wears a name all race long, stacked no higher than before the turn-taking (mean steps up 1.32 on this race)', l10.ducks === 10 && l10.medianShare >= 0.95 && l10.minShare >= 0.85 && l10.overlaps === 0 && l10.stackMean <= 1.4, 'typical duck ' + l10.medianShare + ', least ' + l10.minShare + ', mean steps up ' + l10.stackMean);
+  // the river map's header: a long name in front stays clear of the distance to go and the clock (it used to be drawn
+  // over "ft TO GO"), measured from the text as drawn on every frame of a race where every name is long
+  const LONG = ['Maximilian Featherstonehaugh-Cholmondeley III', 'Wolfeschlegelsteinhausenbergerdorff', 'Bartholomew Montgomery-Fitzgerald', 'Christopher Alexander Worthington', 'A very long name with many many words in it', 'Alexandria Konstantinopoulos-Vanderbilt'];
+  const lg = await run({ names: LONG, len: 'sprint', draw: 3 });
+  check('the river map: whoever is in front, however long the name, is written clear of the distance to go and the clock', !lg.error && lg.hud.n > 100 && lg.hud.gap >= 8 && base.hud.n > 100 && base.hud.gap >= 8 && !lg.bad.length, 'least room: long names ' + lg.hud.gap + ' px, short names ' + base.hud.gap + ' px');
   // a hint toast sits under the row of badges while the ducks line up and race (the "click a duck to follow it" hint
   // used to touch the PRACTICE badge), and back where it always was once the result card is up (lower, it sat on the card)
   const toastAt = await g.page.evaluate(() => { const was = DB.phase, top = ph => { DB.phase = ph; Toast.show('x', 1); return parseFloat(Toast.el.style.top); }; const r = { was, run: top('run'), idle: top(was) }; DB.phase = was; return r; });
