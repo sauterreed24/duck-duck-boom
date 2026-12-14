@@ -223,7 +223,7 @@ async function main() {
     // muted, it lets go (other apps' music may come back); hidden (another app, a locked phone), the sound is held
     const mute = await a.page.evaluate(() => { toggleMute(); const m = navigator.audioSession.type; toggleMute(); return m + '/' + navigator.audioSession.type; });
     await a.page.evaluate(() => Modal.close()); await steps(a.page, 5);
-    const hide = await a.page.evaluate(async h => { Object.defineProperty(document, 'hidden', { get: () => h.v, configurable: true }); const out = []; for (const v of [true, false]) { h.v = v; document.dispatchEvent(new Event('visibilitychange')); await new Promise(r => setTimeout(r, 150)); out.push(SFX.state); } return out.join('/'); }, { v: false });
+    const hide = await a.page.evaluate(async h => { Object.defineProperty(document, 'hidden', { get: () => h.v, configurable: true }); const out = []; for (const v of [true, false]) { h.v = v; document.dispatchEvent(new Event('visibilitychange')); /* the browser suspends and resumes the sound asynchronously: wait for it to settle (up to 3 s), not a fixed time */ for (let i = 0; i < 60 && SFX.state !== (v ? 'suspended' : 'running'); i++) await new Promise(r => setTimeout(r, 50)); out.push(SFX.state); } return out.join('/'); }, { v: false });
     await a.page.reload(); await a.page.waitForFunction(() => typeof S !== 'undefined'); await steps(a.page, 10);
     const kept = await a.page.evaluate(() => navigator.audioSession.type);
     await a.page.evaluate(() => openSettings(false)); await steps(a.page, 5);

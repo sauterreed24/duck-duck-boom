@@ -43,13 +43,23 @@ async function targets() {
     await steps(10);
   }
   await steps(60 * 4); all.push(...await cv('results'));
+  // the Duck Race, twenty seconds in, twelve ducks: what a finger follows a duck with. A duck, its row on the board
+  // and its name tag all do it (reported apart from the count above, which is the cannon show's and unchanged)
+  const river = await page.evaluate(names => {
+    S.settings.game = 'race'; S.settings.raceLen = 'classic'; S.roster = names.map((name, i) => ({ name, team: i % 3, checked: true })); S.race = null; go('roster'); createRace(); go('reveal');
+    for (let f = 0; f < 60 * 200; f++) { EVAL.step(false); if (L.phase === 'derby' && DB.phase === 'run' && DB.T > 20) break; if (Big.enabled && Iris.t < 0 && S.rt - Big.lastPress > 0.4) primary(); }
+    EVAL.step(true);
+    const k = { dbd: 1e9, dbf: 1e9, dbt: 1e9 };
+    for (const b of S.buttons.filter(b => b.fn && /^db[dft]/.test(b.id))) k[b.id.slice(0, 3)] = Math.min(k[b.id.slice(0, 3)], Math.round(Math.min(b.w, b.h) * VIEW.scale));
+    return { ok: L.phase === 'derby' && DB.phase === 'run', duck: k.dbd, row: k.dbf, tag: k.dbt };
+  }, NAMES);
   await g.close();
   const small = all.filter(t => Math.min(t.w, t.h) < 24);
   const by = {};
   for (const t of all) { const k = t.where; by[k] = by[k] || { n: 0, ok: 0, min: 1e9 }; by[k].n++; if (Math.min(t.w, t.h) >= 24) by[k].ok++; by[k].min = Math.min(by[k].min, Math.min(t.w, t.h)); }
   const sorted = all.map(t => Math.min(t.w, t.h)).sort((a, b) => a - b);
   const names = await nameBox();
-  return { thumbs, thumbMin: Math.min(...thumbs.map(t => t.h)), names, namesOk: Object.values(names).filter(Boolean).length, namesN: Object.keys(names).length, n: all.length, ok: all.length - small.length, share: Math.round((all.length - small.length) / all.length * 100) / 100, median: Math.round(sorted[sorted.length >> 1]), min: Math.round(sorted[0]), by, smallest: small.sort((a, b) => Math.min(a.w, a.h) - Math.min(b.w, b.h)).slice(0, 12).map(t => t.where + ':' + t.id + ' ' + Math.round(t.w) + 'x' + Math.round(t.h)), errors: g.errors.length, header };
+  return { thumbs, thumbMin: Math.min(...thumbs.map(t => t.h)), names, namesOk: Object.values(names).filter(Boolean).length, namesN: Object.keys(names).length, n: all.length, ok: all.length - small.length, share: Math.round((all.length - small.length) / all.length * 100) / 100, median: Math.round(sorted[sorted.length >> 1]), min: Math.round(sorted[0]), by, river, smallest: small.sort((a, b) => Math.min(a.w, a.h) - Math.min(b.w, b.h)).slice(0, 12).map(t => t.where + ':' + t.id + ' ' + Math.round(t.w) + 'x' + Math.round(t.h)), errors: g.errors.length, header };
 }
 // each volume slider's thumb: how tall it is under a finger (CSS px). The thumb is the game's red (#e8412c, the sliders'
 // accent colour): the tallest run of red pixels in the slider's box (the filled part of the track is thinner)
@@ -91,6 +101,7 @@ async function nameBox() {
 module.exports = { targets, sliderThumbs, nameBox };
 if (require.main === module) targets().then(r => {
   console.log('13 phone taps  targets >= 24 px on a sideways iPhone: ' + r.ok + '/' + r.n + ' (' + r.share + '); median ' + r.median + ' px, smallest ' + r.min + ' px; roster header in view when scrolled ' + r.header + '; errors ' + r.errors);
+  console.log('   Duck Race, 12 ducks mid-race: a duck ' + r.river.duck + ' px, its board row ' + r.river.row + ' px, its name tag ' + r.river.tag + ' px');
   console.log('   by screen: ' + Object.entries(r.by).map(([k, v]) => k + ' ' + v.ok + '/' + v.n + ' (min ' + Math.round(v.min) + ')').join(', '));
   console.log('   smallest: ' + r.smallest.join(', '));
   console.log('   slider thumbs (px): ' + r.thumbs.map(t => t.id + ' ' + t.h).join(', ') + '; name box in view on an empty roster: ' + r.namesOk + '/' + r.namesN + ' (' + Object.entries(r.names).map(([k, v]) => k + ' ' + v).join(', ') + ')');

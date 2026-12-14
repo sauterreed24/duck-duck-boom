@@ -8,6 +8,7 @@
     "test:play": "node eval/play.js",
     "test:race": "node eval/race.js",
     "test:phone": "node eval/phone.js",
+    "test:fuzz": "node eval/fuzz.js 12",
     "scorecard": "node eval/run.js",
     "scorecard:holdout": "node eval/run.js --set holdout",
     "scorecard:quick": "node eval/run.js --quick"
