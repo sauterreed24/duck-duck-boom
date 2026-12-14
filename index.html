@@ -9937,7 +9937,11 @@ function drawDerbyTags(ctx, V) {
   const fpx = n > 24 ? 20 : n > 12 ? 22 : 25;
   const leadKey = ph === 'run' ? (DB.lead && DB.lead.pl.key) : (DB.result && DB.result.best && DB.result.best.pl.key);
   const pick = S.race ? billPickKey(S.race) : null;
-  const called = new Set(DB.tags.map(g => g.f));
+  // a call-out puts its duck in the news. In a big field a whole bunch hits the same set piece at once, and a name tag
+  // for each of them is a dozen tags that come and go inside a second: the first three ducks of each call-out wear
+  // their names for it (the call-out itself is still drawn over every one of them)
+  const called = new Set(), perCall = {};
+  for (const g of DB.tags) { if (n > 16 && ph === 'run') { perCall[g.text] = (perCall[g.text] || 0) + 1; if (perCall[g.text] > 3) continue; } called.add(g.f); }
   const hud = [{ x: 255, y: 73, w: 480, h: 128 }, { x: 995, y: 86, w: 980, h: 150 }];
   if (DB.moreChip && ph === 'run' && n > 10) hud.push(DB.moreChip);   // (a small field is drawn exactly as it always was)
   const placed = [];
