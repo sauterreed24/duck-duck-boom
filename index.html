@@ -2732,13 +2732,13 @@ function runSelfTest() {
     SV.replay = true; SV.phase = 'flight'; SV.pb = { photo: false };
     salvoEnd(true);
     check('a salvo replay is never scored', S.race.idx === 2 && S.race.results.ada.dist === 300);
-    const real = { id: 'self-last', stage: 'results', saved: true, practice: false, players: [{ name: 'Ada', key: 'ada' }], queue: [{ p: 0, s: 0 }], results: { ada: { dist: 10 } }, day, seed: 1 };
+    const real = { id: 'self-last', stage: 'results', saved: true, practice: false, players: [{ name: 'Ada', key: 'ada', duck: {} }], queue: [{ p: 0, s: 0 }], results: { ada: { dist: 10 } }, day, seed: 1 };
     Store.set('current', real);
     S.race = Store.get('current', null);
     keepFinishedShow();
     const fin = finishedShow();
     check('DONE on a real show leaves Last results', !!fin && fin.id === 'self-last' && fin.stage === 'results' && !savedShow());
-    const prac = { id: 'self-prac', stage: 'results', saved: true, practice: true, players: [{ name: 'Bo', key: 'bo' }], queue: [{ p: 0, s: 0 }] };
+    const prac = { id: 'self-prac', stage: 'results', saved: true, practice: true, players: [{ name: 'Bo', key: 'bo', duck: {} }], queue: [{ p: 0, s: 0 }] };
     Store.set('current', prac);
     S.race = Store.get('current', null);
     keepFinishedShow();

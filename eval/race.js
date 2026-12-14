@@ -376,6 +376,15 @@ async function main() {
       return { err, buttons: S.buttons.length, bad: seen.filter(s => /undefined|NaN|\[object/.test(s)) };
     }, DAY).catch(e => ({ err: String(e).split('\n')[0], buttons: 0, bad: [] }));
     check('a saved race with no duck names in it still lets the title draw, buttons and all', !title.err && title.buttons >= 3 && !title.bad.length, (title.err || title.buttons + ' buttons') + ' ' + title.bad.join(' | '));
+    // a damaged show in progress (a player with no duck, from a hand-edited backup) used to throw on RESUME SHOW
+    await v.page.evaluate(day => { S.history = []; Store.del('last'); Store.set('current', { id: 'BAD1', stage: 'launch', mode: 'derby', len: 'sprint', day, seed: 5, players: [{ name: 'Ada', key: 'ada', team: 0 }], queue: [{ p: 0, s: 0 }], idx: 0, results: {} }); }, DAY);
+    const e0 = v.errors.length;
+    await v.page.reload(); await v.page.waitForFunction(() => typeof S !== 'undefined'); await setup(v.page); await steps(v.page, 10);
+    const dmg = { big: (await state(v.page)).big };
+    await v.page.keyboard.press('Space'); await steps(v.page, 40);
+    dmg.screen = (await state(v.page)).screen; dmg.errs = v.errors.length - e0;
+    check('a damaged show in progress is not offered for resume: the title starts a new show, no error', dmg.big !== 'RESUME SHOW' && dmg.screen === 'roster' && dmg.errs === 0, dmg.big + ' -> ' + dmg.screen + ', ' + dmg.errs + ' errors');
+    await v.page.evaluate(() => Store.del('current'));
     errs += v.errors.length;
     await v.close();
     // a ?classic link, and the host picks Duck race on the roster: the show that starts is a Duck Race
