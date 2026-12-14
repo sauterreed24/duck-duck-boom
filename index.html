@@ -10079,8 +10079,14 @@ function drawDerbyHUD(ctx, V) {
     txt(ctx, ph === 'run' && DB.home > 0 ? (DB.home >= n ? 'EVERYBODY HOME' : DB.home + ' HOME') : fmtFt(togo) + ' TO GO', x0 + 26, y + 20, { px: 30, color: OUT, sw: 0, align: 'left' });
     txt(ctx, ph === 'run' ? (Math.floor(Math.min(DB.T, DB.tLast) * 10) / 10).toFixed(1) + ' s' : '0.0 s', x1 - 26, y + 20, { px: 30, color: '#c22f1f', sw: 0, align: 'right' });
     if (ph === 'run' && lead && n > 1 && DB.home === 0 && DB.T > 1.2) {
-      ctx.font = font(24);
-      txt(ctx, 'IN FRONT: ' + lead.pl.name, (x0 + x1) / 2, y + 20, { px: 26, minPx: 18, color: OUT, sw: 0, maxW: x1 - x0 - 420 });
+      // between the distance to go and the clock, with room kept for both at their widest: centred on the card when
+      // the name fits there, else in the middle of the room there is (a long name used to run into "ft TO GO")
+      ctx.font = font(30);
+      const le = x0 + 26 + ctx.measureText('8,888 ft TO GO').width + 18, re = x1 - 26 - ctx.measureText('888.8 s').width - 18, mid = (x0 + x1) / 2;
+      const label = 'IN FRONT: ' + lead.pl.name, cw = 2 * Math.min(mid - le, re - mid);
+      ctx.font = font(18);
+      if (ctx.measureText(label).width <= cw) txt(ctx, label, mid, y + 20, { px: 26, minPx: 18, color: OUT, sw: 0, maxW: cw });
+      else txt(ctx, label, (le + re) / 2, y + 20, { px: 18, color: OUT, sw: 0, maxW: re - le });
     }
     rr(ctx, bx0, by - 9, bx1 - bx0, 18, 9); fillStroke(ctx, '#4aa8de', 4);
     const mx = x => lerp(bx0 + 6, bx1 - 6, clamp(x / L0, 0, 1));
