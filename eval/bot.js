@@ -250,7 +250,7 @@
           if (draw && !g._seen.drawn && g.f.sx != null && frameTxt.some(t => t.s === g.text && Math.abs(t.x - g.f.sx) < 240)) g._seen.drawn = true;
         }
         for (const b of Caps.bigs) if (!b._seen && S.rt >= b.t0) { b._seen = 1; rec.bigs.push(String(b.text)); }
-        if (Caps.cur && Caps.cur.text !== lastCap) { lastCap = Caps.cur.text; mc.font = font(34, 800); rec.bill.push({ t: S.rt - t0, ph, text: lastCap, who: Caps.cur.who ? Caps.cur.who.map(p => p.key) : [], trunc: wrapText(mc, lastCap, 1250, 0).length > 2 }); if (/undefined|NaN|\{\w+\}|\[object/.test(lastCap)) rec.bad.push('bill: ' + lastCap); }
+        if (Caps.cur && Caps.cur.text !== lastCap) { lastCap = Caps.cur.text; mc.font = font(34, 800); rec.bill.push({ t: S.rt - t0, ph, text: lastCap, pool: (EVAL.tpl.get(tidyDots(lastCap)) || '').split('|')[0], who: Caps.cur.who ? Caps.cur.who.map(p => p.key) : [], trunc: wrapText(mc, lastCap, 1250, 0).length > 2 }); if (/undefined|NaN|\{\w+\}|\[object/.test(lastCap)) rec.bad.push('bill: ' + lastCap); }
         if (ph === 'idle' && late.length && R.idx >= R.queue.length) { for (const nm of late) addLatePlayer(nm, 0); late = []; continue; }
         if (ph === 'idle' && !o.toResults && R.idx >= R.queue.length) break;
         if (o.toResults && S.screen === 'results' && Big.label === 'DONE' && RS.crowned && RS.t - (RS.crownAt || 0) > (o.linger || 5)) break;
