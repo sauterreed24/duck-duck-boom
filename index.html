@@ -911,7 +911,7 @@ C.BLOCK_PHRASES_R13 = ['crney arpxynpr', 'ubbx hc', 'trg yhpxl', 'fyrrc jvgu'];
 const Store = (() => {
   const PREFIX = 'ddb.v1.';
   const SCHEMA = 1;
-  const KEYS = ['settings', 'roster', 'history', 'current', 'last', 'rerolls', 'recentNames'];   // last: the latest finished real show (Last results)
+  const KEYS = ['settings', 'roster', 'history', 'current', 'last', 'rerolls', 'recentNames', 'recentLines'];   // last: the latest finished real show (Last results)
   const mem = Object.create(null);
   let ls = null;
   let full = false;
@@ -998,7 +998,7 @@ const Store = (() => {
     if (obj.schema !== SCHEMA) throw new Error('Backup is from an unknown version (' + obj.schema + ').');
     const D = obj.data, isObj = v => v && typeof v === 'object' && !Array.isArray(v);
     const valid = {
-      settings: isObj, rerolls: isObj, recentNames: isObj,
+      settings: isObj, rerolls: isObj, recentNames: isObj, recentLines: isObj,
       roster: v => isObj(v) && Array.isArray(v.people),
       history: v => isObj(v) && Array.isArray(v.races),
       current: v => isObj(v) && Array.isArray(v.players) && Array.isArray(v.queue) && v.players.every(p => p && p.duck && p.name) && v.queue.every(q => q && v.players[q.p]),
@@ -1095,6 +1095,49 @@ function rememberNames(dayKey, names) {
   keep.forEach(k => { out[k] = by[k]; });
   Store.set('recentNames', { byDate: out });
 }
+
+// Bill's lines the team has heard lately. A daily show plays to the same people every morning, so a new show deals the
+// lines nobody heard in the last shows first, then the ones heard longest ago (Lines.next). Kept per show (by its id),
+// newest last, for the last 20 shows: only lines that reached the screen count. A sample show keeps nothing.
+const Heard = {
+  id: null, keep: false, rank: null, cur: null, dirty: false,
+  key(bk, line) { return (hash(bk, line) >>> 0).toString(36); },
+  shows() {
+    const r = Store.get('recentLines', null);
+    return r && Array.isArray(r.shows) ? r.shows.filter(s => s && typeof s.id === 'string' && Array.isArray(s.h)) : [];
+  },
+  // a show starts (or resumes, with the same id): how recently every line was heard in the other shows
+  begin(id, keep) {
+    this.flush();
+    this.id = id || null; this.keep = !!keep && !!id; this.cur = null; this.rank = new Map();
+    const shows = this.shows();
+    shows.forEach((s, i) => { if (s.id === id) this.cur = s.h.slice(); else s.h.forEach(k => { if (typeof k === 'string') this.rank.set(k, i); }); });
+    if (this.cur) this.cur.forEach(k => this.rank.set(k, 1e6));
+  },
+  // never heard first, then heard longest ago; a tie keeps the order it came in (the bag's shuffle: no extra draws)
+  order(bk, bag) {
+    if (!this.rank || !this.rank.size) return bag;
+    const r = l => { const v = this.rank.get(this.key(bk, l)); return v == null ? -1 : v; };
+    return bag.map((l, i) => ({ l, i, r: r(l) })).sort((a, b) => a.r - b.r || a.i - b.i).map(x => x.l);
+  },
+  heard(k) {
+    if (!k || !this.rank) return;
+    this.rank.set(k, 1e6);
+    if (!this.keep) return;
+    if (!this.cur) this.cur = [];
+    if (this.cur.indexOf(k) < 0) { this.cur.push(k); this.dirty = true; }
+  },
+  // everything erased or restored from a backup: nothing of this session's is written back
+  forget() { this.id = null; this.keep = false; this.rank = null; this.cur = null; this.dirty = false; },
+  // written when a screen changes or the page goes away (not on every line, mid-flight)
+  flush() {
+    if (!this.dirty || !this.id) return;
+    this.dirty = false;
+    const shows = this.shows().filter(s => s.id !== this.id);
+    shows.push({ id: this.id, h: this.cur.slice() });
+    Store.set('recentLines', { shows: shows.slice(-20) });
+  },
+};
 
 /* ---------- Waddle of Fame (all derived from saved history) ---------- */
 // the last race with someone to beat: a solo run crowns no defending champion (and isn't a win in the Waddle of Fame)
@@ -5215,10 +5258,11 @@ const Caps = {
     this.queue = this.queue.filter(q => !q.stale || !q.stale(q.text));
     if (!this.cur) {
       const i = this.queue.findIndex(q => q.at <= now);
-      if (i >= 0) { this.cur = this.queue.splice(i, 1)[0]; this.curStart = now; this.cur.who = salvoWho(this.cur.text) || salvoAbout(this.cur); salvoSeen(this.cur.text); Voice.speak(this.cur.text); }
+      if (i >= 0) { this.cur = this.queue.splice(i, 1)[0]; this.curStart = now; this.cur.who = salvoWho(this.cur.text) || salvoAbout(this.cur); salvoSeen(this.cur.text); Lines.shown(this.cur.text); Voice.speak(this.cur.text); }
     }
     this.bigs = this.bigs.filter(b => now < b.t0 + b.dur);
     if (this.bubble && now > this.bubble.t0 + this.bubble.dur) this.bubble = null;
+    if (this.bubble && !this.bubble.heard && now >= this.bubble.t0) { this.bubble.heard = true; Lines.shown(this.bubble.text); }
   },
   drawBar(ctx) {
     const c = this.cur;
@@ -5313,8 +5357,11 @@ const Caps = {
 
 /* ---------- commentary picker: shuffled bags so nothing repeats within a show ---------- */
 const Lines = {
-  bags: {}, rng: new Rng(1), used: new Set(), last: {},
-  reset(seed) { this.bags = {}; this.rng = new Rng(hash('lines', seed >>> 0)); this.used = new Set(); this.last = {}; },
+  bags: {}, rng: new Rng(1), used: new Set(), last: {}, keys: new Map(),
+  // keep: remember what this show's audience hears (Heard), so the next shows can deal them fresh lines first
+  reset(seed, keep) { this.bags = {}; this.rng = new Rng(hash('lines', seed >>> 0)); this.used = new Set(); this.last = {}; this.keys = new Map(); Heard.begin(hex8(seed >>> 0), keep); },
+  // a line reached the screen (Bill's bar, a duck's bubble): the audience has heard it
+  shown(text) { Heard.heard(this.keys.get(text)); },
   // a value that starts a sentence starts with a capital ("Heartbreaker! A whisker short."; not after "...")
   fill(text, vars) {
     return tidyDots(String(text).replace(/\{(\w+)\}/g, (m, k, off, str) => {
@@ -5333,7 +5380,7 @@ const Lines = {
       if (!bag || !bag.length) {
         // a fresh pass through this pool: its lines are fair game again, but never the one just said
         src.forEach(l => this.used.delete(l));
-        bag = this.bags[bk] = this.rng.shuffle(src);
+        bag = this.bags[bk] = Heard.order(bk, this.rng.shuffle(src));
         if (bag.length > 1 && bag[0] === this.last[bk]) bag.push(bag.shift());
       }
       const line = bag.shift();
@@ -5341,7 +5388,9 @@ const Lines = {
       if (Blocklist.hit(safeCheck)) continue;
       if (this.used.has(line) && tries < src.length) continue;
       this.used.add(line); this.last[bk] = line;
-      return this.fill(line, vars);
+      const out = this.fill(line, vars);
+      this.keys.set(tidyDots(out), Heard.key(bk, line));
+      return out;
     }
     return this.fill(src[0], vars);
   },
@@ -5441,6 +5490,7 @@ function importDataFromText(text, confirmed) {
       return false;
     }
     const n = Store.importAll(obj);
+    Heard.forget();
     S.settings = loadSettings(); S.roster = loadRoster(); S.history = loadHistory();
     SFX.setVolume(S.settings.volume); SFX.setMuted(S.settings.muted); applyAudioSession();
     S.race = null;
@@ -5506,7 +5556,7 @@ function openSettings(fromPause) {
       el.querySelector('#dimport').onclick = () => file.click();
       file.onchange = () => { const f = file.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => { if (importDataFromText(String(rd.result))) Modal.close(); }; rd.readAsText(f); };
       el.querySelector('#dpaste').onclick = () => Modal.open('<h2>Import from text</h2><div class="note">Paste the contents of a Duck Duck BOOM! backup file:</div><textarea class="out" id="ptext"></textarea><div class="row"><button class="btn green" id="pgo">Import</button><button class="btn ghost" id="pcancel">Cancel</button></div>', e2 => { e2.querySelector('#pgo').onclick = () => { if (importDataFromText(e2.querySelector('#ptext').value)) Modal.close(); }; e2.querySelector('#pcancel').onclick = () => Modal.close(); });
-      el.querySelector('#dwipe').onclick = () => confirmBox('Erase the roster, settings and the whole Waddle of Fame from this browser? Export first if you want a backup.', 'Erase everything', () => { Store.wipe(); S.settings = loadSettings(); applyAudioSession(); SFX.setVolume(S.settings.volume); SFX.setMuted(S.settings.muted); Voice.stop(); S.roster = []; S.history = []; S.race = null; setPaused(false); go('title'); Toast.show('All Duck Duck BOOM! data erased.'); }, () => openSettings(fromPause));
+      el.querySelector('#dwipe').onclick = () => confirmBox('Erase the roster, settings and the whole Waddle of Fame from this browser? Export first if you want a backup.', 'Erase everything', () => { Store.wipe(); Heard.forget(); S.settings = loadSettings(); applyAudioSession(); SFX.setVolume(S.settings.volume); SFX.setMuted(S.settings.muted); Voice.stop(); S.roster = []; S.history = []; S.race = null; setPaused(false); go('title'); Toast.show('All Duck Duck BOOM! data erased.'); }, () => openSettings(fromPause));
       const ab = el.querySelector('#dabandon');
       if (ab) ab.onclick = () => confirmBox(S.race && S.race.saved ? (S.race.practice ? 'Close these practice results and go back to the title? (Practice races are not saved.)' : 'Close these results and go back to the title? They are already saved in the Waddle of Fame.') : 'Abandon the current show? Nothing from it will be saved.', S.race && S.race.saved ? 'Close results' : 'Abandon show', () => { if (S.race && S.race.saved) keepFinishedShow(); else Store.del('current'); S.race = null; setPaused(false); go('title'); }, () => openSettings(fromPause));
       el.querySelectorAll('[data-rm]').forEach(bt => bt.onclick = () => { const pi = +bt.dataset.rm; const nm = S.race.players[pi].name; confirmBox('Take ' + nm + "'s duck out of today's show?", 'Remove', () => { removePlayer(pi); setPaused(false); }, () => openSettings(fromPause)); });
@@ -5860,7 +5910,7 @@ function createRace(sample) {
   S.race.streak = F.streak && F.streak.n >= 2 && players.some(x => x.key === F.streak.key) ? { key: F.streak.key, n: F.streak.n } : null;
   if (!sample) rememberNames(day, players.map(p => p.duck.name));   // (sample guests don't use up names for the real shows)
   refreshWorld();
-  Lines.reset(seed);
+  Lines.reset(seed, !S.race.sample);
   saveRace();
   return true;
 }
@@ -10269,6 +10319,7 @@ function checkDayRollover() {
 }
 function todayKey() { return S.dbg.day || localDayKey(); }
 function go(screen) {
+  Heard.flush();
   S.screen = screen;
   Big.changedAt = S.rt;
   if (screen !== 'roster') Roster.hide();
@@ -10325,7 +10376,7 @@ function resumeRace(c) {
   S.race = tidyShow(c);
   L.phase = 'idle';   // never inherit a finished show's 'on the way to the results' state
   refreshWorld();
-  Lines.reset(c.seed);
+  Lines.reset(c.seed, !c.sample);
   S.turbo = c.turbo != null ? !!c.turbo : (!!S.settings.turboDefault || (c.mode !== 'salvo' && c.mode !== 'derby' && c.players.length > 15));   // (as createRace: only a big one-by-one show starts in turbo)
   Toast.show('Resuming race ' + c.id, 2000);
   if (c.stage === 'reveal' || c.stage === 'forecast') go('reveal');
@@ -11412,6 +11463,9 @@ function boot() {
   // a player keeps sounding in the background (switched to another app, the phone locked): with "sound even on silent"
   // on, the sound is held while the page is hidden (a drumroll mustn't drone on over the next app), as iOS does otherwise
   document.addEventListener('visibilitychange', () => { if (AUDIO_SESSION && S.settings.silentOk) SFX.pause(document.hidden || (S.paused && S.pauseHush)); });
+  // what the team heard is written down when the page goes away (a host who closes the tab on the podium)
+  document.addEventListener('visibilitychange', () => { if (document.hidden) Heard.flush(); });
+  window.addEventListener('pagehide', () => Heard.flush());
   SFX.setVolume(S.settings.volume);
   refreshWorld(true);
   if (S.debugOn) DebugPanel.build();
