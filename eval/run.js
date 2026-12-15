@@ -224,19 +224,23 @@ async function main() {
   // check 16, a daily show's freshness: one team's real shows every weekday for two weeks (eight days, quick), twice per
   // game in different seasons. For each show from the fifth on, the share of Bill's lines (as they reached his bar, by
   // template) that the team already heard in the four shows before it. Lines per show alongside: a Bill who talks less
-  // would repeat less.
+  // would repeat less. In a page of its own, as a team's browser is: what the checks above leave in the page (saved
+  // data, settings) changed what Bill said in the river fortnights (round 10: 32.4 lines a show vs 32.55 alone).
   {
+    const gw = await openGame({ browser: g.browser });
     const weeks = quick ? [['cannon', '2026-02-02', 8]]
       : SET === 'holdout' ? [['cannon', '2027-03-01', 10], ['cannon', '2027-10-04', 10], ['race', '2027-09-06', 10], ['race', '2027-05-03', 10]]
       : [['cannon', '2026-02-02', 10], ['cannon', '2026-09-07', 10], ['race', '2026-06-01', 10], ['race', '2026-11-02', 10]];
     const by = {};
     for (const [game, start, days] of weeks) {
-      const w = await g.page.evaluate(o => EVAL.runWeek(o), { game, start, days, n: 12 });
+      const w = await gw.page.evaluate(o => EVAL.runWeek(o), { game, start, days, n: 12 });
       if (w.error) { (card.raceErrors = card.raceErrors || []).push('week: ' + w.error); continue; }
       (by[game] = by[game] || []).push(w);
     }
     card.week = {};
     for (const game of Object.keys(by)) card.week[game] = weekStats(by[game]);
+    g.errors.push(...gw.errors);
+    await gw.close();
   }
   // the game's own tests (DDB.selfTest() in the browser console): seeding, fairness, saved data, older-browser syntax
   const st = await g.page.evaluate(() => { const r = runSelfTest(); return { ok: !!r.ok, n: r.checks.length, failed: r.checks.filter(c => /FAIL/.test(c)).slice(0, 10) }; });
