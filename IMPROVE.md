@@ -66,7 +66,7 @@ measured, train seeds (held-out in brackets where it was run).
 | 13c | Phone setup (`eval/phone.js`): volume slider thumbs under a finger on a sideways iPhone (red inside of the thumb, px); an empty roster shows where to type names without scrolling (iPhone sideways and upright, Pixel 7, iPad) | onboarding / platform | ≥ 24 px; 4/4 | 4 px; 0/4 | **24 px (27 after the review's bigger thumb, see Log); 4/4** |
 | 14 | Duck Race, whose duck is whose (`eval/run.js`, from the name tags actually drawn; 4 twelve-duck and 2 thirty-duck races): the typical duck's share of its time in the picture with its name up; the longest stretch any duck goes without it; tags gone in under a second, per race | experience | n12 ≥ 0.5, ≤ 20 s, ≤ 3; nobody never named | n12 0.19, 63 s, 10.5; n30 0.11, 54 s, 25.5 (held-out: n12 0.27, 53 s, 10.3; n30 0.12, 61 s, 38.5, one duck never named) | **n12 0.71, 8.2 s, 0.25; n30 0.37, 13 s, 7** (held-out: n12 0.72, 11 s, 0.75; n30 0.41, 11 s, 8.5; nobody never named). The price, a duck under another duck's tag: n12 0.05 → 0.09 of the time, n30 0.11 (ten ducks, all tagged: 0.12 to 0.17) |
 | 15 | Duck Race, Bill and the call-outs (`eval/run.js`, the row-14 races): lines said twice in a race; his longest silence, gun to result; captions cut off; lines about a duck that do not say whose; river events with no call-out drawn at that duck while it swam; least room round IN FRONT on the river map | experience | 0; ≤ 8 s; 0; 0; no worse; ≥ 8 px | first asked in round 9: 0; 6.8 s; 0; 0/97; 5/381; −38 px with long names | 0; 6.8 s; 0; 0/97; 5/381; **97 px** (26 px with six very long names) |
-| 16 | Freshness, a daily show (`eval/run.js`, round 10; corrected after the review to real shows kept in the history): one team's weekday shows, two fortnights per game in different seasons (one fortnight of 8 days, cannon, with `--quick`); for each show from the fifth, the share of Bill's lines that reached his bar which the team heard in the four shows before (median over shows, worst show alongside); lines per show | experience / replayability | median ≤ 0.15 (both games); lines per show no fewer | cannon 0.38, worst 0.53 (held-out 0.37, worst 0.71); river 0.42 (0.39); 20.5 / 32.6 lines | **cannon 0.00, worst 0.11 (0.05, worst 0.14); river 0.06, worst 0.13 (0.09, worst 0.16)**; 20.5 / 32.4 lines (held-out 20.9 / 32.0, as before) |
+| 16 | Freshness, a daily show (`eval/run.js`, round 10; corrected after the review to real shows kept in the history, and to a page of its own): one team's weekday shows, two fortnights per game in different seasons (one fortnight of 8 days, cannon, with `--quick`); for each show from the fifth, the share of Bill's lines that reached his bar which the team heard in the four shows before (median over shows, worst show alongside); lines per show | experience / replayability | median ≤ 0.15 (both games); lines per show no fewer | cannon 0.38, worst 0.53 (held-out 0.37, worst 0.71); river 0.42, worst 0.58 (0.39, worst 0.67); 20.5 / 32.6 lines (20.9 / 32.15) | **cannon 0.00, worst 0.11 (0.05, worst 0.14); river 0.09, worst 0.13 (0.09, worst 0.16)**; 20.5 / 32.6 lines (20.9 / 32.15): unchanged |
 | 13d | Phone river (`eval/phone.js`): what a finger follows a duck with, twelve ducks mid-race on a sideways iPhone | platform | measurement | n/a | the duck 27 px, its board row 21 px, its name tag 12 px |
 | 8 | Robustness: page errors; `eval/play.js` (25 checks since session 5, 27 since round 10); `eval/race.js` (47 checks since session 6, 53 since round 9); `eval/fuzz.js` (the random host, round 9); `DDB.selfTest()` (57 checks, run by `eval/run.js` since session 6); one-by-one shows reach the crowning; the same suites on GitHub for every pull request | robustness | 0; all; all; pass; all; green | 0; 16/16; n/a; pass; 2/2; no automatic run | 0; **27/27**; 53/53; pass; 2/2; green (four jobs); random host: see round 9 |
 | 9 | Contrast: worst text-on-team-colour pair drawn in a flight (WCAG ratio) | accessibility | ≥ 3.0 | 2.25 (white on orange) | **4.36** |
@@ -195,6 +195,10 @@ enforce the phone autoplay rule, so the session 4 fix could not be shown failing
   bot left at 5 s. (provisional)
 - A check of a returning team must give it what a returning team has: real shows kept in the history, a last show,
   records (round 10: a practice week never heard the champion lines). (provisional)
+- A check about what Bill says asks for a line from a pool (the bot records each line's pool), never for words in
+  it: new lines broke a word list in round 10. (provisional)
+- Run a new check alone and inside the full scorecard before trusting it: the two must agree (round 10: they did not
+  until check 16 got a page of its own). (provisional)
 - Before hooking "what reached the screen", list every place the lines are drawn (Bill's bar, bubbles, podium quips)
   and every way a show starts (real, practice, sample, resumed). (provisional)
 - A new line in a sequence pushes the ones after it: count what still reaches the screen with a prompt host, on and
@@ -430,6 +434,12 @@ Process notes (why things went wrong this round):
   catch these before the review.
 - The trial check's river half compared `null === null`: I proved the cannon half could fail, not the river half.
 - A commit message said 48 new lines (there were 50): counted by hand; fixed before pushing.
+- Two more checks were wrong, found by the final full runs, each fixed in its own commit and re-measured on the
+  start and final games: check 16 gave different numbers alone and inside the full scorecard (river 0.09 / 32.55
+  lines alone, 0.06 / 32.4 after the other checks, same game, same dates: something the earlier checks leave in the
+  page; not pinned down, a page of its own removes it), and the Duck Race suite's champion check matched Bill's words
+  ("dethroned", "reign", ...) and failed on a new line that calls the lost title differently ("The champ has been
+  caught!"): it now asks for a line from the pool that tells that outcome.
 
 ## Playtest notes
 (None yet. Add what the owner says after trying it, with dates.)
