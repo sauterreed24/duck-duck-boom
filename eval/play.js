@@ -265,17 +265,22 @@ async function main() {
           const hls = (() => { const k = S.race; S.race = A; const h = computeHighlights(A, 3, computeAwards(A).awards); S.race = k; return h; })();   // (the results page's three)
           const r = run({ day: '2026-03-1' + (2 + i), seed: 8000 + i, n: 12, toResults: true });
           const said = r.bill.map(b => b.text);
-          out.push({ game, hls, first: said[0], forecast: said.some(x => /Forecast:/.test(x)), toFire: r.toFire || null, n: said.length });
+          // (the pace: when the cannon fired, or when each part of the river race began)
+          out.push({ game, hls, first: said[0], forecast: said.some(x => /Forecast:/.test(x)), pace: JSON.stringify([r.toFire, r.at]), n: said.length });
         }
-        return out;
+        // a sample show (the roster's button for a first-time visitor) has no past: never a real team's story
+        S.dbg.seed = 4321; S.settings.game = 'cannon'; S.dbg.day = '2026-03-20';
+        createRace(SAMPLE_NAMES.map((name, i) => ({ name, team: i % 3, checked: true }))); Caps.reset(); go('reveal');
+        for (let i = 0; i < 30; i++) EVAL.step(false);
+        return { list: out, sample: (Caps.cur && Caps.cur.text) || '' };
       });
       errs += t.errors.length; await t.close(); return r;
     };
-    const off = await reveal(''), on = await reveal('?try=previously');
+    const OFF = await reveal(''), ON = await reveal('?try=previously'), off = OFF.list, on = ON.list;
     const okOff = off.every(o => o.first === "Let's meet today's ducks!");
-    const okOn = on.every((o, i) => o.hls.some(h => o.first === 'Last time on Duck Duck BOOM! ' + h || o.first === 'Last time: ' + h) && o.forecast === off[i].forecast && o.toFire === off[i].toFire);
-    check('trial previously: off, the reveal opens as before; on, it opens with the last real show\'s best story instead, and the forecast and the pace are as with it off', okOff && okOn,
-      'off: ' + off.map(o => o.first.slice(0, 12)).join(' | ') + ' / on: ' + on.map(o => (o.first || '').slice(0, 40)).join(' | '));
+    const okOn = on.every((o, i) => o.hls.some(h => o.first === 'Last time on Duck Duck BOOM! ' + h || o.first === 'Last time: ' + h) && o.forecast === off[i].forecast && o.pace === off[i].pace && /"run"|^\[\d/.test(o.pace));
+    check('trial previously: off, the reveal opens as before; on, it opens with the last real show\'s best story instead (never in a sample show), and the forecast and the pace are as with it off', okOff && okOn && ON.sample === "Let's meet today's ducks!",
+      'off: ' + off.map(o => o.first.slice(0, 12)).join(' | ') + ' / on: ' + on.map(o => (o.first || '').slice(0, 40)).join(' | ') + ' / sample show: ' + ON.sample.slice(0, 40));
   }
   check('no page errors in any playthrough', errs === 0, errs + ' errors');
   const fails = checks.filter(c => !c.ok).length;
