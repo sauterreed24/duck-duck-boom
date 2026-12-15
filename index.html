@@ -618,7 +618,7 @@ C.LINES = {
   hatWins: ['Technically, the hat wins.', 'The hat flew farther than the duck. Think about that one.', 'Folks, the HAT beat the duck.'],
   // the reveal: Bill reads out one duck's scouting report (its stats and bio are otherwise only on the one-by-one intro card)
   scoutStat: ['Scouting report on {duck}. {stat}: {value}.', 'A quick word from the scouts on {duck}. {stat}? Apparently {value}.', 'The file on {duck} says {stat}: {value}. Make of that what you will.', 'Scouts are very excited about {duck}. {stat}: {value}.'],
-  rerollHint: ["Don't like your duck? Click it for a new one.", 'Not feeling your duck? Click it and Thunderbill will find you another.', 'Any duck can be swapped before we lock them in. Just click it.', "Click a duck to trade it in. No questions asked. Some judgement.", 'Second thoughts about your duck? Click it. It will understand.'],
+  rerollHint: ["Don't like your duck? {click} it for a new one.", 'Not feeling your duck? {click} it and Thunderbill will find you another.', 'Any duck can be swapped before we lock them in. Just {click} it.', "{click} a duck to trade it in. No questions asked. Some judgement.", 'Second thoughts about your duck? {click} it. It will understand.'],   // ({click}: "tap" on a touch screen)
   scoutBio: ['Scouting report on {duck}: {bio}', 'Everything you need to know about {duck}: {bio}', 'A little background on {duck}. {bio}'],
   billPick: ["And Bill's pick to win today: {player}'s duck, {duck}. Don't quote me.", "My pick for the Golden Loaf: {player}'s duck, {duck}. I have a feeling.", "Bill's pick of the day: {player}'s duck, {duck}. Look at those wings.", "Bill's pick to win today: {player}'s duck, {duck}. Something about the posture.", "Bill's pick for the Golden Loaf: {player}'s duck, {duck}. Trust the process.", "Today Bill is backing {player}'s duck, {duck}. No pressure, duck."],
   billPickWon: ['Called it! Bill\'s pick, {duck}, took the Golden Loaf. Bill will be unbearable now.', 'Bill\'s pick, {duck}, WON! Nobody tell my editor.', "Bill's pick, {duck}, takes the loaf! I would like to thank my gut.", "Bill's pick, {duck}, wins it all! Somebody write down that I said that.", "Called it! {duck}, Bill's pick, wins! I will be taking questions."],
@@ -10515,7 +10515,7 @@ function revealPrimary() {
 // every card is up: how to reroll, then Bill reads one duck's scouting report (seeded, so a reload reads the same one)
 function revealDoneLines() {
   const R = S.race;
-  say('rerollHint', {});
+  say('rerollHint', { click: S.touch ? 'tap' : 'click' });
   const pl = R.players.length ? R.players[hash(R.seed, 'scout') % R.players.length] : null, d = pl && pl.duck;
   if (!d) return;
   const st = d.stats && d.stats.length ? d.stats[hash(R.seed, 'scoutstat') % d.stats.length] : null;

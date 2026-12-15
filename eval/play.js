@@ -18,6 +18,13 @@ const check = (name, ok, info) => { checks.push({ name, ok: !!ok }); console.log
 
 const steps = (page, n) => page.evaluate(n => { for (let i = 0; i < n; i++) EVAL.step(true); }, n);
 const state = page => page.evaluate(() => ({ screen: S.screen, phase: L.phase === 'salvo' ? SV.phase : L.phase, big: Big.label, enabled: Big.enabled, iris: Iris.t, rt: S.rt, paused: S.paused, simT: SV.pb ? SV.pb.simT : null, crowned: typeof RS !== 'undefined' && !!RS.crowned, page: typeof RS !== 'undefined' ? RS.page : null }));
+// every text the host and the call are shown: drawn on the canvas, handed to Bill's bar or a duck's bubble, a toast
+const hookTexts = page => page.evaluate(() => {
+  const seen = (window.__texts = new Set()), add = s => { if (s != null) seen.add(String(s)); };
+  const t = window.txt; window.txt = function (ctx, s) { add(s); return t.apply(this, arguments); };
+  for (const [o, k] of [[Caps, 'say'], [Caps, 'bubbleSay'], [Toast, 'show']]) { const f = o[k]; o[k] = function (s) { add(s); return f.apply(this, arguments); }; }
+});
+const textsSaying = (page, rx) => page.evaluate(src => [...(window.__texts || [])].filter(s => new RegExp(src, 'i').test(s)), rx);
 const dists = page => page.evaluate(() => S.race ? Object.fromEntries(Object.entries(S.race.results).map(([k, r]) => [k, Math.round(r.dist * 100) / 100])) : null);
 
 async function setup(page) {
@@ -165,6 +172,7 @@ async function main() {
     const { devices } = require('playwright');
     const v = await openGame({ date: DAY, device: devices['iPhone 13 landscape'] });
     await v.page.evaluate(s => { S.dbg.seed = s; }, SEED);
+    await hookTexts(v.page);
     const tap = async (x, y) => { const p = await v.page.evaluate(([x, y]) => { const s = VIEW.scale; return VIEW.rot ? { x: VIEW.ox + 1080 * s - y * s, y: VIEW.oy + x * s } : { x: VIEW.ox + x * s, y: VIEW.oy + y * s }; }, [x, y]); await v.page.touchscreen.tap(p.x, p.y); };
     const tapId = async id => { const b = await v.page.evaluate(id => S.buttons.find(b => b.id === id), id); if (!b) return false; await tap(b.x + b.w / 2, b.y + b.h / 2); return true; };
     const tapBig = async () => { await tap(await v.page.evaluate(() => Big.x), await v.page.evaluate(() => Big.y)); };
@@ -194,6 +202,7 @@ async function main() {
     const rpOk = rp && await v.page.evaluate(() => Modal.isOpen && S.paused);
     const sc2 = await v.page.$('#sclose'); if (sc2) await sc2.tap(); await steps(v.page, 10);
     check('a phone host can pause on the results screen and resume', rpOk && await v.page.evaluate(() => !Modal.isOpen && !S.paused));
+    const vClick = await textsSaying(v.page, 'click'), vTap = await textsSaying(v.page, '^(?=.*\\btap\\b)(?=.*duck)');
     errs += v.errors.length;
     await v.close();
     // held upright: the space under the show says to turn the phone; a desktop never shows it, nor the touch buttons
@@ -201,12 +210,16 @@ async function main() {
     const upright = await u.page.evaluate(() => { const t = document.getElementById('turn'); return !!t && !t.classList.contains('hidden'); });
     await u.close();
     const d = await openGame({ date: DAY });
+    await hookTexts(d.page);
     await d.page.keyboard.press('Space'); await steps(d.page, 30);
     await d.page.evaluate(() => { S.roster = SAMPLE_NAMES.map((name, i) => ({ name, team: i % 3, checked: true })); });
     await d.page.keyboard.press('Space'); await steps(d.page, 20);
     let tkSeen = false;
     for (let f = 0; f < 60 * 50; f += 10) { const s = await state(d.page); if (s.phase === 'result') break; if (s.enabled && s.iris < 0) await d.page.keyboard.press('Space'); await steps(d.page, 10); if (await d.page.evaluate(() => S.buttons.some(b => /^tk/.test(b.id)))) tkSeen = true; }
     const deskTurn = await d.page.evaluate(() => { const t = document.getElementById('turn'); return !!t && !t.classList.contains('hidden'); });
+    const dClick = await textsSaying(d.page, 'click.*duck|duck.*click');
+    // (Bill's first word on the reveal, how to swap a duck, said the desktop's "click" on a phone too)
+    check('a touch host is never told to "click" (Bill\'s reroll hint says tap); a desktop host still is', !vClick.length && vTap.length > 0 && dClick.length > 0, 'touch: ' + (vClick[0] || vTap[0] || 'no reroll hint seen') + ' / desktop: ' + (dClick[0] || 'no reroll hint seen'));
     await d.close();
     check('a phone held upright is told to turn sideways; a desktop sees neither that nor the touch buttons', upright && !deskTurn && !tkSeen, 'upright ' + upright + ', desktop hint ' + deskTurn + ', desktop buttons ' + tkSeen);
   }
