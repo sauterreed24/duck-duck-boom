@@ -49,14 +49,16 @@
   };
 
   // A working week (or more) of daily shows for one team: the same roster every weekday from o.start, each show a new
-  // seed. Returns, per show, the line templates whose words reached Bill's bar. o: { game, start, days, n }
+  // seed and a real one, kept in the history as a team's shows are (so the champion, streak and record lines come up).
+  // Returns, per show, the line templates whose words reached Bill's bar. o: { game, start, days, n }
   EVAL.runWeek = function (o) {
     if (typeof Heard !== 'undefined') Heard.forget(); Store.del('recentLines');
+    Store.del('history'); Store.del('last'); S.history = [];
     const out = [], d0 = new Date(o.start + 'T12:00:00');
     for (let i = 0, k = 0; k < o.days && i < 400; i++) {
       const d = new Date(d0.getTime() + i * 864e5); if (d.getDay() === 0 || d.getDay() === 6) continue; k++;
       const day = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-      const c = { day, seed: hash('week', o.start, day) >>> 0, n: o.n || 12, heard: true, toResults: true, linger: 12 };   // (on the podium until Bill is done: Team of the Day at 5 s, his pick at 8)
+      const c = { day, seed: hash('week', o.start, day) >>> 0, n: o.n || 12, heard: true, toResults: true, linger: 12, practice: false, history: S.history };   // (on the podium until Bill is done: Team of the Day at 5 s, his pick at 8)
       const r = o.game === 'race' ? EVAL.runRace(c) : EVAL.runShow(c);
       if (r.error) return { error: r.error + ' ' + day };
       const heard = [], miss = [];
@@ -70,6 +72,7 @@
   // Returns what the audience got: timings, the lead story, who was named, which events were called.
   EVAL.runShow = function (o) {
     freshState(o);
+    if (o.practice === false) S.settings.practice = false;   // (a real show: kept in the history, as the next show's past)
     const draw = !!o.draw;
     const rec = { frameMs: [], leads: [], bill: [], tags: [], drawnCalls: 0, drawnKeys: {}, drawnTags: [], bigs: [], issuedCalls: 0, evFired: [], presses: 0 };
     go('roster'); Roster.hide && Roster.hide();
