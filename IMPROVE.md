@@ -31,7 +31,8 @@ with cannon distances).
   a virtual clock (no wall-clock time), with `S.dbg.day` / `S.dbg.seed` seeding every race.
 
 ## Constraints (never break)
-- Saved data: `localStorage` keys `ddb.v1.*` (roster, settings, history, current show, Waddle of Fame, rosettes).
+- Saved data: `localStorage` keys `ddb.v1.*` (roster, settings, history, current show, Waddle of Fame, rosettes; since
+  round 10 `recentLines`, the lines a team heard in its last 20 shows, which only orders Bill's lines).
   Never call `localStorage.clear()`. Old best scores / pond records must stay comparable: **no change to the flight
   sim or distances** without a decision from the owner.
 - Fairness: every random number seeded; launch order, looks, team, mashing, skipping, replay never change a distance.
@@ -65,6 +66,7 @@ measured, train seeds (held-out in brackets where it was run).
 | 13c | Phone setup (`eval/phone.js`): volume slider thumbs under a finger on a sideways iPhone (red inside of the thumb, px); an empty roster shows where to type names without scrolling (iPhone sideways and upright, Pixel 7, iPad) | onboarding / platform | ≥ 24 px; 4/4 | 4 px; 0/4 | **24 px (27 after the review's bigger thumb, see Log); 4/4** |
 | 14 | Duck Race, whose duck is whose (`eval/run.js`, from the name tags actually drawn; 4 twelve-duck and 2 thirty-duck races): the typical duck's share of its time in the picture with its name up; the longest stretch any duck goes without it; tags gone in under a second, per race | experience | n12 ≥ 0.5, ≤ 20 s, ≤ 3; nobody never named | n12 0.19, 63 s, 10.5; n30 0.11, 54 s, 25.5 (held-out: n12 0.27, 53 s, 10.3; n30 0.12, 61 s, 38.5, one duck never named) | **n12 0.71, 8.2 s, 0.25; n30 0.37, 13 s, 7** (held-out: n12 0.72, 11 s, 0.75; n30 0.41, 11 s, 8.5; nobody never named). The price, a duck under another duck's tag: n12 0.05 → 0.09 of the time, n30 0.11 (ten ducks, all tagged: 0.12 to 0.17) |
 | 15 | Duck Race, Bill and the call-outs (`eval/run.js`, the row-14 races): lines said twice in a race; his longest silence, gun to result; captions cut off; lines about a duck that do not say whose; river events with no call-out drawn at that duck while it swam; least room round IN FRONT on the river map | experience | 0; ≤ 8 s; 0; 0; no worse; ≥ 8 px | first asked in round 9: 0; 6.8 s; 0; 0/97; 5/381; −38 px with long names | 0; 6.8 s; 0; 0/97; 5/381; **97 px** (26 px with six very long names) |
+| 16 | Freshness, a daily show (`eval/run.js`, round 10): the same team, ten weekday shows in a row; for each show from the fifth, the share of Bill's lines that reached his bar which the team heard in the four shows before (median over shows); lines per show alongside | experience / replayability | median ≤ 0.15 (both games); lines per show no fewer | cannon 0.35 (held-out 0.35), river 0.43 (0.37); 20.6 / 31.1 lines | **cannon 0.00 (0.05), river 0.10 (0.09)**; lines per show unchanged |
 | 13d | Phone river (`eval/phone.js`): what a finger follows a duck with, twelve ducks mid-race on a sideways iPhone | platform | measurement | n/a | the duck 27 px, its board row 21 px, its name tag 12 px |
 | 8 | Robustness: page errors; `eval/play.js` (25 checks since session 5); `eval/race.js` (47 checks since session 6, 53 since round 9); `eval/fuzz.js` (the random host, round 9); `DDB.selfTest()` (57 checks, run by `eval/run.js` since session 6); one-by-one shows reach the crowning; the same suites on GitHub for every pull request | robustness | 0; all; all; pass; all; green | 0; 16/16; n/a; pass; 2/2; no automatic run | 0; 25/25; 53/53; pass; 2/2; green (four jobs); random host: see round 9 |
 | 9 | Contrast: worst text-on-team-colour pair drawn in a flight (WCAG ratio) | accessibility | ≥ 3.0 | 2.25 (white on orange) | **4.36** |
@@ -107,22 +109,33 @@ enforce the phone autoplay rule, so the session 4 fix could not be shown failing
 12. One check leans on the wall clock and could fail on a slow machine without a bug: the Duck Race draw-cost ratio (forty ducks under 2.5 times twelve, measured 1.5).
     It has not failed, here or on GitHub. (`eval/play.js`'s fixed wait became a bounded settle-wait in round 9.)
 
+13. River freshness (check 16, round 10): what still repeats is Bill's surf call. He calls 3 to 5 surfers a race
+    (an eighth of his lines) from 15 lines. Calling the first surfer of each wave and leaving the rest to the
+    call-outs would free his airtime too; a commentary-routing change, so measure Bill's blocked lines first.
+14. Text size on a phone (seen in round 10's screenshots, not yet measured): on a sideways iPhone the stage is drawn at
+    about a third of its size, so the leaderboard's duck names are roughly 5 px and Bill's bar about 11 px. A
+    `?try=` with a bigger HUD on small screens, and a text-size check across every screen, is a candidate trial.
+
 ## Alternatives
 - **A′, player's name written into Bill's line** ("Whiteboard (Cyrus) bounced right back!"): scored the same as the
   chip (1.00, no caption cut off). Lost on judgment: it rewrites authored lines (and the optional spoken voice reads
   the brackets). Revisit if the chip turns out hard to notice on a real screen share.
+- **Storage-free line rotation** (round 10, not built): each pool in a fixed order, each show starting at the day
+  number. No new saved key, but worse than random for pools said several times a show, and two shows on one day
+  would hear the same lines. Revisit only if a saved key ever becomes a problem.
 - **B, Bill's roll call for quiet ducks:** a fine idea if Bill ever has spare airtime (he doesn't today).
 
 ## Strategy
 | Kind of change | Tried | Kept | Notes |
 |---|---|---|---|
 | Readability (who is who on screen) | 7 (A, A′, B3′, H1, C1, U1; T1 the Duck Race's tags, with their cost measured after the review) | 6 | Cheap, large measured gains; found by reading screenshots of every screen. Session 2's gain was smaller (one screen left) |
-| Onboarding (first-time host) | 2 | 2 | Found by playing from an empty browser; session 3's sample show was the bolder one |
+| Onboarding (first-time host) | 3 (round 10: T1 "tap" on a touch screen) | 3 | Found by playing from an empty browser; session 3's sample show was the bolder one |
 | Measurement fixes | 6 | 6 | Both found by screenshotting a "miss" before treating it as a game problem |
 | Accessibility (contrast) | 1 | 1 | Found by measuring every text-on-colour pair drawn |
 | Commentary routing (Bill) | 1 | 0 | Bill's channel is saturated; route new information visually instead |
 | Platform: phone (the owner's playtest device) | 9 (sound, touch controls, upright hint, sideways trial; phone roster, Pause on every screen; empty roster, slider thumbs, sound on silent) | 8 + 1 trial | Found by playing on an emulated phone, touch only. Measuring tap targets first (round 5) turned "the roster is small" into a number with a target. Each phone round's review still found defects (6, 6, 5 in session 5, none blocking): reviews pay. Gains are getting smaller and more of them need the owner's phone |
 | Engineering (the tests run by themselves) | 1 (round 8: `npm test`, GitHub Actions, the scorecard run fails on breakage) | 1 | Found by asking what stood between a commit and the live Play link: nothing did |
+| Content and freshness (a daily audience) | 2 (round 10: F1 memory, F2 new lines) + 1 trial (`previously`) | 2 | Found by asking what a returning team hears, measured over a week of shows: the biggest single gain in several rounds, from an area never looked at |
 | Tuning / mechanics / balance | 0 | 0 | Balance changes would make old pond records incomparable: owner decision |
 
 ## Playbook (confirmed in session 2 unless marked provisional)
@@ -171,6 +184,15 @@ enforce the phone autoplay rule, so the session 4 fix could not be shown failing
   case is compared with main frame by frame, not by its summary numbers. (provisional: round 8, ten-duck races)
 - Time a suite alone before planning around it, and give a background run of several suites the longest limit: the
   Duck Race suite is ~15 min alone and over 30 with two other browsers running. (provisional)
+- A daily game's freshness lives between shows, not in one: measure it over a week of shows by the same team (check
+  16). Single-show checks said "0 repeats" for nine rounds while a team heard 35% of Bill again every week.
+  (provisional)
+- To bias a seeded random choice, sort the existing shuffle rather than draw again: with nothing to bias, the game stays
+  identical to main and every old check stays comparable. (provisional)
+- A bot run must last as long as what it measures: the podium's last lines come 5 to 8 s after the crowning, and the
+  bot left at 5 s. (provisional)
+- A new line in a sequence pushes the ones after it: count what still reaches the screen with a prompt host, on and
+  off (round 10: an extra opener cost the Pond Forecast). (provisional)
 - A new invariant test, or playthrough check, must fail on a deliberately broken copy: session 2's first highlight
   test and session 3's "nothing is kept" check both passed broken copies. (confirmed)
 
@@ -187,142 +209,17 @@ call-outs, long names cutting cards, sample rerolls leaking into real days, chec
 each now a check proven on a broken copy. Gains shrank over the three rounds (readability done everywhere) and
 session 3 said: change area.
 
-### Session 4 (2026-11-27): round 4, the phone
-Baseline reproduced session 3 exactly (frame time reads 24.8 ms on this slower machine, same code). New area,
-because the owner playtests on a phone and no round had looked at one: played the whole show on an emulated
-iPhone 13, touch only, upright and sideways. Found: the show's controls (pause, skip, replay, mute, so also late
-players) were keyboard only; the title said "Click"; the sample-show button a phone visitor needs first was ≈ 10 px
-tall; an upright phone shows the show as a strip over 33% of the screen; sound unlocked only on pointerdown/keydown,
-which phones don't count as a gesture that may start sound.
-- **P1 sound on a phone:** unlock also on pointerup / touchend / click; resume an iPhone's "interrupted" audio.
-  Predicted: sound on the first tap on a real phone. **Unverified:** headless Chromium here plays sound with no
-  gesture at all (tested with the gesture-required policy flag), so neither the bug nor the fix shows. Kept on the
-  evidence of how WebKit unlocks audio (touch end, not touch start); on the playtest card.
-- **P2 touch host:** on touch screens, the key-reminder corner becomes Pause / Skip / Replay / Mute buttons; Tap
-  wording; a finger-sized sample-show button; an empty-roster tap points at the sample show instead of popping the
-  keyboard up. Predicted check 13: 0/4 → 4/4. Measured 4/4 (the new playthrough check failed on the old version,
-  0/4); a touch host reaches the crowning; a desktop never shows the buttons; checks 1–12 identical. **Kept.**
-- **P3 upright phone, conventional:** a "Turn your phone sideways" note in the empty space under the show (and what to
-  do if rotation lock stops it turning). **Kept** (playthrough check; desktop never shows it).
-- **P4 upright phone, clever: trial `?try=sideways`** turns the stage a quarter on an upright screen: 33% → 96% of
-  the screen, taps mapped through the turn (a touch host reaches the results with it on). A look change, so a trial.
-- **Round gain:** a new platform made usable: a phone host can now run and control a whole show by touch. Desktop
-  numbers unchanged (train and held-out).
-
-Independent review (separate agent, commits only; desktop pixel-identical to before at ~20 checkpoints, distances
-identical, rotation mapping exact). Defects found, all fixed in one commit:
-- the buttons shifted slots with the phase, so a double tap on Skip landed on Replay (a replay started), and while
-  loading on Mute (the show muted, and the mute was saved). Now fixed slots plus a per-button double-tap guard; the
-  playthrough check now double-taps Skip (fails on the previous version: 2/4). My first guard was shared across all
-  buttons and swallowed a Mute tap right after Resume: the same check caught it (3/4), fixed per button;
-- buttons ≈ 47×23 px on a sideways iPhone: now ≈ 61×33 px (still under 44 px; the corner is the limit);
-- `?try=100%` (a bad escape) left a blank page; the sideways trial also turned a tall desktop window; the turn note
-  said "phone" on tablets; a tablet host using a keyboard lost the empty-roster cursor. All fixed and checked.
-Accepted, not fixed (Backlog 3): a touch host still can't pause on the reveal or results screens, skip a one-by-one
-intro, use turbo mid-show or go fullscreen.
-
-Process notes (why things failed this round):
-- The slot-shifting buttons: I built and tested each button alone, never a second tap at the same spot after the
-  phase changed. Next time a control that changes with state gets a double-tap check in the same spot.
-- The sound bug could not be reproduced: the only browser here is Chromium, which doesn't enforce the phone rule
-  headless. Real-device checks go on the playtest card; no evaluator check claims them.
-- One wasted command: a syntax check (`node -e require(...)`) ran the playthroughs instead. Use `node --check`.
-
-### Session 4, round 5 (2026-12-01): a phone roster, Pause everywhere
-The owner said "continue", so a second round before merging. Backlog top (the phone roster) measured first: a new
-`eval/phone.js` counts every control a host taps on a sideways iPhone against WCAG 2.2's 24 px: **24/122**, median
-10 px (roster 1/81, settings 0/18; the volume sliders were 5 px tall).
-- **R1 phone roster and settings** (touch only, CSS): one scrolling column, controls ≈ 84 logical px (≈ 26 px under
-  a finger). Predicted ≥ 0.95. Measured **127/127**, median 27 px. A desktop is pixel-identical (review).
-- **R2 Pause and Mute on the reveal and results** (bottom-right corner, touch only), Skip in a one-by-one intro,
-  Fullscreen in the pause menu where allowed, no "or press SPACE" on a touch screen. New playthrough check (pause
-  on the results by touch) fails on the previous version. **Kept.**
-- Checks 1–12 identical on train and held-out; frame time old 21.1 / new 20.6 ms on the same machine (noise).
-Independent review (separate agent; desktop pixel-identical across every screen, 251 roster controls reachable on
-four devices, Pause tapped at every reveal moment). Defects found, all fixed in one commit:
-- the phone roster's header (count, the >40 warning, Undo) scrolled away with the list: now sticky; a new check
-  (header in view when scrolled) fails on the previous version;
-- Bonus Ammo pickers stayed 18 px (a CSS specificity loss), and my measurement never turned Bonus Ammo on, so it
-  missed them: the measurement now does (127/139 before the fix, **139/139** after);
-- the touch double-tap guard ran on the show clock, which stands still while paused: Pause right after Resume was
-  swallowed. Now the wall clock;
-- Skip in a one-by-one intro skipped the last duck's drumroll (the S key still does, as before); the corner buttons
-  now keep clear of the big button's label however wide the phone's font draws it; Undo's label and the music slider.
-- **Round gain:** the phone host's own screens became usable (tap targets 0.20 → 1.00). Two phone rounds in a row
-  brought real gains; the phone's remaining items need the owner's phone (Backlog 1–3), so next session should start
-  from the playtest notes, or change area (sound, or Backlog 5).
-Process notes:
-- The measurement missed a control it never switched on (Bonus Ammo): Playbook line added.
-- A guard written for the show (S.rt) was reused in a menu where S.rt stands still: check which clock a timer reads.
-
-### Session 4, round 6 (2026-12-01): Bill's nameless lines
-The owner said "continue" again. Strategy said change area after two phone rounds; the backlog's next item was a
-readability one: Bill's lines about one duck that name nobody. New check 1b (lines from a pool about one duck, with no
-name in them): **0/299** carried any sign of whose duck (main, train; 0/214 held-out), about 4 a show.
-- **U1:** a line said about one duck remembers which; if it names no duck and no player, that player's name tag goes
-  on Bill's bar, as for lines that name the duck. Predicted 1b 0 → ≥ 0.95. Measured **299/299, held-out 214/214**;
-  every other check identical to main on train and held-out. **Kept.**
-- Check 10 corrected (own commit): a name tag on Bill's bar tells whose duck as much as a name in the line; main and
-  the new version re-measured with it: identical (0.982 / 0.966 on these seeds).
-Independent review (separate agent) found the first version wrong in three ways, from one cause (every line said with a
-duck got that duck, whatever the line was about): race calls about the whole flock ("Still 12 ducks on the move out
-there!") wore the leader's tag (7 on train); a roster typed in lowercase got the name twice (2 on the lowercase pass; Bill capitalises "max" at
-the start of a line, and the name match was case-sensitive); a player called "Bill" blocks a tag (pre-existing, accepted:
-Backlog 5). Fixed: no tag on race calls; the name check is case-blind. New wrong-tag checks fail on the first version
-and read 0 on the fix. My first doubled-name check was itself wrong (it counted tags for a duck named by its duck name,
-the tag's point: 732 on main too); corrected in its own commit and all three versions re-measured.
-- **Round gain:** small readability gain (about 4 lines a show now say whose duck). The phone area needs the owner's
-  phone next; readability is now done in the text too. Next session: start from the playtest notes, or sound.
-Process notes:
-- The first version attached a duck to every line said with one, without asking whether the line is about it: a
-  routing change needs a check for false positives (lines it should *not* touch), not only the hits.
-- A new check read the same on main and the fix: proving it fails on a broken version caught it (Playbook rule held).
-
-### Session 5, round 7 (2026-12-05): setting up on a phone, and sound on an iPhone on silent
-No playtest notes yet. Baseline reproduced session 4's end exactly (train). Played as a first-time phone host
-(emulated iPhone 13, touch only): after the sample show, the roster to type my own team into showed three empty
-"Nobody yet" teams; the name boxes started a screen further down (0/4 touch screens show them without scrolling), and
-the subtitle said "click". Backlog top: the volume sliders' thumbs measured 4 px under a finger. Sound (the area the last
-round named): a probe counted every sound in 12 shows (about 6 a second in a 30-duck show, at most 8 starting in any
-quarter second); nothing to fix on numbers alone. The known iPhone gap is the silent switch, which mutes all web audio.
-Candidates (predictions before building):
-- **V1 empty roster on a touch screen opens with the name boxes first** (decided when the screen opens, so the box
-  doesn't jump while typing), "tap a name" wording. Predicted: name box in view without scrolling 0/4 → 4/4; desktop
-  pixel-identical.
-- **V2 finger-sized slider thumbs** (touch only, the big button's red). Predicted: thumb 4 px → ≥ 24 px.
-- **V3 "Sound even when the phone is on silent"** in the pause menu, only where the browser has Safari's Audio Session
-  API, default off (it also pauses other apps' music). Predicted: a new playthrough check passes; can't be heard here.
-- Dropped before building: "Bill's tip" (Bill's pick ★ already exists) and a weekly table (the Waddle of Fame has a
-  monthly one). Searching the code first saved two builds.
-Results (each new check failed on main first: thumbs 4 px, name box 0/4, setting missing):
-- **V1 kept:** name box in view 0/4 → **4/4** (train and held-out runs); the box stays put while adding names one by one;
-  the next visit with names shows the teams first; desktop screenshots byte-identical.
-- **V2 kept:** thumbs 4 px → **24 px** (red inside; ≈ 29 px with the outline). Desktop byte-identical.
-- **V3 kept:** playthrough check passes; real effect unverified (needs the owner's iPhone).
-- Checks 1–12 identical to main on train and held-out. The final version (after the review fixes) was run twice on
-  train (identical) and through all 25 playthroughs; held-out was run on the version before the review fixes, which
-  touch only the settings menu and a hidden page. Thumb after the fix: **27 px**.
-Independent review (separate agent, commits only; desktop byte-identical, roster and sliders tried on 9 devices): no
-blocking defects. Fixed in one commit, each now in the playthrough check (which fails on the pre-review commit):
-- with the setting on, iOS keeps a "player" page sounding in the background, and the game never held its sound when
-  hidden (a drumroll could drone over the next app): now held while hidden, only when the setting is on;
-- muted, the page stayed a player (other apps' music stayed paused): muted now lets go;
-- the setting would also show on a Mac's Safari, saying "phone": now touch screens only;
-- ticking it during a paused show quacked through the pause: now waits for the show to resume (as the volume slider does);
-- the music slider's thumb measured exactly 24 px: thumb made bigger (100 logical px).
-Accepted: keyboard focus order on an empty touch roster still goes teams first (Backlog 7).
-- **Round gain:** a phone host's setup: where to type names is on screen (0/4 → 4/4), the sliders can be grabbed (4 →
-  24+ px), and an iPhone on silent can play the show if the owner wants. Modest, measured gains; the sound one is a
-  real-device question. **Rounds 6 and 7 both brought small gains: change approach next session.** Candidates: a
-  bolder trial (on a phone the show's own text is small: the leaderboard's names draw about 8–9 px under a sideways
-  phone, Bill's bar about 11 px; a `?try=` that enlarges the HUD on touch screens, with a text-size check), or a harder
-  check (phone text size across every screen), or whatever the owner's playtest notes say.
-Process notes:
-- Two of five ideas already existed in the game: search the code (and README) for an idea before writing it up.
-  (Playbook line added.)
-- A setting that changes how the OS treats the page (audio session) needed thinking about mute, background and other
-  devices; the review caught all three. Next time, list the states a platform setting lives through (muted, hidden,
-  paused, other device) before building; the check should cover each.
+### Sessions 4–5, rounds 4–7 (2026-11-27 to 12-05): summary
+The phone (the owner's playtest device) and Bill's nameless lines. Kept: **P1** sound unlocks on a touch's end (unverified
+here: needs a real phone), **P2** touch host buttons (Pause / Skip / Replay / Mute: 0/4 → 4/4), **P3** the "turn
+sideways" note, trial **`sideways`** (33% → 96% of an upright phone), **R1** phone roster and settings (tap targets
+24/122 → 139/139), **R2** Pause on the reveal and results, **U1** a name tag for Bill's nameless one-duck lines (0/299 →
+299/299), **V1** an empty touch roster opens on the name boxes (0/4 → 4/4), **V2** finger-sized slider thumbs (4 → 27 px),
+**V3** "sound even on silent" (stand-in API only). Every round's independent review found real defects (buttons that
+moved under a double tap, a double-tap guard on the show clock, which stands still while paused, a header that scrolled
+away, Bonus Ammo pickers never measured, tags on whole-flock calls, case-sensitive name matching, a page left sounding
+in the background); all fixed, each with a check proven on a broken copy. Their lessons are in the Playbook. Rounds 6
+and 7 brought small gains; round 8 changed area.
 
 ### Session 6, round 8 (2026-12-12): the phone round rescued, tests that run by themselves, every duck findable on the river
 The owner asked for a senior engineer's pass, picked all three things found, and asked for the result merged to main.
@@ -460,6 +357,41 @@ caught it, not me). A measure that reads the game's own list instead of the scre
 Playbook's "measure what is on screen" applies to new scorecard rows too, and the reviewer's broken-copy test is the
 way to prove it.
 
+### Session 8, round 10 (2026-12-15): a daily show that stays fresh
+No playtest notes yet. Baseline on train reproduced round 9's final numbers exactly (frame time 20.7 ms on this
+machine). Played both games on an emulated sideways iPhone and as a returning team. What I found:
+- **A team hears the same Bill every week.** The show is daily, but Bill's line bags were reshuffled from scratch each
+  show, and the once-a-show moments (the Golden Loaf, the Good Sport Feather, Team of the Day, Bill's pick and how it
+  did) had 2 to 3 lines each. Measured (new check 16, ten weekday shows for one team, the podium included): **0.35 of
+  a cannon show's lines and 0.43 of a river show's** had been said to the same team in the four shows before (held-out
+  0.35, 0.37). The bot left the podium 5 s after the crowning and so missed Team of the Day and Bill's pick result:
+  fixed in the check before measuring anything (0.27 → 0.35 on main).
+- **"Click a duck to trade it in"** was Bill's first instruction on a phone (the only "click" in 4,465 texts a touch
+  host sees over both games).
+
+Candidates, predictions first:
+- **F1 Bill remembers what the team heard** (`Heard`, key `ddb.v1.recentLines`, last 20 shows, only lines that reached
+  the bar or a bubble): a new show's bag is the same seeded shuffle, sorted so unheard lines come first, then those
+  heard longest ago. No extra random draws: with an empty memory every show is identical to main. Predicted 0.35 →
+  ~0.25 (the 3-line pools must repeat). Measured cannon **0.18**, river **0.22** (held-out 0.23, 0.28); checks 1–15
+  identical to main on the quick set; lines per show unchanged. **Kept.**
+- **F2 50 new lines** for the pools that still repeated with F1 (winner, feather, teamDay, billPick/Won/Lost,
+  firstWin, drCrown, drFeather, drWave, dre_surf: 930 → 980 Bill lines). Predicted with F1: cannon ≤ 0.08, river
+  ≤ 0.12. Measured **0.00 / 0.10** (held-out 0.05 / 0.09). New lines alone (memory broken) read 0.23 / 0.37: the
+  memory is the bigger lever. Quick set: 1b 50/50, 0 cut, 0 repeats. **Kept;** whether they are funny is on the card.
+- **T1 "tap" on a touch screen** (`{click}` in the reroll hint). Touch texts saying click: 1 → **0**; the desktop still
+  says Click. New playthrough check fails on main. **Kept.**
+- **Trial `previously`** (bolder, a new area: continuity between days): the reveal opens with "Last time on Duck Duck
+  BOOM!" and the last real show's top highlight. My first version added it before "Let's meet today's ducks!" and
+  pushed the Pond Forecast off the bar in 3 of 4 shows (prompt host): it now replaces that line. Then 1 recap in 12
+  was cut off with very long names: it now tells the best of the results page's three stories that fits Bill's two
+  lines, or the short form "Last time: …". On vs off (3 + 3 shows, playthrough check): the same forecast, the same
+  reveal-to-fire time (14.3 / 16.4 s), recap 20/20 on the bar, 0 cut (12 long-name cases).
+- **Alternative not built:** a storage-free rotation (each pool in a fixed order, starting at the day number). Rejected
+  on prediction: right for once-a-show pools, worse than random for pools said several times a show (consecutive days
+  start one line apart), and identical lines for two shows on one day.
+- The check fails on two broken copies (memory never read, never written): 0.23 / 0.37.
+
 ## Playtest notes
 (None yet. Add what the owner says after trying it, with dates.)
 
@@ -467,6 +399,7 @@ way to prove it.
 | Trial | Switch | Built | What to compare | Verdict |
 |---|---|---|---|---|
 | sideways | add `?try=sideways` to the link, phone held upright | session 4 | the show turned to fill an upright phone (rotation lock on or off) vs. the strip with the "turn sideways" note | open |
+| previously | add `?try=previously` to the link; needs a real (not practice) show finished before | round 10 | the reveal opening with "Last time on Duck Duck BOOM!" and the last show's best story vs. "Let's meet today's ducks!" | open |
 
 ## Decisions for me
 1. **Closer finishes?** (tension) The distance spread is long-tailed (p90 ≈ 2,700 ft, p99 ≈ 4,400 ft), so the winner
