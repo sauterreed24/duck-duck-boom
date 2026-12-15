@@ -109,6 +109,8 @@ enforce the phone autoplay rule, so the session 4 fix could not be shown failing
 12. One check leans on the wall clock and could fail on a slow machine without a bug: the Duck Race draw-cost ratio (forty ducks under 2.5 times twelve, measured 1.5).
     It has not failed, here or on GitHub. (`eval/play.js`'s fixed wait became a bounded settle-wait in round 9.)
 
+15. Memory details (round 10 review, accepted): it is kept per pool, so the two feather lines both games share count
+    separately; an abandoned reveal ("Edit names") takes one of the 20 places.
 13. River freshness (check 16, round 10): what still repeats is Bill's surf call. He calls 3 to 5 surfers a race
     (an eighth of his lines) from 15 lines. Calling the first surfer of each wave and leaving the rest to the
     call-outs would free his airtime too; a commentary-routing change, so measure Bill's blocked lines first.
@@ -130,12 +132,12 @@ enforce the phone autoplay rule, so the session 4 fix could not be shown failing
 |---|---|---|---|
 | Readability (who is who on screen) | 7 (A, A′, B3′, H1, C1, U1; T1 the Duck Race's tags, with their cost measured after the review) | 6 | Cheap, large measured gains; found by reading screenshots of every screen. Session 2's gain was smaller (one screen left) |
 | Onboarding (first-time host) | 3 (round 10: T1 "tap" on a touch screen) | 3 | Found by playing from an empty browser; session 3's sample show was the bolder one |
-| Measurement fixes | 6 | 6 | Both found by screenshotting a "miss" before treating it as a game problem |
+| Measurement fixes | 7 (round 10: check 16 played practice shows) | 7 | Found by screenshotting a "miss" before treating it as a game problem; round 10's by the independent review |
 | Accessibility (contrast) | 1 | 1 | Found by measuring every text-on-colour pair drawn |
 | Commentary routing (Bill) | 1 | 0 | Bill's channel is saturated; route new information visually instead |
 | Platform: phone (the owner's playtest device) | 9 (sound, touch controls, upright hint, sideways trial; phone roster, Pause on every screen; empty roster, slider thumbs, sound on silent) | 8 + 1 trial | Found by playing on an emulated phone, touch only. Measuring tap targets first (round 5) turned "the roster is small" into a number with a target. Each phone round's review still found defects (6, 6, 5 in session 5, none blocking): reviews pay. Gains are getting smaller and more of them need the owner's phone |
 | Engineering (the tests run by themselves) | 1 (round 8: `npm test`, GitHub Actions, the scorecard run fails on breakage) | 1 | Found by asking what stood between a commit and the live Play link: nothing did |
-| Content and freshness (a daily audience) | 2 (round 10: F1 memory, F2 new lines) + 1 trial (`previously`) | 2 | Found by asking what a returning team hears, measured over a week of shows: the biggest single gain in several rounds, from an area never looked at |
+| Content and freshness (a daily audience) | 3 (round 10: F1 memory, F2 new lines, the review's 9 champion lines) + 1 trial (`previously`) | 3 | Found by asking what a returning team hears, measured over two weeks of shows: the biggest single gain in several rounds, from an area never looked at. The review found three paths my hooks missed (podium quip, sample show, practice week) |
 | Tuning / mechanics / balance | 0 | 0 | Balance changes would make old pond records incomparable: owner decision |
 
 ## Playbook (confirmed in session 2 unless marked provisional)
@@ -191,6 +193,10 @@ enforce the phone autoplay rule, so the session 4 fix could not be shown failing
   identical to main and every old check stays comparable. (provisional)
 - A bot run must last as long as what it measures: the podium's last lines come 5 to 8 s after the crowning, and the
   bot left at 5 s. (provisional)
+- A check of a returning team must give it what a returning team has: real shows kept in the history, a last show,
+  records (round 10: a practice week never heard the champion lines). (provisional)
+- Before hooking "what reached the screen", list every place the lines are drawn (Bill's bar, bubbles, podium quips)
+  and every way a show starts (real, practice, sample, resumed). (provisional)
 - A new line in a sequence pushes the ones after it: count what still reaches the screen with a prompt host, on and
   off (round 10: an extra opener cost the Pond Forecast). (provisional)
 - A new invariant test, or playthrough check, must fail on a deliberately broken copy: session 2's first highlight
@@ -372,7 +378,8 @@ machine). Played both games on an emulated sideways iPhone and as a returning te
 Candidates, predictions first:
 - **F1 Bill remembers what the team heard** (`Heard`, key `ddb.v1.recentLines`, last 20 shows, only lines that reached
   the bar or a bubble): a new show's bag is the same seeded shuffle, sorted so unheard lines come first, then those
-  heard longest ago. No extra random draws: with an empty memory every show is identical to main. Predicted 0.35 →
+  heard longest ago. No extra random draws: with an empty memory every 12-duck show is identical to main (not quite
+  every 40-duck race: review finding 4). Numbers in this list are from the first check 16 (practice shows). Predicted 0.35 →
   ~0.25 (the 3-line pools must repeat). Measured cannon **0.18**, river **0.22** (held-out 0.23, 0.28); checks 1–15
   identical to main on the quick set; lines per show unchanged. **Kept.**
 - **F2 50 new lines** for the pools that still repeated with F1 (winner, feather, teamDay, billPick/Won/Lost,
@@ -391,6 +398,38 @@ Candidates, predictions first:
   on prediction: right for once-a-show pools, worse than random for pools said several times a show (consecutive days
   start one line apart), and identical lines for two shows on one day.
 - The check fails on two broken copies (memory never read, never written): 0.23 / 0.37.
+
+**Independent review** (a separate agent, the commits only, experiments on copies). It confirmed: off means off (the
+trial, and the memory with nothing heard, on 12-duck shows), distances never move with the memory, no new repeats
+within a show (48 shows), a real reload resumes the memory (lines repeated across a reload 5 → 2), damaged saved
+memory throws nothing, export/import round trips, size ≈ 5 KB at 20 shows, every new placeholder filled, no blocklist
+hit, `{click}` said from one place. Found and fixed, each now checked:
+1. *The trial told a real team's story in a sample show* (sample guests have no past). No recap there; the trial check
+   starts a sample show (fails on the code before the fix).
+2. *The runner-up's podium quip* is drawn outside Bill's bar and was never remembered: remembered once it is up.
+3. *Check 16 played practice shows with no history*, so the champion, dethroned, record and first-win lines never came
+   up, and one week per game read lucky. Corrected in its own commit: real shows kept in the history, two fortnights
+   per game in different seasons. Re-measured: main cannon **0.38** (held-out 0.37), river **0.42** (0.39); this
+   round before the fixes 0.00 (0.05), 0.12 (0.12): the river's defending-champion lines repeated, so nine more
+   lines for `drChamp` and `drDethroned`: river **0.09** (0.09).
+4. *My claim "identical with nothing heard" holds for 12-duck shows only*: in a 40-duck race a pool runs out and its
+   second pass now deals the lines that never reached the screen first (2 of 35 lines differ; distances identical).
+   Kept: it is the memory's own rule applied within a show.
+5. *A backup with a damaged `recentLines` was refused as a whole*: that copy is now left out.
+6. *The trial check's river pace compared two empty values*: it compares the river's real timings now.
+Wording: two new surf lines near-repeated older ones ("is surfing!", "hangs ten"), a wave line echoed a rapids line,
+and two lines were aimed at people, not ducks ("Everybody look busy!", "the quarterly review"): reworded.
+Accepted, in the backlog: memory is per pool (the feather lines shared by both games don't count across them); an
+abandoned reveal ("Edit names") takes a place in the 20-show memory; check 16 counts lines that reached Bill's bar
+but a copy remembering every dealt line scores about the same (few dealt lines are dropped).
+
+Process notes (why things went wrong this round):
+- Three misses share one cause: a hook or check that did not cover a path the game has (the podium's quip outside
+  Bill's bar, a sample show reading saved data, a week of practice shows with no past). Next round, listing every
+  place a pool's lines are drawn and every way a show starts (real, practice, sample, resumed) before building should
+  catch these before the review.
+- The trial check's river half compared `null === null`: I proved the cannon half could fail, not the river half.
+- A commit message said 48 new lines (there were 50): counted by hand; fixed before pushing.
 
 ## Playtest notes
 (None yet. Add what the owner says after trying it, with dates.)
