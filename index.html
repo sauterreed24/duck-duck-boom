@@ -10504,7 +10504,27 @@ function startReveal() {
   if (RV.done) RV.flipped = RV.flipped.map(() => true);
   Caps.reset();
   setBig(RV.done ? (R.shuffled ? goLabel() : lockLabel()) : 'REVEALING…', RV.done);
-  if (!RV.done) Caps.say("Let's meet today's ducks!", {});
+  if (!RV.done) {
+    // trial 'previously': a returning team hears last show's best story first, as a TV recap does
+    const prev = trial('previously') ? previouslyLine(R) : null;
+    // (it opens the reveal in place of "Let's meet today's ducks!": one line, so nothing after it is pushed out)
+    Caps.say(prev || "Let's meet today's ducks!", {});
+  }
+}
+// The last real show's best story (its top highlight, the one the results page led with), told as a recap: null when
+// there is no earlier real show to tell (a practice or sample show is never kept as the last show).
+function previouslyLine(R) {
+  const last = Store.get('last', null);
+  if (!last || typeof last !== 'object' || !Array.isArray(last.players) || !last.results || typeof last.results !== 'object' || last.id === R.id) return null;
+  const keep = S.race;
+  let hls = [];
+  try { S.race = tidyShow(deepClone(last)); hls = computeHighlights(S.race, 3, computeAwards(S.race).awards); } catch (e) { hls = []; } finally { S.race = keep; }
+  // the best story that fits Bill's two lines (as his bar wraps them), told the long way, or else the short way
+  const when = last.day === R.day ? 'Earlier today' : 'Last time';
+  const mc = previouslyLine.mc || (previouslyLine.mc = document.createElement('canvas').getContext('2d'));
+  mc.font = font(34, 800);
+  for (const pre of [when + ' on Duck Duck BOOM! ', when + ': ']) for (const h of hls || []) if (h && wrapText(mc, pre + h, 1250, 0).length <= 2) return pre + h;
+  return null;
 }
 function revealPrimary() {
   const R = S.race;

@@ -7,6 +7,7 @@
 //      the same distances as a calm host
 //   5. a phone host, touch only (pause, mute, skip, replay; the results; an upright phone)
 //   6. an iPhone on silent: the "sound even on silent" setting (Safari's Audio Session API, stood in for here)
+//   7. trial ?try=previously: the next show opens with the last real show's best story
 // Prints PASS/FAIL per check; exit code 1 on any failure.
 //   node eval/play.js
 const { openGame } = require('./harness');
@@ -250,6 +251,31 @@ async function main() {
     check('iPhone on silent: the "sound even on silent" setting starts off, makes the page a player when ticked (not while muted; sound held while hidden), is remembered after a reload, and only shows on a touch screen whose browser has it',
       off0 === false && type0 === 'auto' && on === 'playback' && mute === 'auto/playback' && hide === 'suspended/running' && kept === 'playback' && kbox === true && back === 'auto' && none,
       'box ' + off0 + ', ' + type0 + ' -> ' + on + ', muted/unmuted ' + mute + ', hidden/shown ' + hide + ', after reload ' + kept + ' (box ' + kbox + '), unticked ' + back + ', desktop: no setting ' + none);
+  }
+  // ---- 7. trial 'previously' (?try=previously): after a real show, the next one opens with its best story ----
+  {
+    const reveal = async q => {
+      const t = await openGame({ date: DAY, query: q });
+      const r = await t.page.evaluate(() => {
+        const out = [];
+        for (const game of ['cannon', 'race']) for (let i = 0; i < 3; i++) {
+          const run = c => game === 'race' ? EVAL.runRace(c) : EVAL.runShow(c);
+          run({ day: '2026-03-0' + (2 + i), seed: 7000 + i, n: 12, toResults: true });
+          const A = S.race; Store.set('last', Object.assign({}, A, { stage: 'results' }));   // (as a real show is kept)
+          const hls = (() => { const k = S.race; S.race = A; const h = computeHighlights(A, 3, computeAwards(A).awards); S.race = k; return h; })();   // (the results page's three)
+          const r = run({ day: '2026-03-1' + (2 + i), seed: 8000 + i, n: 12, toResults: true });
+          const said = r.bill.map(b => b.text);
+          out.push({ game, hls, first: said[0], forecast: said.some(x => /Forecast:/.test(x)), toFire: r.toFire || null, n: said.length });
+        }
+        return out;
+      });
+      errs += t.errors.length; await t.close(); return r;
+    };
+    const off = await reveal(''), on = await reveal('?try=previously');
+    const okOff = off.every(o => o.first === "Let's meet today's ducks!");
+    const okOn = on.every((o, i) => o.hls.some(h => o.first === 'Last time on Duck Duck BOOM! ' + h || o.first === 'Last time: ' + h) && o.forecast === off[i].forecast && o.toFire === off[i].toFire);
+    check('trial previously: off, the reveal opens as before; on, it opens with the last real show\'s best story instead, and the forecast and the pace are as with it off', okOff && okOn,
+      'off: ' + off.map(o => o.first.slice(0, 12)).join(' | ') + ' / on: ' + on.map(o => (o.first || '').slice(0, 40)).join(' | '));
   }
   check('no page errors in any playthrough', errs === 0, errs + ' errors');
   const fails = checks.filter(c => !c.ok).length;
