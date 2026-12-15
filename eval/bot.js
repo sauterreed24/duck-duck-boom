@@ -25,7 +25,46 @@
     S.dbg.day = o.day; S.dbg.seed = o.seed >>> 0; S.dbg.ov = {}; S.dbg.force = ''; S.dbg.special = '';
     S.roster = Array.from({ length: o.n }, (_, i) => ({ name: (o.lower ? 'player ' : 'Player ') + (i + 1), team: i % 3, checked: true, day: o.day }));
     S.race = null; Caps.reset(); Particles.clear(); S.paused = false;
+    // every show is a team's first show (nothing heard before) unless o.heard: then it is the next show of a run of
+    // daily shows (EVAL.runWeek). (Before Bill had a memory there was nothing to clear.)
+    if (!o.heard) { if (typeof Heard !== 'undefined') Heard.forget(); Store.del('recentLines'); }
+    EVAL.wrapLines();
   }
+
+  // which line template every filled line came from (pool and raw line), matched by filling each of the pool's lines
+  // with the same values: the evaluator's own record, not the game's
+  EVAL.tpl = new Map();
+  EVAL.wrapLines = function () {
+    if (Lines._evalWrapped) return;
+    const orig = Lines.next;
+    Lines.next = function (pool, vars, isDuck) {
+      const out = orig.call(this, pool, vars, isDuck);
+      if (out) {
+        const src = (isDuck ? C.DUCK_LINES[pool] : C.LINES[pool]) || [];
+        for (const l of src) if (typeof l === 'string' && tidyDots(this.fill(l, vars)) === tidyDots(out)) { EVAL.tpl.set(tidyDots(out), (isDuck ? 'd:' : 'b:') + pool + '|' + l); break; }
+      }
+      return out;
+    };
+    Lines._evalWrapped = true;
+  };
+
+  // A working week (or more) of daily shows for one team: the same roster every weekday from o.start, each show a new
+  // seed. Returns, per show, the line templates whose words reached Bill's bar. o: { game, start, days, n }
+  EVAL.runWeek = function (o) {
+    if (typeof Heard !== 'undefined') Heard.forget(); Store.del('recentLines');
+    const out = [], d0 = new Date(o.start + 'T12:00:00');
+    for (let i = 0, k = 0; k < o.days && i < 400; i++) {
+      const d = new Date(d0.getTime() + i * 864e5); if (d.getDay() === 0 || d.getDay() === 6) continue; k++;
+      const day = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      const c = { day, seed: hash('week', o.start, day) >>> 0, n: o.n || 12, heard: true, toResults: true, linger: 12 };   // (on the podium until Bill is done: Team of the Day at 5 s, his pick at 8)
+      const r = o.game === 'race' ? EVAL.runRace(c) : EVAL.runShow(c);
+      if (r.error) return { error: r.error + ' ' + day };
+      const heard = [], miss = [];
+      for (const b of r.bill) { const t = EVAL.tpl.get(tidyDots(b.text)); if (t) heard.push(t); else miss.push(b.text); }
+      out.push({ day, heard, unmatched: miss.length });
+    }
+    return { shows: out };
+  };
 
   // Run one whole salvo show with a host who presses the big button as soon as it does something.
   // Returns what the audience got: timings, the lead story, who was named, which events were called.
@@ -88,7 +127,7 @@
         rec.bill.push({ T: tFire >= 0 ? S.rt - tFire : -(S.rt - tStart), text: lastCap, keys, chip, unnamed, flockTag, doubled, trunc: wrapText(mc, lastCap, 1250, 0).length > 2, screen: S.screen, phase: SV.phase });
       }
       if (S.screen === 'launch' && SV.phase === 'idle' && SV.result && !o.toResults) break;
-      if (o.toResults && S.screen === 'results' && Big.label === 'DONE' && RS.crowned && RS.t - (RS.crownAt || 0) > 5) break;
+      if (o.toResults && S.screen === 'results' && Big.label === 'DONE' && RS.crowned && RS.t - (RS.crownAt || 0) > (o.linger || 5)) break;
     }
     // the results page's highlights and the copied results text, as they would be for this show
     const aw = computeAwards(R).awards, hl = computeHighlights(R, 3, aw);
@@ -211,7 +250,7 @@
         if (Caps.cur && Caps.cur.text !== lastCap) { lastCap = Caps.cur.text; mc.font = font(34, 800); rec.bill.push({ t: S.rt - t0, ph, text: lastCap, who: Caps.cur.who ? Caps.cur.who.map(p => p.key) : [], trunc: wrapText(mc, lastCap, 1250, 0).length > 2 }); if (/undefined|NaN|\{\w+\}|\[object/.test(lastCap)) rec.bad.push('bill: ' + lastCap); }
         if (ph === 'idle' && late.length && R.idx >= R.queue.length) { for (const nm of late) addLatePlayer(nm, 0); late = []; continue; }
         if (ph === 'idle' && !o.toResults && R.idx >= R.queue.length) break;
-        if (o.toResults && S.screen === 'results' && Big.label === 'DONE' && RS.crowned && RS.t - (RS.crownAt || 0) > 5) break;
+        if (o.toResults && S.screen === 'results' && Big.label === 'DONE' && RS.crowned && RS.t - (RS.crownAt || 0) > (o.linger || 5)) break;
         if (Big.enabled && Iris.t < 0 && S.rt - Big.lastPress > 0.4 && !(S.screen === 'results' && Big.label === 'DONE')) { primary(); rec.presses++; }
       }
       const st = standings();
