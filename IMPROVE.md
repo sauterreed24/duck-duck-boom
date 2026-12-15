@@ -427,6 +427,14 @@ Accepted, in the backlog: memory is per pool (the feather lines shared by both g
 abandoned reveal ("Edit names") takes a place in the 20-show memory; check 16 counts lines that reached Bill's bar
 but a copy remembering every dealt line scores about the same (few dealt lines are dropped).
 
+**Final** (the code as committed; held-out in brackets): check 16 cannon **0.38 → 0.00** (0.37 → 0.05), river
+**0.42 → 0.09** (0.39 → 0.09), worst show 0.53 → 0.11 and 0.58 → 0.13, lines per show unchanged (20.5 / 32.6);
+touch texts saying click 1 → 0. Checks 1–15 identical to the session start on train and held-out, except 1b's count
+(299 → 283 one-duck lines that name nobody, all still tagged: the new lines change which lines are dealt). Frame time
+side by side 21.4 → 22.1 ms (+3%, inside the noise; 17.9 ms in the first final run). Suites: play 27/27, race 53/53
+(the champion check corrected; the start game passes it, a copy that never calls a lost title fails it), random host
+12/12, phone 143/143, self test 57, 0 page errors. Bill 930 → 989 lines.
+
 Process notes (why things went wrong this round):
 - Three misses share one cause: a hook or check that did not cover a path the game has (the podium's quip outside
   Bill's bar, a sample show reading saved data, a week of practice shows with no past). Next round, listing every
