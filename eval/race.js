@@ -314,8 +314,10 @@ async function main() {
   const winName = NAMES.find(nm => nm.toLowerCase() === base.order[0]), loseName = NAMES.find(nm => nm !== winName);
   const chW = await g.page.evaluate(o => EVAL.runRace(o), champOf(winName));
   const chL = await g.page.evaluate(o => EVAL.runRace(o), champOf(loseName));
-  const said = (r, re) => r.bill.some(l => re.test(l.text));
-  check('the last race\'s winner defends the title: tagged at the start line, named by Bill, and the outcome called either way', !chW.error && !chL.error && chW.tags.some(t => t.text === 'DEFENDING CHAMP') && chW.bill.some(l => ['lineup', 'armed', 'countdown'].includes(l.ph) && l.text.includes(winName)) && said(chW, /AGAIN|defends|in a row|straight/) && said(chL, /dethroned|reign|new champion|champ falls/i) && same(chW.times, base.times), winName + ' / ' + loseName);
+  // (the outcome is told by a line from its own pool, whatever its words: round 10 found a word list that missed
+  // "The champ has been caught!")
+  const said = (r, pool) => r.bill.some(l => l.pool === 'b:' + pool);
+  check('the last race\'s winner defends the title: tagged at the start line, named by Bill, and the outcome called either way', !chW.error && !chL.error && chW.tags.some(t => t.text === 'DEFENDING CHAMP') && chW.bill.some(l => ['lineup', 'armed', 'countdown'].includes(l.ph) && l.text.includes(winName)) && said(chW, 'drChampAgain') && said(chL, 'drDethroned') && same(chW.times, base.times), winName + ' / ' + loseName);
   // the story Bill tells is the race that was run
   const nameOf = new Map(base.people.map(p => [p.key, p]));
   const winLines = base.bill.filter(l => /crosses first|takes the Golden Loaf|wins|WINS|first to the loaf|photo/i.test(l.text));

@@ -576,7 +576,7 @@ C.LINES = {
   signoff: ['Same pond, same time, next show.', 'No ducks were harmed. Several hats are still missing.', "That's a wrap. Somebody go and find the hats.", 'The cannon needs a nap. So do I.', 'See you next show. Bring bread.', 'Thank you, pond. You have been a wonderful audience.', 'The ducks will be available for autographs in the pond.'],
   salvoNoCatch: ['Nobody caught {duck}. Still {distance} to beat.', '{duck} is still out in front at {distance}. Next volley, bring your best.', 'That volley came up short. {duck} keeps the lead at {distance}.', 'Close, but {duck} is still the duck to beat: {distance}.'],
   debutIntro: ['A first ever launch for {player}! Be gentle, Thunderbill.', 'Welcome to the cannon, {player}! First time in the barrel.', "{player}'s very first duck. Everybody remembers their first."],
-  firstWin: ['{duck} wins it, and that is a FIRST Golden Loaf for {player}!', 'A first ever Golden Loaf for {player}! {duck} did it!', "A Golden Loaf for {player}, thanks to {duck}! The very first one!"],
+  firstWin: ['{duck} wins it, and that is a FIRST Golden Loaf for {player}!', 'A first ever Golden Loaf for {player}! {duck} did it!', "A Golden Loaf for {player}, thanks to {duck}! The very first one!", "That is {player}'s first ever Golden Loaf! {duck} made history!", "A first Golden Loaf for {player}! {duck}, take a bow!"],
   ladder: [
     '{duck} is climbing the ladder. Slowly. Very slowly.', 'One rung at a time, {duck}.', "{duck} is in the barrel. It's roomy in there.",
     "That's a brave little duck. Or a very relaxed one.", '{duck} just asked about a seatbelt. There is no seatbelt.', 'The crew duck gives a big wing up!',
@@ -618,19 +618,19 @@ C.LINES = {
   hatWins: ['Technically, the hat wins.', 'The hat flew farther than the duck. Think about that one.', 'Folks, the HAT beat the duck.'],
   // the reveal: Bill reads out one duck's scouting report (its stats and bio are otherwise only on the one-by-one intro card)
   scoutStat: ['Scouting report on {duck}. {stat}: {value}.', 'A quick word from the scouts on {duck}. {stat}? Apparently {value}.', 'The file on {duck} says {stat}: {value}. Make of that what you will.', 'Scouts are very excited about {duck}. {stat}: {value}.'],
-  rerollHint: ["Don't like your duck? Click it for a new one.", 'Not feeling your duck? Click it and Thunderbill will find you another.', 'Any duck can be swapped before we lock them in. Just click it.', "Click a duck to trade it in. No questions asked. Some judgement.", 'Second thoughts about your duck? Click it. It will understand.'],
+  rerollHint: ["Don't like your duck? {click} it for a new one.", 'Not feeling your duck? {click} it and Thunderbill will find you another.', 'Any duck can be swapped before we lock them in. Just {click} it.', "{click} a duck to trade it in. No questions asked. Some judgement.", 'Second thoughts about your duck? {click} it. It will understand.'],   // ({click}: "tap" on a touch screen)
   scoutBio: ['Scouting report on {duck}: {bio}', 'Everything you need to know about {duck}: {bio}', 'A little background on {duck}. {bio}'],
-  billPick: ["And Bill's pick to win today: {player}'s duck, {duck}. Don't quote me.", "My pick for the Golden Loaf: {player}'s duck, {duck}. I have a feeling.", "Bill's pick of the day: {player}'s duck, {duck}. Look at those wings."],
-  billPickWon: ['Called it! Bill\'s pick, {duck}, took the Golden Loaf. Bill will be unbearable now.', 'Bill\'s pick, {duck}, WON! Nobody tell my editor.'],
-  billPickLost: ["Bill's pick, {duck}, finished {rank}. Bill would like to stop talking about it.", "And Bill's pick, {duck}, came in {rank}. Back to the drawing board.", "Bill's pick, {duck}, finished {rank}. Bill is fine. Totally fine."],
+  billPick: ["And Bill's pick to win today: {player}'s duck, {duck}. Don't quote me.", "My pick for the Golden Loaf: {player}'s duck, {duck}. I have a feeling.", "Bill's pick of the day: {player}'s duck, {duck}. Look at those wings.", "Bill's pick to win today: {player}'s duck, {duck}. Something about the posture.", "Bill's pick for the Golden Loaf: {player}'s duck, {duck}. Trust the process.", "Today Bill is backing {player}'s duck, {duck}. No pressure, duck."],
+  billPickWon: ['Called it! Bill\'s pick, {duck}, took the Golden Loaf. Bill will be unbearable now.', 'Bill\'s pick, {duck}, WON! Nobody tell my editor.', "Bill's pick, {duck}, takes the loaf! I would like to thank my gut.", "Bill's pick, {duck}, wins it all! Somebody write down that I said that.", "Called it! {duck}, Bill's pick, wins! I will be taking questions."],
+  billPickLost: ["Bill's pick, {duck}, finished {rank}. Bill would like to stop talking about it.", "And Bill's pick, {duck}, came in {rank}. Back to the drawing board.", "Bill's pick, {duck}, finished {rank}. Bill is fine. Totally fine.", "Bill's pick, {duck}, finished {rank}. The scouts have some explaining to do.", "Bill's pick, {duck}, came in {rank}. In my defense, it had a very confident face.", "Bill's pick, {duck}: {rank}. Let us never speak of this again.", "And Bill's pick, {duck}, finished {rank}. I stand by the pick. Loosely.", "Bill's pick, {duck}, came in {rank}. Bill is recalculating."],
   countInFirst: ['First launch of the show! Count it down with me, folks!', 'First duck of the show! Everybody count it down!'],
   countIn: ['Everybody, count it down!', 'Here we go! Three, two, one...', 'Count it with me, folks!', 'Fingers on the countdown, everyone!', 'Say it with me!'],
   // a Golden Loaf that moves a person up to a new trophy rosette (3, 5 or 10 of them)
   rosetteUp: ["That's Golden Loaf number {n} for {player}. Pin on the {ribbon}!", '{player} now wears the {ribbon}. {n} Golden Loaves and counting!', "{n} Golden Loaves! {player}'s duck gets the {ribbon}."],
-  teamDay: ['{team} takes Team of the Day!', 'Team of the Day goes to {team}. Synchronized flapping pays off.', "{team} is Team of the Day! Group photo, everybody!"],
+  teamDay: ['{team} takes Team of the Day!', 'Team of the Day goes to {team}. Synchronized flapping pays off.', "{team} is Team of the Day! Group photo, everybody!", "Team of the Day: {team}! Somebody book them a celebratory stand-up.", "{team} is Team of the Day! Somebody frame this moment.", "And Team of the Day goes to {team}. Flock goals.", "{team} wins Team of the Day! High fives all round. Or high wings.", "Team of the Day: {team}! Outstanding cross-functional flapping."],
   solo: ["Just one duck today, and it's {duck} versus the record!", "A solo flight! {duck} is up against history."],
-  winner: ['And the Golden Loaf goes to {duck}!', '{duck} takes home the Golden Loaf! Unbelievable!', 'Your champion of the pond: {duck}!'],
-  feather: ['And the Good Sport Feather goes to {duck}. Wear it proudly.', 'Every flight counts. {duck}, this feather is for you.', '{duck} takes home the Good Sport Feather. A true sport.'],
+  winner: ['And the Golden Loaf goes to {duck}!', '{duck} takes home the Golden Loaf! Unbelievable!', 'Your champion of the pond: {duck}!', "Hold the front page! The Golden Loaf goes to {duck}!", "{duck} wins the Golden Loaf! Fresh out of the oven!", "The Golden Loaf goes to {duck}! Please do not eat the trophy.", "Clear your calendars: {duck} has won the Golden Loaf!", "And the Golden Loaf, still warm, goes to {duck}!", "{duck} is today's Golden Loaf champion! Somebody get this duck a tiny microphone."],
+  feather: ['And the Good Sport Feather goes to {duck}. Wear it proudly.', 'Every flight counts. {duck}, this feather is for you.', '{duck} takes home the Good Sport Feather. A true sport.', "The Good Sport Feather goes to {duck}. Distance is temporary. Good sportsmanship is forever.", "{duck} gets the Good Sport Feather. Flew with heart, landed with heart. Mostly landed.", "A Good Sport Feather for {duck}. Every flock needs one.", "The Good Sport Feather goes to {duck}: not the farthest, but easily the most cheerful about it.", "{duck}, please accept the Good Sport Feather and a polite round of applause."],
   // per-event reactions (Bill reacts a beat after the impact)
   ev_trampoline: ['BOING! {duck} found the trampoline!', "That's not a bounce, that's a lifestyle!", "{duck} hits the trampoline and goes right back up!", "Bounce house rules: everybody goes higher!"],
   ev_castle: ['{duck} is having a GREAT time in the bounce castle!', 'Ricochet! Ricochet! Ricochet!', "{duck} has booked the bounce castle for the afternoon!", "The bounce castle is NOT a meeting room, {duck}!"],
@@ -822,10 +822,10 @@ Object.assign(C.LINES, {
   drThreeQ: ["Three quarters gone! {duck} leads, {other} isn't done yet!", 'The last buoy! {duck} in front by {gap}!', 'Three quarters down the river: {duck}, then {other}!', 'Into the last quarter! {duck} leads by {gap}!', 'Three quarters done! {duck} leads by {gap}. Q4 is always the crunch!', 'End-of-quarter crunch! {duck} leads {other} by {gap}!'],
   drColor: ["{duck} is having a lovely time out there. {player} looks nervous.", '{duck} has not blinked since the starting gun.', 'Keep an eye on {duck}. Something about the paddling.', '{duck} looks very focused. Or confused. Hard to tell.', "{player}, your duck {duck} is still out there giving it everything!", '{duck} is saving something for the finish. Maybe.', "I'm told {duck} trained for this in a bathtub.", '{duck}, steady as a bath toy. Which it technically is.', '{duck} is paddling with the energy of someone whose meeting just got cancelled.', '{duck} is in the zone. Please do not schedule anything over it.', '{player} has gone very quiet. That is the sound of hope.', 'Fun fact: {duck} has never once read the terms and conditions.', '{duck} is out there living its best life. Mid-pack. Unbothered.', 'A word for {duck}: a solid, dependable race. Meets expectations!', '{duck} is paddling exactly as fast as it wants to, and not one inch faster.', 'Shout-out to {duck}, who brought snacks for everybody. Not relevant. Just nice.', '{duck} is on a personal journey right now. Let us give it some space.', 'I am told {duck} has a five-year plan. Step one: this river.', '{player}, your duck {duck} says hi. It is very busy, but it says hi.', '{duck} has its race face on. It looks exactly like its regular face.'],
   drLateLead: ['{duck} hits the front with the finish line in sight!', 'Oh, {duck} comes through LATE! Where did THAT come from?', 'A late charge! {duck} storms past {other}!', '{duck} saved the best for last!', '{duck} left it to the last minute, like every project ever, and takes the lead!', '{duck} sneaks past {other}! That was NOT on the roadmap!'],
-  drChamp: ['Our defending champion is in the water: {duck}, for {player}!', 'Watch out for {duck}. {player} won the last race and has mentioned it once or twice.', 'The champ is back! {player}, please remain humble. Please.', '{duck} won the last race. {player} has already updated their email signature.'],
+  drChamp: ['Our defending champion is in the water: {duck}, for {player}!', 'Watch out for {duck}. {player} won the last race and has mentioned it once or twice.', 'The champ is back! {player}, please remain humble. Please.', '{duck} won the last race. {player} has already updated their email signature.', "The defending champion paddles in: {duck}, for {player}! That duck has a target on its back.", "Here comes the last race's winner, {duck}! Everybody else, you know what to do.", "The champion returns! {duck}, for {player}, and it has brought its own towel.", "{duck}, the defending champion, is in the water! The loaf remembers you.", "Back to defend the loaf: {duck}, for {player}! The river is watching."],
   drChampRun: ['{duck} is going for {n} in a row for {player}! Somebody stop this duck!', '{n} in a row on the line for {player}! Is this a race or a dynasty?', '{player} is chasing {n} straight. The rest of you, please try harder.'],
   drChampAgain: ['The champ does it AGAIN! That is {n} in a row for {player}!', '{duck} defends the title! {player}, save some loaf for the rest of us!', '{n} straight for {player}! The trophy cabinet needs a bigger shelf!'],
-  drDethroned: ['A new champion! {champ}, your reign is over. It was a lovely reign.', 'The defending champion has been dethroned! The loaf has a new home: {duck}!', 'The champ falls! Long live the new champion, {duck}!', 'New champion, {duck}! {champ}, the loaf thanks you for your service.'],
+  drDethroned: ['A new champion! {champ}, your reign is over. It was a lovely reign.', 'The defending champion has been dethroned! The loaf has a new home: {duck}!', 'The champ falls! Long live the new champion, {duck}!', 'New champion, {duck}! {champ}, the loaf thanks you for your service.', "We have a new champion: {duck}! {champ}, the loaf was only ever on loan.", "The crown changes beaks! {duck} is the new champion!", "The champ has been caught! {duck} takes the loaf and the bragging rights!", "{duck} is the new river champion! The old crown goes back in its box."],
   drDuel: ['It is a DUEL! {duck} and {other} cannot shake each other!', '{duck} and {other} swap the lead AGAIN! Pick a side, everybody!', 'Back and forth! {duck} and {other} will not give an inch!', 'These two again! {duck} takes it back from {other}!', '{duck} and {other} again! This rivalry now has its own channel!', '{duck} takes it back from {other}! Somebody get these two a mediator!'],
   drHalf: ['Halfway down the river, and {duck} leads!', "That's the halfway buoy! {duck} in front, {other} right there.", 'Halfway home! {duck} leads the way.', 'Half the river gone! {duck} out in front, {other} next.', 'Halfway! {duck} is crushing it. {other} is crushing it slightly less.', 'Halfway home, and {duck} leads! Let us take a quick five-minute break. No we will not.', 'Halfway! {duck} in front, {other} on track to meet expectations!'],
   drStretch: ['Into the final stretch! {duck} leads by {gap}!', 'Final stretch! It is {duck} from {other}!', 'Here comes the finish line! {duck} in front, but {other} is coming!', 'The loaf is in sight! {duck} leads {other} by {gap}!', 'Final stretch! {duck} leads by {gap}! This is not a drill! It is a duck!', 'Here comes the deadline! {duck} in front, {other} pulling an all-nighter!', 'Home stretch! {duck} by {gap}! Everybody unmute and CHEER!'],
@@ -837,10 +837,10 @@ Object.assign(C.LINES, {
   drSoloEnd: ['{duck} stops the clock at {time}!', '{time} for {duck}! The river is impressed.'],
   drLate: ['{duck} is home in {time}: {rank} on the board!', 'A late swim, and {duck} slots in {rank} with {time}!'],
   drFollowHome: ['{duck} is home in {place}! {player}, you watched every paddle of that.', '{place} for {duck}! {player}, that is a solid quarterly result.', '{duck} crosses in {place}. {player}, nobody cheered harder.', 'And {duck} is home, {place}! {player}, take a bow. A small one.', '{duck} finishes {place}! {player}, put that in the team newsletter.', '{place}! {duck} gets home, and {player} can finally blink again.'],
-  drCrown: ['The river has spoken! The Golden Loaf goes to {duck}!', 'Your champion of the river: {duck}!', '{duck} takes home the Golden Loaf! Fastest duck on the water today!', 'All hail {duck}, the fastest paddler in the building!', '{duck} wins the Golden Loaf! {player}, block out your calendar for the victory lap.'],
+  drCrown: ['The river has spoken! The Golden Loaf goes to {duck}!', 'Your champion of the river: {duck}!', '{duck} takes home the Golden Loaf! Fastest duck on the water today!', 'All hail {duck}, the fastest paddler in the building!', '{duck} wins the Golden Loaf! {player}, block out your calendar for the victory lap.', "The Golden Loaf swims home with {duck}!", "Fastest on the water today: {duck}! The Golden Loaf is yours!", "{duck} rules the river! Towel off, it is victory lap time."],
   drLast: ['And here comes {duck} to bring it home. Every paddle counts!', 'Last across is {duck}. The river thanks you for your visit.', '{duck} completes the set! Everybody is home.', '{duck} brings up the rear, and looks great doing it.', '{duck} rolls in last, which is still on time by duck standards.', 'And here is {duck}! Fashionably late, as is tradition.', '{duck} is home! The minutes will show that {duck} attended.', 'Last but not least: {duck}! Well, technically least. But we love you, {duck}.'],
   drStill: ['Still {n} ducks out on the river!', '{n} ducks still paddling for the line!', 'The loaf is gone, but {n} ducks are still racing for pride!', 'There are {n} ducks still swimming, and every one of them counts!', '{n} ducks are still out there, taking the scenic route on purpose.', 'The loaf is claimed, but {n} ducks are still giving it everything. Respect!'],
-  drWave: ['Here comes a wave! Who can surf?', 'WAVE! Hang ten, everybody! Or hang webbed.', 'Big wave rolling down the river! Catch it if you can!', 'Wave incoming! Like a calendar invite, nobody saw it coming!', 'Big wave! Surf it, ducks! This is your team-building exercise!'],
+  drWave: ['Here comes a wave! Who can surf?', 'WAVE! Hang ten, everybody! Or hang webbed.', 'Big wave rolling down the river! Catch it if you can!', 'Wave incoming! Like a calendar invite, nobody saw it coming!', 'Big wave! Surf it, ducks! This is your team-building exercise!', "Wave coming through! Paddles up, everybody!", "WAVE! Look sharp, ducks!", "A wave is rolling in! Free ride for anyone brave enough!", "Here comes a big one! Brace, ducks, brace!"],
   drz_rapids: ['Rapids ahead! Hold on to your hats!', 'White water! This is where it gets bumpy.', 'Into the rapids! Free speed for the brave.', 'Rapids ahead! It is about to get as choppy as a Monday morning.', 'White water! Hold on to your hats and your deadlines!'],
   drz_lilies: ['Into the lily pads! Hop them or get tangled.', 'Lily pad field! Mind your feet.', 'Lily pads everywhere. This could get sticky.', 'Lily pads ahead! Very pretty, very sticky. Like a long email thread.'],
   drz_ice: ['Ice floes ahead! It is about to get slippery.', 'Onto the ice! Nobody packed skates.', 'Ice ahead! Everybody act natural and do not wobble.', 'Ice floes! Smooth, cold and slippery, like a quarterly forecast.'],
@@ -862,7 +862,7 @@ Object.assign(C.LINES, {
   dre_bonk: ['BONK! {duck} found the log the hard way!', '{duck} versus log. The log won.', '{duck} forgot to hop! That log is not moving.', 'Right into the log! {duck} will feel that tomorrow.', '{duck} met the log. The log was not on the agenda.'],
   dre_bigair: ['BIG AIR! {duck} is flying off the ski jump!', 'Look at {duck}! That is a cannon-worthy jump!', '{duck} sticks the ski jump! Ten out of ten!', '{duck} takes flight! The judges are on their feet!', '{duck} takes off! That duck is exceeding targets!'],
   dre_flop: ['BELLY FLOP! {duck} lands it flat!', 'Ooh. {duck} went up fine. The landing, less so.', '{duck} belly-flops off the ski jump! That stings.', 'A perfect zero for {duck} off the ski jump!', '{duck} belly-flops. Full points for commitment. None for anything else.'],
-  dre_surf: ["SURF'S UP! {duck} catches the wave!", '{duck} is SURFING! Look at that form!', 'Hang ten, {duck}! Riding the wave down the river!', '{duck} caught the wave! Free ride!', '{duck} is surfing! Somebody get that duck a sponsor!'],
+  dre_surf: ["SURF'S UP! {duck} catches the wave!", '{duck} is SURFING! Look at that form!', 'Hang ten, {duck}! Riding the wave down the river!', '{duck} caught the wave! Free ride!', '{duck} is surfing! Somebody get that duck a sponsor!', "{duck} is riding the wave! Cowabunga!", "{duck} drops in on the wave! Radical!", "Look at {duck} go! Surfing like it is Friday afternoon!", "{duck} rides the curl! Somebody call a surf instructor!", "{duck} is on the wave! Zero paddling, maximum results!", "Wave caught by {duck}! Gnarly!", "{duck} rides the wave like it booked it in advance!", "Five stars from the river for that wave, {duck}!", "Check out {duck}, carving up that wave!", "{duck} takes the express wave! No meetings, just momentum!"],
   dre_wipeout: ['WIPEOUT! {duck} goes spinning across the ice!', '{duck} hit the ice and the ice hit back!', 'Slipped! {duck} is doing pirouettes out there!', '{duck} is skating. Not on purpose.', '{duck} wipes out on the ice. Graceful? No. Memorable? Absolutely.'],
   dre_turbo: ['TURBO PADDLE! {duck} found another gear!', 'Look at those feet go! {duck} is charging!', '{duck} just switched the afterburners on!', 'Here comes {duck}! Where did THAT come from?', 'Turbo! {duck} is paddling like the meeting ends at the finish line!', '{duck} just heard there is free pizza at the finish!'],
   dre_dive: ['{duck} has gone under! SUBMARINE!', 'Where did {duck} go? Underwater shortcut!', 'Dive, dive, dive! {duck} is taking the low road!', '{duck} disappears... and pops up way down the river!', '{duck} has gone under. Working from home, apparently.'],
@@ -874,7 +874,7 @@ Object.assign(C.LINES, {
   dre_tumble: ['{duck} tumbles down the waterfall!', 'Head over tail for {duck}!', '{duck} went over the falls the hard way!', 'That was not graceful, {duck}. But you are still going!', '{duck} tumbles down the falls and lands it with confidence. Mostly confidence.'],
   dre_kaboom: ['KABOOM! The Booster fires {duck} down the river!', '{duck} just got CANNONED! Thunderbill, you legend!', 'Here comes {duck}, airmail, courtesy of the Booster!', 'Fire in the hole! {duck} is flying!', '{duck} has been fast-tracked by the Booster!', 'KABOOM! {duck} gets express delivery down the river!'],
   dre_hooked: ['{duck} is HOOKED! Up out of the water!', 'The angler has caught {duck}! Catch and release, please!', '{duck} is dangling from a fishing line!', 'Wrong catch! Put {duck} back, please!', '{duck} took the bait! Ducks, we covered phishing in training!'],
-  drFeather: ['And the Good Sport Feather goes to {duck}. Wear it proudly.', 'Every paddle counts. {duck}, this feather is for you.', '{duck} takes home the Good Sport Feather. A true sport.', 'The Good Sport Feather goes to {duck}: showed up, paddled hard, never once complained. Out loud.'],
+  drFeather: ['And the Good Sport Feather goes to {duck}. Wear it proudly.', 'Every paddle counts. {duck}, this feather is for you.', '{duck} takes home the Good Sport Feather. A true sport.', 'The Good Sport Feather goes to {duck}: showed up, paddled hard, never once complained. Out loud.', "The Good Sport Feather goes to {duck}. Paddled every inch of that river. Some inches twice.", "{duck} takes the Good Sport Feather. The river was long. The spirit was longer.", "A Good Sport Feather for {duck}: still smiling, slightly soggy.", "The Good Sport Feather goes to {duck}, who gave the whole river a very thorough look."],
 });
 Object.assign(C.DUCK_LINES, {
   drWin: ['First! Loaf me.', 'Was that the whole river?', 'I would like to thank my feet.', 'Did anyone time that? Good.', 'Easy. I am very wet though.', 'Is there a second loaf for style?', 'I would like to thank my agent. I do not have an agent.', 'Loaf secured. Taking the rest of the day off.', 'Can I expense this loaf?', 'Put it in the newsletter.'],
@@ -911,7 +911,7 @@ C.BLOCK_PHRASES_R13 = ['crney arpxynpr', 'ubbx hc', 'trg yhpxl', 'fyrrc jvgu'];
 const Store = (() => {
   const PREFIX = 'ddb.v1.';
   const SCHEMA = 1;
-  const KEYS = ['settings', 'roster', 'history', 'current', 'last', 'rerolls', 'recentNames'];   // last: the latest finished real show (Last results)
+  const KEYS = ['settings', 'roster', 'history', 'current', 'last', 'rerolls', 'recentNames', 'recentLines'];   // last: the latest finished real show (Last results)
   const mem = Object.create(null);
   let ls = null;
   let full = false;
@@ -996,9 +996,11 @@ const Store = (() => {
   function importAll(obj, dryRun) {
     if (!obj || typeof obj !== 'object' || obj.app !== 'duck-duck-boom' || !obj.data || typeof obj.data !== 'object') throw new Error('Not a Duck Duck BOOM! backup file.');
     if (obj.schema !== SCHEMA) throw new Error('Backup is from an unknown version (' + obj.schema + ').');
-    const D = obj.data, isObj = v => v && typeof v === 'object' && !Array.isArray(v);
+    const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
+    // (the lines heard lately only order Bill's lines: a damaged copy is left out, never a reason to refuse a backup)
+    const D = 'recentLines' in obj.data && !isObj(obj.data.recentLines) ? Object.assign({}, obj.data, { recentLines: null }) : obj.data;
     const valid = {
-      settings: isObj, rerolls: isObj, recentNames: isObj,
+      settings: isObj, rerolls: isObj, recentNames: isObj, recentLines: isObj,
       roster: v => isObj(v) && Array.isArray(v.people),
       history: v => isObj(v) && Array.isArray(v.races),
       current: v => isObj(v) && Array.isArray(v.players) && Array.isArray(v.queue) && v.players.every(p => p && p.duck && p.name) && v.queue.every(q => q && v.players[q.p]),
@@ -1095,6 +1097,49 @@ function rememberNames(dayKey, names) {
   keep.forEach(k => { out[k] = by[k]; });
   Store.set('recentNames', { byDate: out });
 }
+
+// Bill's lines the team has heard lately. A daily show plays to the same people every morning, so a new show deals the
+// lines nobody heard in the last shows first, then the ones heard longest ago (Lines.next). Kept per show (by its id),
+// newest last, for the last 20 shows: only lines that reached the screen count. A sample show keeps nothing.
+const Heard = {
+  id: null, keep: false, rank: null, cur: null, dirty: false,
+  key(bk, line) { return (hash(bk, line) >>> 0).toString(36); },
+  shows() {
+    const r = Store.get('recentLines', null);
+    return r && Array.isArray(r.shows) ? r.shows.filter(s => s && typeof s.id === 'string' && Array.isArray(s.h)) : [];
+  },
+  // a show starts (or resumes, with the same id): how recently every line was heard in the other shows
+  begin(id, keep) {
+    this.flush();
+    this.id = id || null; this.keep = !!keep && !!id; this.cur = null; this.rank = new Map();
+    const shows = this.shows();
+    shows.forEach((s, i) => { if (s.id === id) this.cur = s.h.slice(); else s.h.forEach(k => { if (typeof k === 'string') this.rank.set(k, i); }); });
+    if (this.cur) this.cur.forEach(k => this.rank.set(k, 1e6));
+  },
+  // never heard first, then heard longest ago; a tie keeps the order it came in (the bag's shuffle: no extra draws)
+  order(bk, bag) {
+    if (!this.rank || !this.rank.size) return bag;
+    const r = l => { const v = this.rank.get(this.key(bk, l)); return v == null ? -1 : v; };
+    return bag.map((l, i) => ({ l, i, r: r(l) })).sort((a, b) => a.r - b.r || a.i - b.i).map(x => x.l);
+  },
+  heard(k) {
+    if (!k || !this.rank) return;
+    this.rank.set(k, 1e6);
+    if (!this.keep) return;
+    if (!this.cur) this.cur = [];
+    if (this.cur.indexOf(k) < 0) { this.cur.push(k); this.dirty = true; }
+  },
+  // everything erased or restored from a backup: nothing of this session's is written back
+  forget() { this.id = null; this.keep = false; this.rank = null; this.cur = null; this.dirty = false; },
+  // written when a screen changes or the page goes away (not on every line, mid-flight)
+  flush() {
+    if (!this.dirty || !this.id) return;
+    this.dirty = false;
+    const shows = this.shows().filter(s => s.id !== this.id);
+    shows.push({ id: this.id, h: this.cur.slice() });
+    Store.set('recentLines', { shows: shows.slice(-20) });
+  },
+};
 
 /* ---------- Waddle of Fame (all derived from saved history) ---------- */
 // the last race with someone to beat: a solo run crowns no defending champion (and isn't a win in the Waddle of Fame)
@@ -5215,10 +5260,11 @@ const Caps = {
     this.queue = this.queue.filter(q => !q.stale || !q.stale(q.text));
     if (!this.cur) {
       const i = this.queue.findIndex(q => q.at <= now);
-      if (i >= 0) { this.cur = this.queue.splice(i, 1)[0]; this.curStart = now; this.cur.who = salvoWho(this.cur.text) || salvoAbout(this.cur); salvoSeen(this.cur.text); Voice.speak(this.cur.text); }
+      if (i >= 0) { this.cur = this.queue.splice(i, 1)[0]; this.curStart = now; this.cur.who = salvoWho(this.cur.text) || salvoAbout(this.cur); salvoSeen(this.cur.text); Lines.shown(this.cur.text); Voice.speak(this.cur.text); }
     }
     this.bigs = this.bigs.filter(b => now < b.t0 + b.dur);
     if (this.bubble && now > this.bubble.t0 + this.bubble.dur) this.bubble = null;
+    if (this.bubble && !this.bubble.heard && now >= this.bubble.t0) { this.bubble.heard = true; Lines.shown(this.bubble.text); }
   },
   drawBar(ctx) {
     const c = this.cur;
@@ -5313,8 +5359,11 @@ const Caps = {
 
 /* ---------- commentary picker: shuffled bags so nothing repeats within a show ---------- */
 const Lines = {
-  bags: {}, rng: new Rng(1), used: new Set(), last: {},
-  reset(seed) { this.bags = {}; this.rng = new Rng(hash('lines', seed >>> 0)); this.used = new Set(); this.last = {}; },
+  bags: {}, rng: new Rng(1), used: new Set(), last: {}, keys: new Map(),
+  // keep: remember what this show's audience hears (Heard), so the next shows can deal them fresh lines first
+  reset(seed, keep) { this.bags = {}; this.rng = new Rng(hash('lines', seed >>> 0)); this.used = new Set(); this.last = {}; this.keys = new Map(); Heard.begin(hex8(seed >>> 0), keep); },
+  // a line reached the screen (Bill's bar, a duck's bubble): the audience has heard it
+  shown(text) { Heard.heard(this.keys.get(text)); },
   // a value that starts a sentence starts with a capital ("Heartbreaker! A whisker short."; not after "...")
   fill(text, vars) {
     return tidyDots(String(text).replace(/\{(\w+)\}/g, (m, k, off, str) => {
@@ -5333,7 +5382,7 @@ const Lines = {
       if (!bag || !bag.length) {
         // a fresh pass through this pool: its lines are fair game again, but never the one just said
         src.forEach(l => this.used.delete(l));
-        bag = this.bags[bk] = this.rng.shuffle(src);
+        bag = this.bags[bk] = Heard.order(bk, this.rng.shuffle(src));
         if (bag.length > 1 && bag[0] === this.last[bk]) bag.push(bag.shift());
       }
       const line = bag.shift();
@@ -5341,7 +5390,9 @@ const Lines = {
       if (Blocklist.hit(safeCheck)) continue;
       if (this.used.has(line) && tries < src.length) continue;
       this.used.add(line); this.last[bk] = line;
-      return this.fill(line, vars);
+      const out = this.fill(line, vars);
+      this.keys.set(tidyDots(out), Heard.key(bk, line));
+      return out;
     }
     return this.fill(src[0], vars);
   },
@@ -5441,6 +5492,7 @@ function importDataFromText(text, confirmed) {
       return false;
     }
     const n = Store.importAll(obj);
+    Heard.forget();
     S.settings = loadSettings(); S.roster = loadRoster(); S.history = loadHistory();
     SFX.setVolume(S.settings.volume); SFX.setMuted(S.settings.muted); applyAudioSession();
     S.race = null;
@@ -5506,7 +5558,7 @@ function openSettings(fromPause) {
       el.querySelector('#dimport').onclick = () => file.click();
       file.onchange = () => { const f = file.files[0]; if (!f) return; const rd = new FileReader(); rd.onload = () => { if (importDataFromText(String(rd.result))) Modal.close(); }; rd.readAsText(f); };
       el.querySelector('#dpaste').onclick = () => Modal.open('<h2>Import from text</h2><div class="note">Paste the contents of a Duck Duck BOOM! backup file:</div><textarea class="out" id="ptext"></textarea><div class="row"><button class="btn green" id="pgo">Import</button><button class="btn ghost" id="pcancel">Cancel</button></div>', e2 => { e2.querySelector('#pgo').onclick = () => { if (importDataFromText(e2.querySelector('#ptext').value)) Modal.close(); }; e2.querySelector('#pcancel').onclick = () => Modal.close(); });
-      el.querySelector('#dwipe').onclick = () => confirmBox('Erase the roster, settings and the whole Waddle of Fame from this browser? Export first if you want a backup.', 'Erase everything', () => { Store.wipe(); S.settings = loadSettings(); applyAudioSession(); SFX.setVolume(S.settings.volume); SFX.setMuted(S.settings.muted); Voice.stop(); S.roster = []; S.history = []; S.race = null; setPaused(false); go('title'); Toast.show('All Duck Duck BOOM! data erased.'); }, () => openSettings(fromPause));
+      el.querySelector('#dwipe').onclick = () => confirmBox('Erase the roster, settings and the whole Waddle of Fame from this browser? Export first if you want a backup.', 'Erase everything', () => { Store.wipe(); Heard.forget(); S.settings = loadSettings(); applyAudioSession(); SFX.setVolume(S.settings.volume); SFX.setMuted(S.settings.muted); Voice.stop(); S.roster = []; S.history = []; S.race = null; setPaused(false); go('title'); Toast.show('All Duck Duck BOOM! data erased.'); }, () => openSettings(fromPause));
       const ab = el.querySelector('#dabandon');
       if (ab) ab.onclick = () => confirmBox(S.race && S.race.saved ? (S.race.practice ? 'Close these practice results and go back to the title? (Practice races are not saved.)' : 'Close these results and go back to the title? They are already saved in the Waddle of Fame.') : 'Abandon the current show? Nothing from it will be saved.', S.race && S.race.saved ? 'Close results' : 'Abandon show', () => { if (S.race && S.race.saved) keepFinishedShow(); else Store.del('current'); S.race = null; setPaused(false); go('title'); }, () => openSettings(fromPause));
       el.querySelectorAll('[data-rm]').forEach(bt => bt.onclick = () => { const pi = +bt.dataset.rm; const nm = S.race.players[pi].name; confirmBox('Take ' + nm + "'s duck out of today's show?", 'Remove', () => { removePlayer(pi); setPaused(false); }, () => openSettings(fromPause)); });
@@ -5860,7 +5912,7 @@ function createRace(sample) {
   S.race.streak = F.streak && F.streak.n >= 2 && players.some(x => x.key === F.streak.key) ? { key: F.streak.key, n: F.streak.n } : null;
   if (!sample) rememberNames(day, players.map(p => p.duck.name));   // (sample guests don't use up names for the real shows)
   refreshWorld();
-  Lines.reset(seed);
+  Lines.reset(seed, !S.race.sample);
   saveRace();
   return true;
 }
@@ -10269,6 +10321,7 @@ function checkDayRollover() {
 }
 function todayKey() { return S.dbg.day || localDayKey(); }
 function go(screen) {
+  Heard.flush();
   S.screen = screen;
   Big.changedAt = S.rt;
   if (screen !== 'roster') Roster.hide();
@@ -10325,7 +10378,7 @@ function resumeRace(c) {
   S.race = tidyShow(c);
   L.phase = 'idle';   // never inherit a finished show's 'on the way to the results' state
   refreshWorld();
-  Lines.reset(c.seed);
+  Lines.reset(c.seed, !c.sample);
   S.turbo = c.turbo != null ? !!c.turbo : (!!S.settings.turboDefault || (c.mode !== 'salvo' && c.mode !== 'derby' && c.players.length > 15));   // (as createRace: only a big one-by-one show starts in turbo)
   Toast.show('Resuming race ' + c.id, 2000);
   if (c.stage === 'reveal' || c.stage === 'forecast') go('reveal');
@@ -10453,7 +10506,28 @@ function startReveal() {
   if (RV.done) RV.flipped = RV.flipped.map(() => true);
   Caps.reset();
   setBig(RV.done ? (R.shuffled ? goLabel() : lockLabel()) : 'REVEALING…', RV.done);
-  if (!RV.done) Caps.say("Let's meet today's ducks!", {});
+  if (!RV.done) {
+    // trial 'previously': a returning team hears last show's best story first, as a TV recap does
+    const prev = trial('previously') ? previouslyLine(R) : null;
+    // (it opens the reveal in place of "Let's meet today's ducks!": one line, so nothing after it is pushed out)
+    Caps.say(prev || "Let's meet today's ducks!", {});
+  }
+}
+// The last real show's best story (its top highlight, the one the results page led with), told as a recap: null when
+// there is no earlier real show to tell (a practice or sample show is never kept as the last show).
+function previouslyLine(R) {
+  if (R.sample) return null;   // (sample guests have no past: never a real team's story)
+  const last = Store.get('last', null);
+  if (!last || typeof last !== 'object' || !Array.isArray(last.players) || !last.results || typeof last.results !== 'object' || last.id === R.id) return null;
+  const keep = S.race;
+  let hls = [];
+  try { S.race = tidyShow(deepClone(last)); hls = computeHighlights(S.race, 3, computeAwards(S.race).awards); } catch (e) { hls = []; } finally { S.race = keep; }
+  // the best story that fits Bill's two lines (as his bar wraps them), told the long way, or else the short way
+  const when = last.day === R.day ? 'Earlier today' : 'Last time';
+  const mc = previouslyLine.mc || (previouslyLine.mc = document.createElement('canvas').getContext('2d'));
+  mc.font = font(34, 800);
+  for (const pre of [when + ' on Duck Duck BOOM! ', when + ': ']) for (const h of hls || []) if (h && wrapText(mc, pre + h, 1250, 0).length <= 2) return pre + h;
+  return null;
 }
 function revealPrimary() {
   const R = S.race;
@@ -10464,7 +10538,7 @@ function revealPrimary() {
 // every card is up: how to reroll, then Bill reads one duck's scouting report (seeded, so a reload reads the same one)
 function revealDoneLines() {
   const R = S.race;
-  say('rerollHint', {});
+  say('rerollHint', { click: S.touch ? 'tap' : 'click' });
   const pl = R.players.length ? R.players[hash(R.seed, 'scout') % R.players.length] : null, d = pl && pl.duck;
   if (!d) return;
   const st = d.stats && d.stats.length ? d.stats[hash(R.seed, 'scoutstat') % d.stats.length] : null;
@@ -10743,6 +10817,7 @@ function resultsPrimary() {
 }
 function updateResults(dt) {
   RS.t += dt;
+  if (RS.ru && RS.ru.text && !RS.ru.heard && RS.t >= RS.ru.at) { RS.ru.heard = true; Lines.shown(RS.ru.text); }   // (the runner-up's quip on the podium)
   const party = S.cond.friday ? 2 : 1;
   if (RS.page === 0 && !RS.crowned && RS.t >= CROWN_T) crownMoment();
   const pin = RS.pin;
@@ -11412,6 +11487,9 @@ function boot() {
   // a player keeps sounding in the background (switched to another app, the phone locked): with "sound even on silent"
   // on, the sound is held while the page is hidden (a drumroll mustn't drone on over the next app), as iOS does otherwise
   document.addEventListener('visibilitychange', () => { if (AUDIO_SESSION && S.settings.silentOk) SFX.pause(document.hidden || (S.paused && S.pauseHush)); });
+  // what the team heard is written down when the page goes away (a host who closes the tab on the podium)
+  document.addEventListener('visibilitychange', () => { if (document.hidden) Heard.flush(); });
+  window.addEventListener('pagehide', () => Heard.flush());
   SFX.setVolume(S.settings.volume);
   refreshWorld(true);
   if (S.debugOn) DebugPanel.build();

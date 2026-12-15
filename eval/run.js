@@ -123,6 +123,21 @@ async function fairness(g, races) {
     return { races: N, wins, team, chi2: chi, df: n - 1 };
   }, races);
 }
+// runs of daily shows (EVAL.runWeek): per show from the fifth, the share of its lines heard in the four shows before
+function weekStats(ws) {
+  const sh = [], per = [], weekMed = [];
+  for (const w of ws) {
+    const mine = [];
+    w.shows.forEach(s => per.push(s.heard.length));
+    for (let i = 4; i < w.shows.length; i++) {
+      const prev = new Set(); for (let j = i - 4; j < i; j++) w.shows[j].heard.forEach(t => prev.add(t));
+      const h = w.shows[i].heard; mine.push(h.filter(t => prev.has(t)).length / Math.max(1, h.length));
+    }
+    const m = mine.slice().sort((a, b) => a - b); weekMed.push(r2(m[(m.length - 1) >> 1])); sh.push(...mine);
+  }
+  const s = sh.slice().sort((a, b) => a - b);
+  return { shows: per.length, median: r2(s[(s.length - 1) >> 1]), max: r2(s[s.length - 1]), mean: r2(mean(sh)), weeks: weekMed, lines: r1(mean(per)), unmatched: ws.reduce((a, w) => a + w.shows.reduce((b, x) => b + x.unmatched, 0), 0) };
+}
 // chi-square upper tail via Wilson-Hilferty (good enough for a 1% screen)
 function chiP(x, k) { const z = (Math.pow(x / k, 1 / 3) - (1 - 2 / (9 * k))) / Math.sqrt(2 / (9 * k)); return 0.5 * erfc(z / Math.SQRT2); }
 function erfc(x) { const t = 1 / (1 + 0.5 * Math.abs(x)); const y = t * Math.exp(-x * x - 1.26551223 + t * (1.00002368 + t * (0.37409196 + t * (0.09678418 + t * (-0.18628806 + t * (0.27886807 + t * (-1.13520398 + t * (1.48851587 + t * (-0.82215223 + t * 0.17087277))))))))); return x >= 0 ? y : 2 - y; }
@@ -206,6 +221,27 @@ async function main() {
     card.raceTags = {};
     for (const n of [12, 30]) if (rows[n].length) card.raceTags['n' + n] = { races: rows[n].length, medianShare: mean(rows[n], 'medianShare'), minShare: Math.min.apply(null, rows[n].map(x => x.minShare)), gapMax: max(rows[n], 'gapMax'), gapP90: mean(rows[n], 'gapP90'), never: max(rows[n], 'never'), flick: mean(rows[n], 'flick'), tagMean: mean(rows[n], 'tagMean'), tagMax: max(rows[n], 'tagMax'), overlaps: max(rows[n], 'overlaps'), under: mean(rows[n], 'under'), anon: mean(rows[n], 'anon'), undrawn: max(rows[n], 'undrawn') };
   }
+  // check 16, a daily show's freshness: one team's real shows every weekday for two weeks (eight days, quick), twice per
+  // game in different seasons. For each show from the fifth on, the share of Bill's lines (as they reached his bar, by
+  // template) that the team already heard in the four shows before it. Lines per show alongside: a Bill who talks less
+  // would repeat less. In a page of its own, as a team's browser is: what the checks above leave in the page (saved
+  // data, settings) changed what Bill said in the river fortnights (round 10: 32.4 lines a show vs 32.55 alone).
+  {
+    const gw = await openGame({ browser: g.browser });
+    const weeks = quick ? [['cannon', '2026-02-02', 8]]
+      : SET === 'holdout' ? [['cannon', '2027-03-01', 10], ['cannon', '2027-10-04', 10], ['race', '2027-09-06', 10], ['race', '2027-05-03', 10]]
+      : [['cannon', '2026-02-02', 10], ['cannon', '2026-09-07', 10], ['race', '2026-06-01', 10], ['race', '2026-11-02', 10]];
+    const by = {};
+    for (const [game, start, days] of weeks) {
+      const w = await gw.page.evaluate(o => EVAL.runWeek(o), { game, start, days, n: 12 });
+      if (w.error) { (card.raceErrors = card.raceErrors || []).push('week: ' + w.error); continue; }
+      (by[game] = by[game] || []).push(w);
+    }
+    card.week = {};
+    for (const game of Object.keys(by)) card.week[game] = weekStats(by[game]);
+    g.errors.push(...gw.errors);
+    await gw.close();
+  }
   // the game's own tests (DDB.selfTest() in the browser console): seeding, fairness, saved data, older-browser syntax
   const st = await g.page.evaluate(() => { const r = runSelfTest(); return { ok: !!r.ok, n: r.checks.length, failed: r.checks.filter(c => /FAIL/.test(c)).slice(0, 10) }; });
   card.selfTest = st;
@@ -238,6 +274,7 @@ function printCard(c) {
   if (c.told) L.push('10 events told distance-changing events the audience is told about (drawn call-out, big caption or Bill) ' + c.told.share + ' of ' + c.told.events);
   if (c.raceTags) for (const k of Object.keys(c.raceTags)) { const t = c.raceTags[k]; L.push('14 race tags   Duck Race ' + k + ' (' + t.races + ' races): typical duck wears its name ' + t.medianShare + ' of its time in the picture (least ' + t.minShare + '); longest stretch without it ' + t.gapMax + ' s (p90 ' + t.gapP90 + '); never named ' + t.never + '; tags gone in under a second ' + t.flick + ' a race; ' + t.tagMean + ' tags up (most ' + t.tagMax + '); drawn over each other ' + t.overlaps + '; a duck under another\'s tag ' + t.under + ' of the time; call-out time over a duck with no name tag ' + t.anon + (t.undrawn ? '; TAGS PLACED BUT NOT DRAWN ' + t.undrawn : '')); }
   if (c.raceTalk) { const q = c.raceTalk; L.push('15 race talk   Duck Race (' + q.races + ' races): lines said twice in a race ' + q.repeats + '; longest silence while racing ' + q.gap + ' s; captions cut off ' + q.cut + '; lines about a duck that do not say whose ' + q.unnamed + '/' + q.duckLines + '; river events with no call-out ' + q.untold + '/' + q.events + '; broken text ' + q.bad + '; least room round IN FRONT ' + q.hudGap + ' px'); }
+  if (c.week) for (const k of Object.keys(c.week)) { const w = c.week[k]; L.push('16 freshness   ' + (k === 'race' ? 'Duck Race' : 'cannon') + ', ' + w.shows + ' daily shows, same team: share of a show\'s Bill lines heard in the 4 shows before, median ' + w.median + ' (mean ' + w.mean + ', worst ' + w.max + '; by fortnight ' + w.weeks.join(', ') + '); lines per show ' + w.lines + (w.unmatched ? '; lines not traced to a template ' + w.unmatched : '')); }
   if (c.phone) L.push('13 phone taps  tap targets >= 24 px on a sideways iPhone ' + c.phone.ok + '/' + c.phone.n + ' (' + c.phone.share + '); median ' + c.phone.median + ' px, smallest ' + c.phone.min + ' px; roster header in view when scrolled: ' + c.phone.header);
   if (c.phone) L.push('13c phone setup volume slider thumbs under a finger (smallest) ' + c.phone.thumbMin + ' px; empty roster shows where to type names without scrolling ' + c.phone.namesOk + '/' + c.phone.namesN + ' touch screens');
   if (c.phone && c.phone.river) L.push('13d phone river Duck Race, 12 ducks mid-race, what a finger follows a duck with: the duck ' + c.phone.river.duck + ' px, its board row ' + c.phone.river.row + ' px, its name tag ' + c.phone.river.tag + ' px');
