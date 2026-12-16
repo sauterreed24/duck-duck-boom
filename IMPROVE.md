@@ -449,6 +449,23 @@ Process notes (why things went wrong this round):
   ("dethroned", "reign", ...) and failed on a new line that calls the lost title differently ("The champ has been
   caught!"): it now asks for a line from the pool that tells that outcome.
 
+### Session 9, round 11 (2026-12-16): names you can read on a phone, a crash on resume, the surf call
+No playtest notes. Baseline on train reproduced round 10's final scorecard exactly (frame time 17.7 ms on this
+machine). Played both games on an emulated sideways iPhone. What I found:
+- **On a phone almost no name can be read.** The stage is drawn at about a third of its size, so the leaderboard's duck
+  names reach the screen at 5.7 px, its player names and numbers at 8.5 px, the tags on the field at 7.9 px; only
+  Bill's line (10.8 px) is readable. New check 17 (`eval/phone.js`): of the texts naming a player or a duck in one
+  frame mid-show, how many reach 10 px. Main: cannon **1/30**, river **1/24** (smallest 5.7 px).
+- **A saved show in progress with a damaged duck colour cannot be resumed** (Backlog 10): every frame throws. Probed
+  all eleven duck fields: only `color` and `color2` throw, in both games, across a real reload.
+- **Bill's surf call** still repeats (Backlog 13): a wave carries several ducks, and each surfer is a score-58 moment,
+  so Bill calls 3 to 5 surfers a race from 15 lines.
+- **Measurement noise found:** the same game's check 16 reads river 0.06 / 32.4 lines alone, 0.09 / 32.45 after ten
+  idle minutes on the title, 0.09 / 32.55 after the cannon fortnights. Not saved data (clearing the template table
+  each show changed nothing): the clock a show starts at shifts Bill's timing by float rounding. So differences under
+  about 0.03 (median) and 0.15 lines a show are noise; the scorecard's own page and fixed order keep it repeatable.
+
+Candidates, predictions first:
 ## Playtest notes
 (None yet. Add what the owner says after trying it, with dates.)
 
