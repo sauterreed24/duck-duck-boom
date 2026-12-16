@@ -2790,6 +2790,11 @@ function runSelfTest() {
     check('DONE on a practice show does not leave Last results', (finishedShow() || {}).id === 'self-last' && !storedShow());   // the real one stays
     Store.set('current', Object.assign({}, prac, { stage: 'reveal', saved: false, id: 'self-next' }));
     check('a new show in progress hides Last results; going back to Edit names brings it back', !!savedShow() && (Store.del('current'), (finishedShow() || {}).id === 'self-last'));
+    // a saved duck with a colour the game does not have is tidied when the show is loaded, and drawn (a bad index made
+    // every frame of a resumed show throw)
+    const bad = tidyShow({ players: [{ name: 'Ada', key: 'ada', duck: Object.assign(duck('Bad Colour'), { color: 99, color2: 'x' }) }], queue: [], idx: 0 });
+    let drew = true; try { duckPortrait(bad.players[0].duck, 40, ''); } catch (e) { drew = false; }
+    check('a saved duck with a damaged colour is tidied on loading and drawn', drew && !!C.COLORS[bad.players[0].duck.color] && !!C.COLORS[bad.players[0].duck.color2]);
     // highlights: a set piece that caught several ducks is told once, and the winner's moment is always there
     const story = (name, dist, id) => ({ name, key: name.toLowerCase(), team: 0, duck: duck('Duck ' + name), r: { dist, sp: null, ev: [[id, 500, 0]] } });
     const cast = [story('Win', 900, 'cannonception'), story('Two', 800, 'cannonception'), story('Tri', 700, 'ufo'), story('Fou', 600, 'wormhole'), story('Fiv', 500, 'hammock'), story('Six', 400, 'bread'), story('Sev', 300, 'pelican')];
@@ -10366,8 +10371,17 @@ function primary(fromPointer) {
   }
 }
 // a show saved by an older version (or edited by hand) may lack a field the show reads every step: fill those in
+// a saved duck whose colour the game does not have (damaged data) is drawn in colours it has: a bad colour index made
+// every frame throw (a frozen show, or a title that never came up). Only looks: a colour never changes a distance.
+function tidyDuck(d) {
+  const n = C.COLORS.length, ok = v => Number.isInteger(v) && v >= 0 && v < n;
+  if (!ok(d.color)) d.color = 0;
+  if (!ok(d.color2)) d.color2 = (d.color + 3) % n;
+  return d;
+}
 function tidyShow(c) {
   const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
+  if (Array.isArray(c.players)) for (const p of c.players) if (p && isObj(p.duck)) tidyDuck(p.duck);
   if (!isObj(c.results)) c.results = {};
   if (!isObj(c.shots)) c.shots = {};
   if (!Array.isArray(c.legend)) c.legend = [];
@@ -10396,7 +10410,7 @@ function champWalker() {
   for (const p of L.players) { const r = p && L.results[p.key]; if (r && Number.isFinite(r.dist)) { n++; if (!best || r.dist > best.r.dist) best = { p, r }; } }
   if (!(n >= 2 && best && best.p.duck && typeof best.p.duck === 'object')) return null;
   const c = careerOf(personKey(best.p.name), S.history);   // (that show is in the history: its Golden Loaf counts)
-  return { duck: best.p.duck, crown: true, rosette: rosetteTier(c ? c.wins : 1) };
+  return { duck: tidyDuck(Object.assign({}, best.p.duck)), crown: true, rosette: rosetteTier(c ? c.wins : 1) };
 }
 const DEMO = { cyc: -1, duck: null };
 // The running story for people joining the call: champion, record, the month's race, Bill's record. Rebuilt only
