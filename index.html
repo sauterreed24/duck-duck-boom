@@ -862,7 +862,7 @@ Object.assign(C.LINES, {
   dre_bonk: ['BONK! {duck} found the log the hard way!', '{duck} versus log. The log won.', '{duck} forgot to hop! That log is not moving.', 'Right into the log! {duck} will feel that tomorrow.', '{duck} met the log. The log was not on the agenda.'],
   dre_bigair: ['BIG AIR! {duck} is flying off the ski jump!', 'Look at {duck}! That is a cannon-worthy jump!', '{duck} sticks the ski jump! Ten out of ten!', '{duck} takes flight! The judges are on their feet!', '{duck} takes off! That duck is exceeding targets!'],
   dre_flop: ['BELLY FLOP! {duck} lands it flat!', 'Ooh. {duck} went up fine. The landing, less so.', '{duck} belly-flops off the ski jump! That stings.', 'A perfect zero for {duck} off the ski jump!', '{duck} belly-flops. Full points for commitment. None for anything else.'],
-  dre_surf: ["SURF'S UP! {duck} catches the wave!", '{duck} is SURFING! Look at that form!', 'Hang ten, {duck}! Riding the wave down the river!', '{duck} caught the wave! Free ride!', '{duck} is surfing! Somebody get that duck a sponsor!', "{duck} is riding the wave! Cowabunga!", "{duck} drops in on the wave! Radical!", "Look at {duck} go! Surfing like it is Friday afternoon!", "{duck} rides the curl! Somebody call a surf instructor!", "{duck} is on the wave! Zero paddling, maximum results!", "Wave caught by {duck}! Gnarly!", "{duck} rides the wave like it booked it in advance!", "Five stars from the river for that wave, {duck}!", "Check out {duck}, carving up that wave!", "{duck} takes the express wave! No meetings, just momentum!", "{duck} found a wave and is not giving it back!", "{duck} is riding that wave all the way to the weekend!", "The wave picked {duck}! Good choice, wave!", "{duck} on the wave! That is what we call working smarter!", "{duck} gets a free lift from the wave! The rest of you, keep paddling!", "{duck} is wave-riding! Somebody fetch a tiny surfboard!", "Up on the wave goes {duck}! Balance, {duck}, balance!", "{duck} just caught a ride! The wave did not even ask why!", "Wave incoming, and {duck} is on it! Beautiful timing!", "{duck} rides past the competition on that wave!", "Look at {duck} on that wave! Pure poetry in feathers!", "{duck} has the wave under control! Mostly! Somewhat!", "The river delivers a wave, and {duck} signs for it!", "{duck} hitches a ride on the wave! Excellent use of resources!", "{duck} catches a wave and a lucky break!"],
+  dre_surf: ["SURF'S UP! {duck} catches the wave!", '{duck} is SURFING! Look at that form!', 'Hang ten, {duck}! Riding the wave down the river!', '{duck} caught the wave! Free ride!', '{duck} is surfing! Somebody get that duck a sponsor!', "{duck} is riding the wave! Cowabunga!", "{duck} drops in on the wave! Radical!", "Look at {duck} go! Surfing like it is Friday afternoon!", "{duck} rides the curl! Somebody call a surf instructor!", "{duck} is on the wave! Zero paddling, maximum results!", "Wave caught by {duck}! Gnarly!", "{duck} rides the wave like it booked it in advance!", "Five stars from the river for that wave, {duck}!", "Check out {duck}, carving up that wave!", "{duck} takes the express wave! No meetings, just momentum!", "{duck} found a wave and is keeping it!", "{duck} is riding that wave all the way to the weekend!", "The wave picked {duck}! Good choice, wave!", "{duck} on the wave! That is what we call working smarter!", "{duck} lets the wave do the work! The rest of you, keep paddling!", "{duck} is wave-riding! Where did that duck learn this?", "Up on the wave goes {duck}! Balance, {duck}, balance!", "The wave scoops up {duck}! No questions asked!", "{duck} times the wave perfectly! Beautiful!", "{duck} rides past the competition on that wave!", "Look at {duck} on that wave! Pure poetry in feathers!", "{duck} has the wave under control! Mostly! Somewhat!", "The river delivers a wave, and {duck} signs for it!", "{duck} hitches a ride on the wave! Excellent use of resources!", "{duck} gets the wave and the good luck that comes with it!"],
   dre_wipeout: ['WIPEOUT! {duck} goes spinning across the ice!', '{duck} hit the ice and the ice hit back!', 'Slipped! {duck} is doing pirouettes out there!', '{duck} is skating. Not on purpose.', '{duck} wipes out on the ice. Graceful? No. Memorable? Absolutely.'],
   dre_turbo: ['TURBO PADDLE! {duck} found another gear!', 'Look at those feet go! {duck} is charging!', '{duck} just switched the afterburners on!', 'Here comes {duck}! Where did THAT come from?', 'Turbo! {duck} is paddling like the meeting ends at the finish line!', '{duck} just heard there is free pizza at the finish!'],
   dre_dive: ['{duck} has gone under! SUBMARINE!', 'Where did {duck} go? Underwater shortcut!', 'Dive, dive, dive! {duck} is taking the low road!', '{duck} disappears... and pops up way down the river!', '{duck} has gone under. Working from home, apparently.'],
@@ -9008,7 +9008,7 @@ function drawSalvoHUD(ctx, V, t) {
   if (ph === 'flight' && pb) {
     const lead = SV.lead && t > 1.2 ? SV.lead : null, ahead = lead || (n === 1 && t > 1.2 ? SV.front : null);
     drawOdometer(ctx, ahead ? Math.max(0, ahead.x) : 0);
-    if (lead && n > 1) { const fp = bigText() ? 32 : 26; ctx.font = font(fp); let label = 'IN FRONT: ' + lead.pl.name + ' · ' + lead.pl.duck.name; if (ctx.measureText(label).width > 700) label = 'IN FRONT: ' + lead.pl.name;   /* a long name keeps its size; the duck is on the board */ const w = Math.min(760, ctx.measureText(label).width + 36); rr(ctx, 960 - w / 2, 126, w, fp + 14, 14); fillStrokeLifted(ctx, '#fff8e6', 4, 4); txt(ctx, label, 960, 133 + fp / 2, { px: fp, color: OUT, sw: 0, maxW: w - 24 }); }
+    if (lead && n > 1) { const fp = bigText() ? 32 : 26; ctx.font = font(fp); let label = 'IN FRONT: ' + lead.pl.name + ' · ' + lead.pl.duck.name; if (ctx.measureText(label).width > 700) label = 'IN FRONT: ' + lead.pl.name;   /* a long name keeps its size; the duck is on the board */ const w = Math.min(760, ctx.measureText(label).width + 36); rr(ctx, 960 - w / 2, 126, w, fp > 26 ? 42 : 40, 14); fillStrokeLifted(ctx, '#fff8e6', 4, 4); txt(ctx, label, 960, 147, { px: fp, color: OUT, sw: 0, maxW: w - 24 }); }
     if (n > 1) drawChaseChip(ctx);
   }
   // countdown numbers
@@ -9141,17 +9141,16 @@ function drawSalvoBoard(ctx) {
     let nx = x + 56;
     if (two) { const pc = duckPortrait(pl.duck, 46, S.cond.friday ? 'party' : ''); ctx.drawImage(pc, x + 82 - pc.width / 2, cy - pc.height * 0.6 + 4); nx = x + 116; }
     const tm = teamOf(pl);
-    teamShape(ctx, tm.shape, nx + 8, two && !bigText() ? cy - 13 : cy, two ? 8 : Math.min(8, rh * 0.22)); ctx.fillStyle = tm.color; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = OUT; ctx.stroke();
+    teamShape(ctx, tm.shape, nx + 8, two ? cy - (bigText() ? 15 : 13) : cy, two ? 8 : Math.min(8, rh * 0.22)); ctx.fillStyle = tm.color; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = OUT; ctx.stroke();
     const dtxt = e.wait ? '' : e.live ? fmtFt(Math.max(0, e.dist)) : fmtFt(e.dist);
     ctx.font = font(npx); const dw = dtxt ? ctx.measureText(dtxt).width + 14 : 0;
     if (two && !bigText()) {
       txt(ctx, (pl.key === pick ? '★ ' : '') + pl.name, nx + 24, cy - 13, { px: npx, color: OUT, sw: 0, align: 'left', maxW: w - (nx - x) - 40 });
       txt(ctx, pl.duck.name, nx, cy + 15, { px: 22, minPx: 18, color: '#6b6577', sw: 0, align: 'left', maxW: w - (nx - x) - dw - 24, weight: 800 });
       if (dtxt) txt(ctx, dtxt, x + w - 18, cy + 15, { px: npx, color: e.live ? '#c22f1f' : OUT, sw: 0, align: 'right' });
-    } else if (two) {   // (trial 'bigtext': one line, the player's name and the number, big; the portrait stays)
-      ctx.font = font(32); const dw2 = dtxt ? ctx.measureText(dtxt).width + 14 : 0;
-      txt(ctx, (pl.key === pick ? '★ ' : '') + pl.name, nx + 24, cy + 1, { px: 34, minPx: 34, color: OUT, sw: 0, align: 'left', maxW: w - (nx - x) - dw2 - 40 });
-      if (dtxt) txt(ctx, dtxt, x + w - 18, cy + 1, { px: 32, color: e.live ? '#c22f1f' : OUT, sw: 0, align: 'right' });
+    } else if (two) {   // (trial 'bigtext': the player's name big across the row, the number big under it; the portrait stays)
+      txt(ctx, (pl.key === pick ? '★ ' : '') + pl.name, nx + 24, cy - 15, { px: 34, minPx: 32, color: OUT, sw: 0, align: 'left', maxW: w - (nx - x) - 34 });
+      if (dtxt) txt(ctx, dtxt, x + w - 18, cy + 18, { px: 32, color: e.live ? '#c22f1f' : OUT, sw: 0, align: 'right' });
     } else {
       txt(ctx, (pl.key === pick ? '★ ' : '') + pl.name, nx + 22, cy + 1, { px: npx, color: OUT, sw: 0, align: 'left', maxW: w - (nx - x) - dw - 44 });
       if (dtxt) txt(ctx, dtxt, x + w - 18, cy + 1, { px: npx, color: e.live ? '#c22f1f' : OUT, sw: 0, align: 'right' });
@@ -10299,27 +10298,26 @@ function drawDerbyBoard(ctx) {
     txt(ctx, e.wait ? '·' : String(e.rank), x + 30, cy, { px: npx + 2, color: OUT, sw: 0 });
     const mv = running && e.live ? DBB.mv[e.pl.key] : null, ma = mv ? 1 - (S.rt - mv.t) / 1.6 : 0;
     if (ma > 0) {   // ▲ gained places, ▼ lost them (with portraits: in the free corner on the name line, with the count)
-      const one = !two || bigText(), s = two ? 8 : Math.min(7, rh * 0.2), ax = one ? x + 50 : x + w - 44, ay = one ? cy : cy - 13, d = mv.up ? -1 : 1, col = mv.up ? '#2fae4e' : '#e8412c';
+      const big = two && bigText(), s = two ? 8 : Math.min(7, rh * 0.2), ax = big ? x + 132 : two ? x + w - 44 : x + 50, ay = big ? cy + 18 : two ? cy - 13 : cy, d = mv.up ? -1 : 1, col = mv.up ? '#2fae4e' : '#e8412c';
       ctx.save(); ctx.globalAlpha = clamp(ma * 2, 0, 1);
       ctx.beginPath(); ctx.moveTo(ax - s, ay - d * s * 0.6); ctx.lineTo(ax + s, ay - d * s * 0.6); ctx.lineTo(ax, ay + d * s * 0.9); ctx.closePath();
       ctx.fillStyle = col; ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = OUT; ctx.stroke();
-      if (!one) txt(ctx, String(mv.k), ax + 14, ay + 1, { px: 22, color: col, sw: 0, align: 'left' });
+      if (two) txt(ctx, String(mv.k), ax + 14, ay + 1, { px: big ? 28 : 22, color: col, sw: 0, align: 'left' });
       ctx.restore();
     }
     let nx = x + 56;
     if (two) { const pc = duckPortrait(pl.duck, 46, S.cond.friday ? 'party' : ''); ctx.drawImage(pc, x + 82 - pc.width / 2, cy - pc.height * 0.6 + 4); nx = x + 116; }
     const tm = teamOf(pl);
-    teamShape(ctx, tm.shape, nx + 8, two && !bigText() ? cy - 13 : cy, two ? 8 : Math.min(8, rh * 0.22)); ctx.fillStyle = tm.color; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = OUT; ctx.stroke();
+    teamShape(ctx, tm.shape, nx + 8, two ? cy - (bigText() ? 15 : 13) : cy, two ? 8 : Math.min(8, rh * 0.22)); ctx.fillStyle = tm.color; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = OUT; ctx.stroke();
     const dtxt = e.wait ? '' : e.settled ? fmtSecs(e.time, tie(e)) : (running && DBB.gaps && DBB.gaps[e.pl.key]) || '';
     ctx.font = font(npx); const dw = dtxt ? ctx.measureText(dtxt).width + 14 : 0;
     if (two && !bigText()) {
       txt(ctx, (pl.key === pick ? '★ ' : '') + pl.name, nx + 24, cy - 13, { px: npx, color: OUT, sw: 0, align: 'left', maxW: w - (nx - x) - 84 });
       txt(ctx, pl.duck.name, nx, cy + 15, { px: 22, minPx: 18, color: '#6b6577', sw: 0, align: 'left', maxW: w - (nx - x) - dw - 24, weight: 800 });
       if (dtxt) txt(ctx, dtxt, x + w - 18, cy + 15, { px: npx, color: e.live ? '#c22f1f' : OUT, sw: 0, align: 'right' });
-    } else if (two) {   // (trial 'bigtext': one line, the player's name and the number, big; the portrait stays)
-      ctx.font = font(32); const dw2 = dtxt ? ctx.measureText(dtxt).width + 14 : 0;
-      txt(ctx, (pl.key === pick ? '★ ' : '') + pl.name, nx + 24, cy + 1, { px: 34, minPx: 34, color: OUT, sw: 0, align: 'left', maxW: w - (nx - x) - dw2 - 40 });
-      if (dtxt) txt(ctx, dtxt, x + w - 18, cy + 1, { px: 32, color: e.live ? '#c22f1f' : OUT, sw: 0, align: 'right' });
+    } else if (two) {   // (trial 'bigtext': the player's name big across the row, the number big under it; the portrait stays)
+      txt(ctx, (pl.key === pick ? '★ ' : '') + pl.name, nx + 24, cy - 15, { px: 34, minPx: 32, color: OUT, sw: 0, align: 'left', maxW: w - (nx - x) - 34 });
+      if (dtxt) txt(ctx, dtxt, x + w - 18, cy + 18, { px: 32, color: e.live ? '#c22f1f' : OUT, sw: 0, align: 'right' });
     } else {
       txt(ctx, (pl.key === pick ? '★ ' : '') + pl.name, nx + 22, cy + 1, { px: npx, color: OUT, sw: 0, align: 'left', maxW: w - (nx - x) - dw - 44 });
       if (dtxt) txt(ctx, dtxt, x + w - 18, cy + 1, { px: npx, color: e.live ? '#c22f1f' : OUT, sw: 0, align: 'right' });
@@ -10387,9 +10385,9 @@ function primary(fromPointer) {
 // a saved duck whose colour the game does not have (damaged data) is drawn in colours it has: a bad colour index made
 // every frame throw (a frozen show, or a title that never came up). Only looks: a colour never changes a distance.
 function tidyDuck(d) {
-  const n = C.COLORS.length, ok = v => Number.isInteger(v) && v >= 0 && v < n;
+  const n = C.COLORS.length, ok = v => v != null && v !== '' && !!C.COLORS[v];   // (a colour saved as text, "3", always worked: it stays)
   if (!ok(d.color)) d.color = 0;
-  if (!ok(d.color2)) d.color2 = (d.color + 3) % n;
+  if (!ok(d.color2)) d.color2 = (+d.color + 3) % n;
   return d;
 }
 function tidyShow(c) {
