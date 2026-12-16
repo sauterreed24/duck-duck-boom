@@ -66,9 +66,10 @@ measured, train seeds (held-out in brackets where it was run).
 | 13c | Phone setup (`eval/phone.js`): volume slider thumbs under a finger on a sideways iPhone (red inside of the thumb, px); an empty roster shows where to type names without scrolling (iPhone sideways and upright, Pixel 7, iPad) | onboarding / platform | ≥ 24 px; 4/4 | 4 px; 0/4 | **24 px (27 after the review's bigger thumb, see Log); 4/4** |
 | 14 | Duck Race, whose duck is whose (`eval/run.js`, from the name tags actually drawn; 4 twelve-duck and 2 thirty-duck races): the typical duck's share of its time in the picture with its name up; the longest stretch any duck goes without it; tags gone in under a second, per race | experience | n12 ≥ 0.5, ≤ 20 s, ≤ 3; nobody never named | n12 0.19, 63 s, 10.5; n30 0.11, 54 s, 25.5 (held-out: n12 0.27, 53 s, 10.3; n30 0.12, 61 s, 38.5, one duck never named) | **n12 0.71, 8.2 s, 0.25; n30 0.37, 13 s, 7** (held-out: n12 0.72, 11 s, 0.75; n30 0.41, 11 s, 8.5; nobody never named). The price, a duck under another duck's tag: n12 0.05 → 0.09 of the time, n30 0.11 (ten ducks, all tagged: 0.12 to 0.17) |
 | 15 | Duck Race, Bill and the call-outs (`eval/run.js`, the row-14 races): lines said twice in a race; his longest silence, gun to result; captions cut off; lines about a duck that do not say whose; river events with no call-out drawn at that duck while it swam; least room round IN FRONT on the river map | experience | 0; ≤ 8 s; 0; 0; no worse; ≥ 8 px | first asked in round 9: 0; 6.8 s; 0; 0/97; 5/381; −38 px with long names | 0; 6.8 s; 0; 0/97; 5/381; **97 px** (26 px with six very long names) |
-| 16 | Freshness, a daily show (`eval/run.js`, round 10; corrected after the review to real shows kept in the history, and to a page of its own): one team's weekday shows, two fortnights per game in different seasons (one fortnight of 8 days, cannon, with `--quick`); for each show from the fifth, the share of Bill's lines that reached his bar which the team heard in the four shows before (median over shows, worst show alongside); lines per show | experience / replayability | median ≤ 0.15 (both games); lines per show no fewer | cannon 0.38, worst 0.53 (held-out 0.37, worst 0.71); river 0.42, worst 0.58 (0.39, worst 0.67); 20.5 / 32.6 lines (20.9 / 32.15) | **cannon 0.00, worst 0.11 (0.05, worst 0.14); river 0.09, worst 0.13 (0.09, worst 0.16)**; 20.5 / 32.6 lines (20.9 / 32.15): unchanged |
+| 16 | Freshness, a daily show (`eval/run.js`, round 10; corrected after the review to real shows kept in the history, and to a page of its own): one team's weekday shows, two fortnights per game in different seasons (one fortnight of 8 days, cannon, with `--quick`); for each show from the fifth, the share of Bill's lines that reached his bar which the team heard in the four shows before (median over shows, worst show alongside); lines per show. Noise (round 11): about ±0.03 on the median and ±0.15 lines, from the clock a show starts at | experience / replayability | median ≤ 0.15 (both games); lines per show no fewer | cannon 0.38, worst 0.53 (held-out 0.37, worst 0.71); river 0.42, worst 0.58 (0.39, worst 0.67); 20.5 / 32.6 lines (20.9 / 32.15) | cannon 0.00, worst 0.11 (0.05, worst 0.14); **river 0.00, worst 0.06 (0.03, worst 0.09)** (round 11; round 10 0.09); 20.5 / 32.6 lines (20.9 / 32.2) |
+| 17 | Names on a phone (`eval/phone.js`, round 11): one frame mid-show, 12 ducks, sideways iPhone 13: texts naming a player or a duck that reach the screen at 10 px or more (CSS px, through every transform) | readability / platform | ≥ 0.95 | cannon 1/30, river 1/24 (smallest 5.7 px) | unchanged by default; **trial `bigtext` 18/18, 12/12** (smallest 10.1 px) |
 | 13d | Phone river (`eval/phone.js`): what a finger follows a duck with, twelve ducks mid-race on a sideways iPhone | platform | measurement | n/a | the duck 27 px, its board row 21 px, its name tag 12 px |
-| 8 | Robustness: page errors; `eval/play.js` (25 checks since session 5, 27 since round 10); `eval/race.js` (47 checks since session 6, 53 since round 9); `eval/fuzz.js` (the random host, round 9); `DDB.selfTest()` (57 checks, run by `eval/run.js` since session 6); one-by-one shows reach the crowning; the same suites on GitHub for every pull request | robustness | 0; all; all; pass; all; green | 0; 16/16; n/a; pass; 2/2; no automatic run | 0; **27/27**; 53/53; pass; 2/2; green (four jobs); random host: see round 9 |
+| 8 | Robustness: page errors; `eval/play.js` (25 checks since session 5, 27 since round 10); `eval/race.js` (47 checks since session 6, 53 since round 9); `eval/fuzz.js` (the random host, round 9); `DDB.selfTest()` (57 checks, run by `eval/run.js` since session 6); one-by-one shows reach the crowning; the same suites on GitHub for every pull request | robustness | 0; all; all; pass; all; green | 0; 16/16; n/a; pass; 2/2; no automatic run | 0; **27/27**; 53/53; pass (58 checks since round 11); 2/2; green (four jobs); random host: see round 9 |
 | 9 | Contrast: worst text-on-team-colour pair drawn in a flight (WCAG ratio) | accessibility | ≥ 3.0 | 2.25 (white on orange) | **4.36** |
 | 10 | Events told: distance-changing events whose duck got a call-out drawn while it was in the picture, a big impact caption naming it, or a Bill line naming it, within ~2 s (6 rendered shows) | readability (guard) | no worse | 0.982 (0.966) | 0.982 (0.966) |
 | 11 | Results readability: highlight rows (and the copied results' highlight) that say whose duck each mentioned duck is; rows cut off (2-line limit) | experience | ≥ 0.95; 0 cut | 0.00, 0.00; 0 cut | **1.00, 1.00** (1.00); 0 cut (also with 40-character names). Award cards naming another duck that say whose: 0/15 → **15/15** (16/16), 0 cut |
@@ -103,7 +104,7 @@ enforce the phone autoplay rule, so the session 4 fix could not be shown failing
    would hold a called duck's name for the call-out's whole life instead of capping.
 10. Duck Race talk: 5 of 381 river events get no call-out drawn at their duck (the per-frame call-out limit in big
     fields). A one-by-one show reloaded after its last duck goes straight to the results (the other two modes return
-    to the launch screen); a damaged `duck.color2` in a saved show in progress still throws on resume.
+    to the launch screen). (The damaged duck colour on resume: fixed in round 11.)
 11. GitHub's run does not enforce the scorecard's targets (they need many seeds and a quiet machine). A cheap
     version: fail when check 14 or checks 1, 2 and 5 miss their targets on the quick seed set.
 12. One check leans on the wall clock and could fail on a slow machine without a bug: the Duck Race draw-cost ratio (forty ducks under 2.5 times twelve, measured 1.5).
@@ -111,12 +112,13 @@ enforce the phone autoplay rule, so the session 4 fix could not be shown failing
 
 15. Memory details (round 10 review, accepted): it is kept per pool, so the two feather lines both games share count
     separately; an abandoned reveal ("Edit names") takes one of the 20 places.
-13. River freshness (check 16, round 10): what still repeats is Bill's surf call. He calls 3 to 5 surfers a race
-    (an eighth of his lines) from 15 lines. Calling the first surfer of each wave and leaving the rest to the
-    call-outs would free his airtime too; a commentary-routing change, so measure Bill's blocked lines first.
-14. Text size on a phone (seen in round 10's screenshots, not yet measured): on a sideways iPhone the stage is drawn at
-    about a third of its size, so the leaderboard's duck names are roughly 5 px and Bill's bar about 11 px. A
-    `?try=` with a bigger HUD on small screens, and a text-size check across every screen, is a candidate trial.
+13. River freshness: done in round 11 (30 surf lines). What repeats now is rare: a kaboom or a dive every few weeks.
+14. Text size on a phone: trial `bigtext` (round 11) covers the show. Not yet measured: the reveal cards, the
+    results, the podium, the Waddle of Fame on a phone; and 13 to 40 ducks, where the board's rows are one line at
+    18 to 28 px whether the trial is on or not.
+16. Check 16 noise (round 11): the clock a show starts at shifts Bill's timing (float rounding), so the same game reads
+    0.06 to 0.09 on the river. Re-basing the bot's clock at every show would remove it; it would also change every
+    timing-based number once.
 
 ## Alternatives
 - **A′, player's name written into Bill's line** ("Whiteboard (Cyrus) bounced right back!"): scored the same as the
@@ -125,6 +127,9 @@ enforce the phone autoplay rule, so the session 4 fix could not be shown failing
 - **Storage-free line rotation** (round 10, not built): each pool in a fixed order, each show starting at the day
   number. No new saved key, but worse than random for pools said several times a show, and two shows on one day
   would hear the same lines. Revisit only if a saved key ever becomes a problem.
+- **Fewer surf calls** (round 11): A, one surfer called per 8 s of race; B, no river event kind twice within 10 s.
+  Both took the river's repeats to 0.00, but Bill said 0.5 and 1.1 lines fewer a show. Revisit if Bill's airtime is
+  ever wanted for something else (they free it).
 - **B, Bill's roll call for quiet ducks:** a fine idea if Bill ever has spare airtime (he doesn't today).
 
 ## Strategy
@@ -466,6 +471,23 @@ machine). Played both games on an emulated sideways iPhone. What I found:
   about 0.03 (median) and 0.15 lines a show are noise; the scorecard's own page and fixed order keep it repeatable.
 
 Candidates, predictions first:
+- **D, damaged colours** (Backlog 10): saved ducks get valid colour indices when a show is loaded (`tidyDuck` in
+  `tidyShow`, and the title's champion). Predicted: resume works, nothing else moves. Measured: resuming a damaged show
+  throws on main and works with the fix (both games, a real reload); damaged Last results did not crash main after a
+  reload either, so that part is only a precaution. New self-test check, fails on main: self test 57 → **58**. **Kept.**
+- **Surf calls, three versions** (Backlog 13). Predicted for routing (A, B): river check 16 0.09 → ~0.04, about one
+  Bill line fewer a race. A: Bill calls one surfer per 8 s of race; B: no event kind twice within 10 s. C: no
+  routing, 15 more surf lines (15 → 30). Measured (train): A **0.00** but 32.1 lines a show, B **0.00** but 31.5
+  (base 32.6): both beyond the noise, and check 16's guard is "lines per show no fewer". C **0.00** (worst 0.13 →
+  0.06), 32.6 lines, every other check identical; held-out **0.09 → 0.03** (worst 0.16 → 0.09), 32.2 lines (32.15).
+  **C kept**; A and B under Alternatives.
+- **Trial `bigtext`** (look, the owner's device; bolder): only where the stage is drawn small (`VIEW.scale < 0.55`),
+  the tags (25 → 32 px), the IN FRONT chip, the chip on Bill's bar and the board's rows (one line: the player's name
+  34 px, the number 32 px; the duck's name left out, its portrait stays) are drawn bigger. Predicted: check 17 from
+  ~0.03 to ≥ 0.9, off identical. Measured: on, cannon **18/18**, river **12/12** (smallest 10.1 px); off, identical
+  to main (1/30, 1/24); tap targets unchanged (143/143), river tags 12 → 14 px. A laptop is never affected (the
+  evaluator's 1280×720 page is 0.67). My first version kept two lines on the board: the number under an empty space,
+  and "Ada Lovelace" shrank to "Ada Lo…" at 8 px: it now keeps 34 px and cuts the name short.
 ## Playtest notes
 (None yet. Add what the owner says after trying it, with dates.)
 
@@ -474,6 +496,7 @@ Candidates, predictions first:
 |---|---|---|---|---|
 | sideways | add `?try=sideways` to the link, phone held upright | session 4 | the show turned to fill an upright phone (rotation lock on or off) vs. the strip with the "turn sideways" note | open |
 | previously | add `?try=previously` to the link; needs a real (not practice) show finished before | round 10 | the reveal opening with "Last time on Duck Duck BOOM!" and the last show's best story vs. "Let's meet today's ducks!" | open |
+| bigtext | add `?try=bigtext` to the link on a phone (a laptop never changes) | round 11 | the names on the board, the tags and the chips big enough to read, the board without the ducks' names, vs. today's small two-line rows | open |
 
 ## Decisions for me
 1. **Closer finishes?** (tension) The distance spread is long-tailed (p90 ≈ 2,700 ft, p99 ≈ 4,400 ft), so the winner
