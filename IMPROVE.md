@@ -67,7 +67,7 @@ measured, train seeds (held-out in brackets where it was run).
 | 14 | Duck Race, whose duck is whose (`eval/run.js`, from the name tags actually drawn; 4 twelve-duck and 2 thirty-duck races): the typical duck's share of its time in the picture with its name up; the longest stretch any duck goes without it; tags gone in under a second, per race | experience | n12 ≥ 0.5, ≤ 20 s, ≤ 3; nobody never named | n12 0.19, 63 s, 10.5; n30 0.11, 54 s, 25.5 (held-out: n12 0.27, 53 s, 10.3; n30 0.12, 61 s, 38.5, one duck never named) | **n12 0.71, 8.2 s, 0.25; n30 0.37, 13 s, 7** (held-out: n12 0.72, 11 s, 0.75; n30 0.41, 11 s, 8.5; nobody never named). The price, a duck under another duck's tag: n12 0.05 → 0.09 of the time, n30 0.11 (ten ducks, all tagged: 0.12 to 0.17) |
 | 15 | Duck Race, Bill and the call-outs (`eval/run.js`, the row-14 races): lines said twice in a race; his longest silence, gun to result; captions cut off; lines about a duck that do not say whose; river events with no call-out drawn at that duck while it swam; least room round IN FRONT on the river map | experience | 0; ≤ 8 s; 0; 0; no worse; ≥ 8 px | first asked in round 9: 0; 6.8 s; 0; 0/97; 5/381; −38 px with long names | 0; 6.8 s; 0; 0/97; 5/381; **97 px** (26 px with six very long names) |
 | 16 | Freshness, a daily show (`eval/run.js`, round 10; corrected after the review to real shows kept in the history, and to a page of its own): one team's weekday shows, two fortnights per game in different seasons (one fortnight of 8 days, cannon, with `--quick`); for each show from the fifth, the share of Bill's lines that reached his bar which the team heard in the four shows before (median over shows, worst show alongside); lines per show. Noise (round 11): about ±0.03 on the median and ±0.15 lines, from the clock a show starts at | experience / replayability | median ≤ 0.15 (both games); lines per show no fewer | cannon 0.38, worst 0.53 (held-out 0.37, worst 0.71); river 0.42, worst 0.58 (0.39, worst 0.67); 20.5 / 32.6 lines (20.9 / 32.15) | cannon 0.00, worst 0.11 (0.05, worst 0.14); **river 0.00, worst 0.06 (0.03, worst 0.09)** (round 11; round 10 0.09); 20.5 / 32.6 lines (20.9 / 32.2) |
-| 17 | Names on a phone (`eval/phone.js`, round 11): one frame mid-show, 12 ducks, sideways iPhone 13: texts naming a player or a duck that reach the screen at 10 px or more (CSS px, through every transform) | readability / platform | ≥ 0.95 | cannon 1/30, river 1/24 (smallest 5.7 px) | unchanged by default; **trial `bigtext` 18/18, 12/12** (smallest 10.1 px) |
+| 17 | Names on a phone (`eval/phone.js`, round 11, corrected after the review): one frame mid-show, 12 ducks, sideways iPhone 13: players whose name reaches the screen readable somewhere (10 CSS px or more through every transform, whole or cut to no fewer than 6 letters); ducks named readably alongside | readability / platform | 12/12 | cannon 0/12, river 0/12 (best showing 8.5 px; long names 6.3 px) | unchanged by default; **trial `bigtext` 12/12, 12/12** (smallest 10.1 px, long names too); ducks ≤ 2/12 either way |
 | 13d | Phone river (`eval/phone.js`): what a finger follows a duck with, twelve ducks mid-race on a sideways iPhone | platform | measurement | n/a | the duck 27 px, its board row 21 px, its name tag 12 px |
 | 8 | Robustness: page errors; `eval/play.js` (25 checks since session 5, 27 since round 10); `eval/race.js` (47 checks since session 6, 53 since round 9); `eval/fuzz.js` (the random host, round 9); `DDB.selfTest()` (57 checks, run by `eval/run.js` since session 6); one-by-one shows reach the crowning; the same suites on GitHub for every pull request | robustness | 0; all; all; pass; all; green | 0; 16/16; n/a; pass; 2/2; no automatic run | 0; **27/27**; 53/53; pass (58 checks since round 11); 2/2; green (four jobs); random host: see round 9 |
 | 9 | Contrast: worst text-on-team-colour pair drawn in a flight (WCAG ratio) | accessibility | ≥ 3.0 | 2.25 (white on orange) | **4.36** |
@@ -116,6 +116,10 @@ enforce the phone autoplay rule, so the session 4 fix could not be shown failing
 14. Text size on a phone: trial `bigtext` (round 11) covers the show. Not yet measured: the reveal cards, the
     results, the podium, the Waddle of Fame on a phone; and 13 to 40 ducks, where the board's rows are one line at
     18 to 28 px whether the trial is on or not.
+17. Other damaged duck fields (round 11 review) still throw while that duck is on screen: rarity on the reveal card,
+    base/legendary/stats in one-by-one mode, a null name in Bill's caption update (outside the frame's try).
+18. Trial `bigtext` leaves one-by-one mode's board small, and the reveal, results and podium are not measured on a
+    phone yet; the duck names stay unreadable on a phone with or without it.
 16. Check 16 noise (round 11): the clock a show starts at shifts Bill's timing (float rounding), so the same game reads
     0.06 to 0.09 on the river. Re-basing the bot's clock at every show would remove it; it would also change every
     timing-based number once.
@@ -137,12 +141,13 @@ enforce the phone autoplay rule, so the session 4 fix could not be shown failing
 |---|---|---|---|
 | Readability (who is who on screen) | 7 (A, A′, B3′, H1, C1, U1; T1 the Duck Race's tags, with their cost measured after the review) | 6 | Cheap, large measured gains; found by reading screenshots of every screen. Session 2's gain was smaller (one screen left) |
 | Onboarding (first-time host) | 3 (round 10: T1 "tap" on a touch screen) | 3 | Found by playing from an empty browser; session 3's sample show was the bolder one |
-| Measurement fixes | 7 (round 10: check 16 played practice shows) | 7 | Found by screenshotting a "miss" before treating it as a game problem; round 10's by the independent review |
+| Measurement fixes | 8 (round 10: check 16 played practice shows; round 11: check 17 counted texts) | 8 | Found by screenshotting a "miss" before treating it as a game problem; round 10's by the independent review |
 | Accessibility (contrast) | 1 | 1 | Found by measuring every text-on-colour pair drawn |
 | Commentary routing (Bill) | 1 | 0 | Bill's channel is saturated; route new information visually instead |
-| Platform: phone (the owner's playtest device) | 9 (sound, touch controls, upright hint, sideways trial; phone roster, Pause on every screen; empty roster, slider thumbs, sound on silent) | 8 + 1 trial | Found by playing on an emulated phone, touch only. Measuring tap targets first (round 5) turned "the roster is small" into a number with a target. Each phone round's review still found defects (6, 6, 5 in session 5, none blocking): reviews pay. Gains are getting smaller and more of them need the owner's phone |
+| Platform: phone (the owner's playtest device) | 10 (sound, touch controls, upright hint, sideways trial; phone roster, Pause on every screen; empty roster, slider thumbs, sound on silent; round 11: bigtext trial) | 8 + 2 trials | Found by playing on an emulated phone, touch only. Measuring tap targets first (round 5) turned "the roster is small" into a number with a target. Each phone round's review still found defects (6, 6, 5 in session 5, none blocking): reviews pay. Gains are getting smaller and more of them need the owner's phone |
+| Robustness (damaged saved data) | 1 (round 11: a bad duck colour froze a resumed show) | 1 | Found in the backlog (a fuzz finding from round 9); a field-by-field probe found the rest |
 | Engineering (the tests run by themselves) | 1 (round 8: `npm test`, GitHub Actions, the scorecard run fails on breakage) | 1 | Found by asking what stood between a commit and the live Play link: nothing did |
-| Content and freshness (a daily audience) | 3 (round 10: F1 memory, F2 new lines, the review's 9 champion lines) + 1 trial (`previously`) | 3 | Found by asking what a returning team hears, measured over two weeks of shows: the biggest single gain in several rounds, from an area never looked at. The review found three paths my hooks missed (podium quip, sample show, practice week) |
+| Content and freshness (a daily audience) | 4 (round 10: F1 memory, F2 new lines, the review's 9 champion lines; round 11: 15 surf lines, beating two routing versions) + 1 trial (`previously`) | 4 | Found by asking what a returning team hears, measured over two weeks of shows: the biggest single gain in several rounds, from an area never looked at. The review found three paths my hooks missed (podium quip, sample show, practice week) |
 | Tuning / mechanics / balance | 0 | 0 | Balance changes would make old pond records incomparable: owner decision |
 
 ## Playbook (confirmed in session 2 unless marked provisional)
@@ -206,6 +211,12 @@ enforce the phone autoplay rule, so the session 4 fix could not be shown failing
   until check 16 got a page of its own). (provisional)
 - Before hooking "what reached the screen", list every place the lines are drawn (Bill's bar, bubbles, podium quips)
   and every way a show starts (real, practice, sample, resumed). (provisional)
+- A check of what a person needs counts people, not drawn texts: a text count is gamed by cutting or deleting
+  labels (round 11). And a new check gets a copy that games it, not only one that breaks it. (provisional)
+- "Identical when off" is a pixel diff at the stage's full size (1920×1080): at 1280×720 or on a phone a 1 px move
+  rounds away (round 11). (provisional)
+- Two numbers from the same game can differ by the clock a show starts at: check 16 moves ±0.03 that way. Compare
+  versions with the same procedure, and treat smaller differences as noise. (provisional)
 - A new line in a sequence pushes the ones after it: count what still reaches the screen with a prompt host, on and
   off (round 10: an extra opener cost the Pond Forecast). (provisional)
 - A new invariant test, or playthrough check, must fail on a deliberately broken copy: session 2's first highlight
@@ -486,8 +497,38 @@ Candidates, predictions first:
   34 px, the number 32 px; the duck's name left out, its portrait stays) are drawn bigger. Predicted: check 17 from
   ~0.03 to ≥ 0.9, off identical. Measured: on, cannon **18/18**, river **12/12** (smallest 10.1 px); off, identical
   to main (1/30, 1/24); tap targets unchanged (143/143), river tags 12 → 14 px. A laptop is never affected (the
-  evaluator's 1280×720 page is 0.67). My first version kept two lines on the board: the number under an empty space,
-  and "Ada Lovelace" shrank to "Ada Lo…" at 8 px: it now keeps 34 px and cuts the name short.
+  evaluator's 1280×720 page is 0.67; but a browser window narrower than about 1,056 px is small too). (Numbers in this
+  item are from check 17's first version; see the review.)
+
+**Independent review** (a separate agent, the commits only). Confirmed sound: the trial never changes a distance, a
+time, Bill's lines or saved data; off, the river, one-by-one mode and 40 ducks draw pixel for pixel as before; the
+colour fix leaves valid ducks alone; the surf lines' tone, placeholders and blocklist. Found, and fixed:
+1. *The trial cut board names to stubs* ("Per…", Bill's pick as "★ B…") in my one-line rows: the rows are two lines
+   again, the name across the whole row (34 px, never under 32), the number and the river's place arrow under it.
+2. *Check 17 measured texts, not players*: a stub counted as readable, names under 3 letters were never measured, and
+   leaving the duck names out shrank its denominator (part of "1/30 → 18/18"). Corrected in its own commit: per
+   player, is the name somewhere in the frame at ≥ 10 px, whole or cut to ≥ 6 letters. Main **0/12** both games
+   (short and long names); the trial **12/12** both games, both rosters (smallest 10.1 px). Duck names stay
+   unreadable either way (at most 2/12): said on the card. Now printed by the scorecard.
+3. *Off was not pixel-identical*: the cannon's IN FRONT label moved 1 px (407 of 800 frames at 1920×1080; rounding hid
+   it at 1280×720 and on the phone). Fixed; re-checked with the reviewer's pixel diff: 0 of 800 frames differ, both
+   games, desktop and phone.
+4. *The river's place arrows* hit two-digit ranks: now under the name by the portrait, with the count.
+5. Smaller: the trial's IN FRONT box touched call-outs (lowered); a colour saved as text ("3") always drew and was
+   being repainted (kept now); six surf lines echoed other lines ("not giving it back", "Wave incoming…", four
+   free-ride variants): reworded.
+Accepted, in the backlog: other damaged duck fields still throw while that duck is on screen (rarity on the reveal
+card, base/legendary/stats in one-by-one mode, a null name in Bill's caption update); one-by-one mode's board stays
+small with the trial.
+
+Process notes (why things went wrong this round):
+- Check 17's first version measured what was easy to hook (texts) instead of what the player needs (each person's
+  name, readable). I proved it failed on main but never tried to make it pass wrongly: a stub and a deleted label
+  both did. Next round: for a new check, also build a copy that games it.
+- "Identical when off" was checked at 1280×720 and on the phone only; a 1 px move hid in the rounding. The reviewer's
+  pixel diff at 1920×1080 (`scratchpad/review11/diff.js`) is the better test; it belongs in the evaluator.
+- The surf repeats looked like a routing problem (Backlog 13 said so); the content answer won. Measuring the guard
+  (lines per show) for every version settled it.
 ## Playtest notes
 (None yet. Add what the owner says after trying it, with dates.)
 
