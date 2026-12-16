@@ -9,7 +9,7 @@
 const { openGame } = require('./harness');
 
 const DAY = '2026-06-17', SEED = 0x5EED1234;
-const NAMES = ['Ada', 'Bo', 'Cy', 'Dee', 'Eli', 'Fay', 'Gus', 'Hal', 'Ivy', 'Jo', 'Kit', 'Lu'];
+const NAMES = process.env.DDB_NAMES ? process.env.DDB_NAMES.split(',') : ['Ada', 'Bo', 'Cy', 'Dee', 'Eli', 'Fay', 'Gus', 'Hal', 'Ivy', 'Jo', 'Kit', 'Lu'];   // (DDB_NAMES=a,b,... for another roster)
 
 // Text size on the phone (check 17): every text drawn in one frame, at the size it reaches the screen (CSS px: the
 // font's px through the canvas transform, the backing store's scale and the stage's scale). Texts that name a player or
@@ -31,12 +31,14 @@ async function textSizes(page) {
       }
     }
     window._ddbTexts = []; EVAL.step(true); const all = window._ddbTexts; window._ddbTexts = null;
-    const names = []; for (const pl of S.race.players) names.push(pl.name, pl.duck.name);
-    const names2 = names.filter(n => n.length >= 3);
-    const isName = s => { const c = s.replace(/…$/, '').trim(); return names2.some(n => s.includes(n) || (s.endsWith('…') && c.length >= 3 && n.startsWith(c))); };
-    const nm = all.filter(x => isName(x.s)), r1 = v => Math.round(v * 10) / 10;
-    const small = nm.filter(x => x.px < 10);
-    return { n: nm.length, min: nm.length ? r1(Math.min(...nm.map(x => x.px))) : null, ok: nm.length - small.length, smallest: small.sort((a, b) => a.px - b.px).slice(0, 4).map(x => x.s.slice(0, 22) + ' ' + r1(x.px)) };
+    // per player: is their name somewhere in this frame at 10 px or more, whole or cut short to no fewer than 6
+    // letters ("Persephone…" reads, "Per…" does not)? Names match as whole words, short ones too ("Bo", "Jo").
+    const esc = t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), r1 = v => Math.round(v * 10) / 10;
+    const seen = (name, x) => { const t = x.s; if (new RegExp('(^|[^\\w])' + esc(name) + '($|[^\\w])').test(t)) return 'whole'; const m = /([^\s★·:]+(?: [^\s★·:]+)*)…$/.exec(t); if (!m) return null; const c = m[1].trim(); return c.length >= 2 && name.startsWith(c) ? (c.length >= Math.min(6, name.length) ? 'whole' : 'stub') : null; };
+    const pls = S.race.players, rows = pls.map(pl => { let best = null, stub = false; for (const x of all) { const k = seen(pl.name, x); if (!k) continue; if (k === 'stub') { stub = true; continue; } if (best == null || x.px > best) best = x.px; } return { name: pl.name, px: best, stub }; });
+    const ok = rows.filter(r => r.px != null && r.px >= 10);
+    const ducks = pls.map(pl => { let b = null; for (const x of all) if (seen(pl.duck.name, x) === 'whole' && (b == null || x.px > b)) b = x.px; return b; });
+    return { n: pls.length, ok: ok.length, min: r1(Math.min(...rows.map(r => r.px == null ? 0 : r.px))), stubs: rows.filter(r => r.stub && !(r.px >= 10)).length, smallest: rows.filter(r => !(r.px >= 10)).sort((a, b) => (a.px || 0) - (b.px || 0)).slice(0, 4).map(r => r.name + ' ' + (r.px == null ? 'nowhere' : r1(r.px))), duckOk: ducks.filter(v => v != null && v >= 10).length };
   });
 }
 async function targets() {
@@ -128,11 +130,13 @@ async function nameBox() {
   }
   return out;
 }
-module.exports = { targets, sliderThumbs, nameBox };
+// check 17's line, as the scorecard prints it too
+function text17(k, t) { return '17 phone names ' + k + ', 12 ducks mid-show on a sideways iPhone: players whose name reaches the screen readable (10 px or more, not cut to a stub) ' + t.ok + '/' + t.n + '; the smallest a player\'s best showing gets ' + t.min + ' px' + (t.smallest.length ? ' (' + t.smallest.join(', ') + ')' : '') + (t.stubs ? '; names only seen as stubs ' + t.stubs : '') + '; ducks named readably ' + t.duckOk + '/' + t.n; }
+module.exports = { targets, sliderThumbs, nameBox, text17 };
 if (require.main === module) targets().then(r => {
   console.log('13 phone taps  targets >= 24 px on a sideways iPhone: ' + r.ok + '/' + r.n + ' (' + r.share + '); median ' + r.median + ' px, smallest ' + r.min + ' px; roster header in view when scrolled ' + r.header + '; errors ' + r.errors);
   console.log('   Duck Race, 12 ducks mid-race: a duck ' + r.river.duck + ' px, its board row ' + r.river.row + ' px, its name tag ' + r.river.tag + ' px');
-  for (const k of Object.keys(r.text)) { const t = r.text[k]; console.log('17 phone text  ' + k + ', 12 ducks mid-show: texts naming a player or a duck drawn at >= 10 px ' + t.ok + '/' + t.n + ', smallest ' + t.min + ' px' + (t.smallest.length ? ' (' + t.smallest.join(', ') + ')' : '')); }
+  for (const k of Object.keys(r.text)) console.log(text17(k, r.text[k]));
   console.log('   by screen: ' + Object.entries(r.by).map(([k, v]) => k + ' ' + v.ok + '/' + v.n + ' (min ' + Math.round(v.min) + ')').join(', '));
   console.log('   smallest: ' + r.smallest.join(', '));
   console.log('   slider thumbs (px): ' + r.thumbs.map(t => t.id + ' ' + t.h).join(', ') + '; name box in view on an empty roster: ' + r.namesOk + '/' + r.namesN + ' (' + Object.entries(r.names).map(([k, v]) => k + ' ' + v).join(', ') + ')');
