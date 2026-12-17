@@ -9082,7 +9082,8 @@ function drawSalvoResult(ctx, r) {
     : lead ? (w.finalRank ? ordinal(w.finalRank) + ' of ' + r.of + ' · ' : '') + marginText(Math.max(0, lead.dist - w.tl.final)) + ' short of ' + lead.pl.name : '';
   if (r.newRecord) sub = 'a new pond record';
   rr(ctx, x + 30, y + H - 62, W - 60, 46, 16); fillStroke(ctx, r.leaderInVolley ? '#ffd23f' : '#e9eef5', 4);
-  txt(ctx, sub + (r.pbs ? '  ·  ' + r.pbs + ' personal best' + (r.pbs === 1 ? '' : 's') : ''), x + W / 2, y + H - 38, { px: 30, minPx: 22, color: OUT, sw: 0, maxW: W - 90 });
+  if (r.pbs) { ctx.font = font(22); sub = fitTail(ctx, sub, '  ·  ' + r.pbs + ' personal best' + (r.pbs === 1 ? '' : 's'), W - 90); }   // (a long name gives way, the count stays whole)
+  txt(ctx, sub, x + W / 2, y + H - 38, { px: 30, minPx: 22, color: OUT, sw: 0, maxW: W - 90 });
   ctx.restore();
 }
 // the live board: every duck of the show, ordered by where it is right now
@@ -9384,7 +9385,7 @@ function derbySkip() {
     DB.T = DB.endT;
     Caps.reset(); SFX.stopLong(0.06); Voice.stop(); DB.tags = [];
     derbySample();
-    for (const f of DB.fl) { f.done = true; f.fired = f.tl.events.length; if (f.doneAt < 0) f.doneAt = S.rt - 9; }
+    for (const f of DB.fl) { if (!f.done) f.pb = swimPb(S.race, f); f.done = true; f.fired = f.tl.events.length; if (f.doneAt < 0) f.doneAt = S.rt - 9; }   // (a skipped race keeps its personal bests)
     derbyPlaces();
     derbyEnd(true);
   }
@@ -9634,7 +9635,7 @@ function derbyWinner(f) {
   const n = DB.fl.length, R = S.race;
   DB.winner = f; DB.winAt = S.rt;
   if (DB.drumOn) { SFX.stopDrum(0.04); SFX.play('cymbal'); DB.drumOn = false; }
-  if (n < 2) return;
+  if (n < 2) { if (f.pb) { derbySnd('ding', 0.1); derbyTag(f, 'PERSONAL BEST!', { color: '#ff9bd0', px: 32, dur: 2.6 }); } return; }   // (a heat of one still hears its best)
   const second = DB.fl.filter(x => x !== f).sort((a, b) => a.tl.time - b.tl.time)[0];
   const gap = second.tl.time - f.tl.time;
   if (DB.photo) { SFX.play('shutter'); S.flashAt = S.rt; Caps.big('PHOTO FINISH!', { px: 92, dur: 2.2, y: 300 }); }
@@ -10259,7 +10260,7 @@ function drawDerbyResult(ctx, r) {
     : lead ? (w.finalRank ? ordinal(w.finalRank) + ' of ' + r.of + ' · ' : '') + fmtSecs(Math.max(0, wr.time - lead.r.time)) + ' behind ' + lead.pl.name : '';
   if (r.leaderInHeat && !final && r.of > 1 && r.margin != null) sub = 'ahead by ' + fmtGap(r.margin);
   if (r.newRecord) sub = 'a new river record';
-  if (r.pbs) sub += (sub ? '  ·  ' : '') + r.pbs + ' personal best' + (r.pbs === 1 ? '' : 's');
+  if (r.pbs) { ctx.font = font(22); sub = fitTail(ctx, sub, (sub ? '  ·  ' : '') + r.pbs + ' personal best' + (r.pbs === 1 ? '' : 's'), W - 90); }   // (a long name gives way, the count stays whole)
   rr(ctx, x + 30, y + H - 62, W - 60, 46, 16); fillStroke(ctx, r.leaderInHeat ? '#ffd23f' : '#e9eef5', 4);
   txt(ctx, sub, x + W / 2, y + H - 38, { px: 30, minPx: 22, color: OUT, sw: 0, maxW: W - 90 });
   ctx.restore();
