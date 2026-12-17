@@ -220,6 +220,13 @@ enforce the phone autoplay rule, so the session 4 fix could not be shown failing
   versions with the same procedure, and treat smaller differences as noise. (provisional)
 - A new line in a sequence pushes the ones after it: count what still reaches the screen with a prompt host, on and
   off (round 10: an extra opener cost the Pond Forecast). (provisional)
+- A probe's reference must normalise the data the same way the data is recorded: the bot prefixes Bill's pools with
+  "b:", and a probe that forgot read "told 0" (round 12). Time a probe on one case before running it on 75.
+  (provisional)
+- Compare the two games for features one has and the other lacks: the cannon had told personal bests for months
+  while the river kept every time and never compared them (round 12). (provisional)
+- A wall-clock check (draw cost, frame time) that fails during a parallel run is re-run alone, main and candidate
+  alternating, before it is called a regression (round 12: 2.75 under load, 1.6 alone). (provisional)
 - A new invariant test, or playthrough check, must fail on a deliberately broken copy: session 2's first highlight
   test and session 3's "nothing is kept" check both passed broken copies. (confirmed)
 
@@ -588,6 +595,19 @@ Results (all measured; train seeds, held-out in brackets):
   calling it "shown nowhere". Re-measured old and new with the fix: every earlier number unchanged; the crowning
   with long names reads 7 px on main (not "nowhere").
 - Tap targets (check 13) unchanged, 143/143.
+- **End of round, every suite on the final game**: play 27/27, fuzz 12/12, self test 59/59, 0 page errors; the
+  scorecard on train and held-out identical to the start except river lines a show 32.6 → 33 (32.2 → 32.5; the new
+  personal-best lines; freshness median 0, worst 0.06, unchanged) and the new check 17 and 18 lines. race.js 52 of
+  53 with every suite and the reviewer running at once: "forty ducks under 2.5 times twelve" read 2.75 (24.8 ms,
+  68.3 ms). Measured alone, alternating: main 1.58, 1.65; final 1.59, 1.61. So it was the load (Backlog 12), not the
+  personal-best tags (they never show in race.js's practice races anyway). Frame time alone, alternating three
+  times each: main 24.6, 26.1, 23.6 ms; final 26.3, 23.9, 24.0 ms: unchanged.
+- Process: three probe bugs cost reruns, all caught before a number was written down. The personal-best probe
+  compared Bill's pool names without the "b:" prefix the bot puts on them (so Bill read 0 told, and his false
+  claims went unchecked); a screenshot script passed a copy of the history taken before the first race (so no
+  bests); and the first saved-duck probe ran 75 cases at 90 s each and was killed by its timeout. Check 17's own
+  matcher bug (a name cut mid-text) was found only by trying long names: a check is not proven until it has been
+  run on the hardest input it claims to cover.
 
 ## Playtest notes
 (None yet. Add what the owner says after trying it, with dates.)
