@@ -2803,8 +2803,9 @@ function runSelfTest() {
       Store.del('current'); if (lastKeep) Store.set('last', lastKeep); else Store.del('last');
       check('a saved show with a damaged duck or player is not offered to resume or as Last results', !offered, offered + ' of ' + cases + ' offered'); }
     // two ducks on the very same spot read as one distance; a tenth is shown only where it tells two apart
-    { const st = [900, 832, 832, 700.2, 699.9, 650.04, 649.96].map(dist => ({ dist })), shown = st.map((e, i) => fmtDist(st, i));
-      check('an exact tie shows the same whole distance, tenths only where they tell two apart', shown.join('|') === '900 ft|832 ft|832 ft|700.2 ft|699.9 ft|650 ft|650 ft', shown.join(' | ')); }
+    // (decided for the whole run on one whole foot: a tied pair beside a duck a tenth away reads one way)
+    { const st = [900, 832, 832, 700.2, 699.9, 650.04, 649.96, 553, 553, 552.94].map(dist => ({ dist })), shown = st.map((e, i) => fmtDist(st, i));
+      check('an exact tie shows the same whole distance, tenths only where they tell ducks apart, one way along a run', shown.join('|') === '900 ft|832 ft|832 ft|700.2 ft|699.9 ft|650 ft|650 ft|553.0 ft|553.0 ft|552.9 ft', shown.join(' | ')); }
     // a saved duck with a colour the game does not have is tidied when the show is loaded, and drawn (a bad index made
     // every frame of a resumed show throw)
     const bad = tidyShow({ players: [{ name: 'Ada', key: 'ada', duck: Object.assign(duck('Bad Colour'), { color: 99, color2: 'x' }) }], queue: [], idx: 0 });
@@ -6088,9 +6089,17 @@ function refreshIdleBig() {
   setBig(last ? 'SEE RESULTS' : (R.queue[R.idx].bonus ? 'BONUS SHOT' : 'NEXT DUCK'), true);
 }
 // standings distance: a tenth of a foot is shown only when two neighbours would otherwise look tied
-// a tenth is shown only where it tells two neighbours apart: two ducks on the very same spot (a mud patch, the pond) read
-// as the same distance, not as "1,753.0 ft" twice
-function showsTenths(st, i) { const r = Math.round(st[i].dist), t = Math.round(st[i].dist * 10); return [st[i - 1], st[i + 1]].some(e => e && Math.round(e.dist) === r && Math.round(e.dist * 10) !== t); }
+// a tenth is shown only where it tells ducks apart: two ducks on the very same spot (a mud patch, the pond) read as the
+// same distance, not as "1,753.0 ft" twice. Decided for the whole run of ducks on the same whole foot, so a run reads
+// one way ("2,153.0 | 2,153.0 | 2,152.9", never "2,153 | 2,153.0 | 2,152.9")
+function showsTenths(st, i) {
+  const r = Math.round(st[i].dist), same = e => e && Math.round(e.dist) === r, t = Math.round(st[i].dist * 10);
+  let a = i, b = i;
+  while (same(st[a - 1])) a--;
+  while (same(st[b + 1])) b++;
+  for (let k = a; k <= b; k++) if (Math.round(st[k].dist * 10) !== t) return true;
+  return false;
+}
 function fmtDist(st, i) {
   const d = st[i].dist;
   if (st[i].r && st[i].r.time != null) {   // a Duck Race: the time, with another decimal for as long as a neighbour would look tied
@@ -9657,8 +9666,9 @@ function derbyWinner(f) {
   else Caps.big(f.pl.duck.name.toUpperCase() + (DB.late ? ' IS HOME!' : ' WINS!'), { px: 84, dur: 2.4, y: 300 });
   derbyTag(f, (DB.late ? 'FIRST HOME!' : 'WINNER!') + (f.pb ? ' PERSONAL BEST!' : ''), { color: '#ffd23f', px: 40, dur: 2.6 });
   SFX.play('leader'); SFX.play('cheer', 2.2);
-  // (from either side of the winner's caption, up and away, not from over it)
-  for (const [x, a0] of [[380, -2.1], [1340, -1.05]]) burst('confetti', 35, { x, y: 220, a0, spread: 0.55, sp0: 200, sp1: 560, l0: 1.4, l1: 2.4, r0: 7, r1: 11, colors: ['#ffd23f', '#e8412c', '#4ad7ff', '#ff6fb5', '#5cbf4a'], extra: { layer: 'screen', g: 420, drag: 1.2 } });
+  // (from beside the winner's caption, up and away, not from over it; a long caption reaches the leaderboard, so both
+  // bursts go up from its left end)
+  for (const [x, a0] of [[380, -2.3], [380, -1.8]]) burst('confetti', 35, { x, y: 220, a0, spread: 0.45, sp0: 200, sp1: 560, l0: 1.4, l1: 2.4, r0: 7, r1: 11, colors: ['#ffd23f', '#e8412c', '#4ad7ff', '#ff6fb5', '#5cbf4a'], extra: { layer: 'screen', g: 420, drag: 1.2 } });
   if (DB.replay || DB.late) return;
   const vars = { duck: f.pl.duck.name, player: f.pl.name, time: fmtSecs(f.tl.time), margin: fmtGap(gap) };
   DB.lineAt = -9;
