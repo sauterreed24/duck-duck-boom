@@ -2802,6 +2802,9 @@ function runSelfTest() {
       }
       Store.del('current'); if (lastKeep) Store.set('last', lastKeep); else Store.del('last');
       check('a saved show with a damaged duck or player is not offered to resume or as Last results', !offered, offered + ' of ' + cases + ' offered'); }
+    // two ducks on the very same spot read as one distance; a tenth is shown only where it tells two apart
+    { const st = [900, 832, 832, 700.2, 699.9, 650.04, 649.96].map(dist => ({ dist })), shown = st.map((e, i) => fmtDist(st, i));
+      check('an exact tie shows the same whole distance, tenths only where they tell two apart', shown.join('|') === '900 ft|832 ft|832 ft|700.2 ft|699.9 ft|650 ft|650 ft', shown.join(' | ')); }
     // a saved duck with a colour the game does not have is tidied when the show is loaded, and drawn (a bad index made
     // every frame of a resumed show throw)
     const bad = tidyShow({ players: [{ name: 'Ada', key: 'ada', duck: Object.assign(duck('Bad Colour'), { color: 99, color2: 'x' }) }], queue: [], idx: 0 });
