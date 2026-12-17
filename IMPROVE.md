@@ -59,7 +59,7 @@ measured, train seeds (held-out in brackets where it was run).
 | 4 | Pacing: flight length p10 / p50 / p90, 12 ducks; reveal → fire with a prompt host | experience | p90 ≤ 38 s | 23.6 / 31.2 / 37.2 s; 15 s | unchanged |
 | 5 | Commentary: longest silence p90; repeated lines; captions cut off | experience | ≤ 6 s; 0; 0 | 5.5 s; 0; 0 | unchanged |
 | 6 | Fairness: win share by roster slot (chi² p), max share | fairness | p > 0.01, ≤ 1.3× | p 0.75, 1.1× | unchanged |
-| 7 | Frame time: mean draw ms per frame, 40-duck flight (headless software rendering; compare same machine, one process at a time) | responsiveness | no worse than +5% | 16.6 / 17.0 ms | 16.8 / 17.3 ms (noise ≈ ±3%). Session 4's machine is slower: 24.8 ms at start and end. Session 5: 25.8 (start) / 26.1, 25.8 (end, train); quick old 29.5 vs new 26.0 ms, same machine, one at a time: noise |
+| 7 | Frame time: mean draw ms per frame, 40-duck flight (headless software rendering; compare same machine, one process at a time) | responsiveness | no worse than +5% | 16.6 / 17.0 ms | 16.8 / 17.3 ms (noise ≈ ±3%). Round 11: start 16.4–20.6, end 16.7–19.2 ms, alternating, one at a time (this container is noisier). Session 4's machine is slower: 24.8 ms at start and end. Session 5: 25.8 (start) / 26.1, 25.8 (end, train); quick old 29.5 vs new 26.0 ms, same machine, one at a time: noise |
 | 12 | First look: a first-time visitor (empty browser) reaches the cannon firing; presses and characters typed before it | onboarding | possible without typing | needs names typed (≥ 2 names) | **5 presses, 0 typed** (sample ducks) |
 | 13 | Phone host (emulated iPhone 13, touch only): show controls a touch host can reach (pause, mute, skip, replay); share of an upright phone's screen the show covers; sound starts on the first tap | experience / platform | 4/4; hint or ≥ 0.9 with the trial; yes on a real phone | 0/4; 33%, no hint; unverifiable here | **4/4**; 33% + "turn sideways" hint (trial `sideways`: **96%**); fix built, **needs the owner's phone** |
 | 13b | Phone tap targets (`eval/phone.js`): controls ≥ 24 px (WCAG 2.2 minimum) on a sideways iPhone 13: roster (12 names, Bonus Ammo on), settings, title, reveal, show, results; the roster header stays in view when scrolled | accessibility / platform | ≥ 0.95; yes | 24/122 (0.20), median 10 px; n/a | **139/139 (1.00)**, median 27 px; **yes** |
@@ -517,6 +517,12 @@ colour fix leaves valid ducks alone; the surf lines' tone, placeholders and bloc
 5. Smaller: the trial's IN FRONT box touched call-outs (lowered); a colour saved as text ("3") always drew and was
    being repainted (kept now); six surf lines echoed other lines ("not giving it back", "Wave incoming…", four
    free-ride variants): reworded.
+**Final numbers** (the committed game, measured): play 27/27, race 53/53, fuzz 12/12, self test 58, 0 page errors;
+checks 1–6 and 9–15 identical to the start; check 16 river 0.00 (worst 0.06), 32.6 lines a show (held-out 0.03,
+worst 0.09, 32.2 lines; start 0.09/0.16, 32.15); check 17 main 0/12 both games, trial 12/12; frame time 16.7–19.2 ms
+against the start's 16.4–20.6 ms, alternating one at a time (the scorecard's own run said 22.8 ms with four suites
+running beside it: load, not the change).
+
 Accepted, in the backlog: other damaged duck fields still throw while that duck is on screen (rarity on the reveal
 card, base/legendary/stats in one-by-one mode, a null name in Bill's caption update); one-by-one mode's board stays
 small with the trial.
