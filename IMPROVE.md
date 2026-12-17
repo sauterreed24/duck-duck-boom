@@ -20,7 +20,7 @@ with cannon distances).
   serves `main`), so every round also looks at the phone: touch only, small screen, upright and sideways.
 - **Evaluate:** `node eval/run.js` (train seeds, ~2 min), `node eval/run.js --set holdout`, `node eval/run.js --quick`,
   `node eval/play.js` (scripted playthroughs incl. a touch-only phone host, ~5 min), `node eval/race.js` (the Duck
-  Race's playthroughs, ~15 min), `node eval/phone.js`, `node eval/bests.js` (check 18, ~10 min a seed set). `DDB_GAME=path/to/copy.html` evaluates a candidate copy.
+  Race's playthroughs, ~15 min), `node eval/phone.js`, `node eval/bests.js` (check 18, ~10 min a seed set). `node eval/polish.js` (check 19, ~5 min a seed set). `DDB_GAME=path/to/copy.html` evaluates a candidate copy.
   `npm test` runs the two playthrough suites; `npm run scorecard` the scorecard (`npm ci` first on a new machine).
   In the browser console, `DDB.selfTest()` and `DDB.balance(10000)` are the game's own tests (the scorecard run runs
   the self test too).
@@ -70,6 +70,7 @@ measured, train seeds (held-out in brackets where it was run).
 | 17 | Names on a phone (`eval/phone.js`, round 11; round 12 added the reveal and the crowning, and a name cut mid-text or after a rank counts): one frame mid-show, 12 ducks, sideways iPhone 13: players whose name reaches the screen readable somewhere (10 CSS px or more through every transform, whole or cut to no fewer than 6 letters); the reveal with every card turned over; the crowning (two moments 4 s apart, for a list that pages); ducks named readably alongside | readability / platform | 12/12 | cannon 0/12, river 0/12 (best showing 8.5 px; long names 6.3 px); reveal 0/12, crowning 1/12 (round 12) | unchanged by default; **trial `bigtext` 12/12 everywhere** (mid-show both games since round 11; reveal and crowning since round 12; smallest 10.1 px with long names); ducks ≤ 3/12 either way. Since round 12's review a cut name counts only if no other player's name starts the same: two players named "Christopher Johnson" and "Christopher Johnston" read 10/12 everywhere, trial on or off |
 | 13d | Phone river (`eval/phone.js`): what a finger follows a duck with, twelve ducks mid-race on a sideways iPhone | platform | measurement | n/a | the duck 27 px, its board row 21 px, its name tag 12 px |
 | 18 | Personal bests in the Duck Race (`eval/bests.js`, round 12): a returning team's 20 daily races (check 16's fortnights); of the players who really beat their own best time (worked out from the saved history by the check, not by the game), the share told whose (a PERSONAL BEST call-out drawn on the duck, or Bill naming the player); false claims; Bill's lines a race | progression / readability | ≥ 0.9; 0; no line lost | 0/60 (held-out 0/50); 0; 35.20 | **60/60 (50/50)**; 0; 35.65 (35.10), no other pool lost a line |
+| 19 | Polish at the big moments (`eval/polish.js`, round 13): confetti pieces over the winner's name in its first second (cannon card; the river's caption, as wide as it can be drawn; 8 twelve-duck shows each); over the scorecard's shows, every run of ducks on one whole foot: ducks with tenths that tell nobody apart, with tenths that tell ducks apart, differences hidden, runs shown half one way and half the other | readability | 0 over the name; 0 useless tenths, 0 mixed runs, useful and hidden unchanged | cannon 2.6 a frame (0.17 of frames with 3+, up to 60), river 2.8 (0.23); useless tenths 149, useful 87, hidden 0, mixed 0 (held-out 2.0, 3.0; 85, 70, 0, 0) | **cannon 0.1, river 0.0** (held-out 0.0, 0.0); **useless tenths 0** (0), useful 87 (70), hidden 0, mixed 0 |
 | 8 | Robustness: page errors; `eval/play.js` (25 checks since session 5, 27 since round 10); `eval/race.js` (47 checks since session 6, 53 since round 9); `eval/fuzz.js` (the random host, round 9); `DDB.selfTest()` (57 checks, run by `eval/run.js` since session 6); one-by-one shows reach the crowning; the same suites on GitHub for every pull request | robustness | 0; all; all; pass; all; green | 0; 16/16; n/a; pass; 2/2; no automatic run | 0; **27/27**; 53/53; pass (58 checks since round 11, 60 since round 12); 2/2; green (four jobs); random host: see round 9 |
 | 9 | Contrast: worst text-on-team-colour pair drawn in a flight (WCAG ratio) | accessibility | ≥ 3.0 | 2.25 (white on orange) | **4.36** |
 | 10 | Events told: distance-changing events whose duck got a call-out drawn while it was in the picture, a big impact caption naming it, or a Bill line naming it, within ~2 s (6 rendered shows) | readability (guard) | no worse | 0.982 (0.966) | 0.982 (0.966) |
@@ -122,6 +123,9 @@ enforce the phone autoplay rule, so the session 4 fix could not be shown failing
 19. Two players whose names start the same ("Christopher Johnson", "Christopher Johnston") are cut to the same
     "Christopher Jo…" wherever a name is cut, trial on or off (check 17 reads 10/12). Cutting from the middle
     ("Christ…Johnston"), or keeping what tells them apart, would fix it everywhere at once.
+21. Exact ties (round 13's review): a tie for first goes to whoever is listed first, and the board shows them one
+    above the other with different ranks; a cannon card not in the lead gives the raw gap ("0.1 ft short") while
+    the board shows both at "832 ft". A shared rank or a "tie" label would be a scoring look: owner's call.
 20. Check 17 counts a text drawn under another (a box drawn later over it) as read: round 12's review found third
     place's line under the ALSO SWAM box that way. A check of what is covered would need the draw order.
 18. Trial `bigtext` leaves one-by-one mode's board and the awards cards small; the ducks' own names stay unreadable
@@ -147,7 +151,7 @@ enforce the phone autoplay rule, so the session 4 fix could not be shown failing
 |---|---|---|---|
 | Readability (who is who on screen) | 7 (A, A′, B3′, H1, C1, U1; T1 the Duck Race's tags, with their cost measured after the review) | 6 | Cheap, large measured gains; found by reading screenshots of every screen. Session 2's gain was smaller (one screen left) |
 | Onboarding (first-time host) | 3 (round 10: T1 "tap" on a touch screen) | 3 | Found by playing from an empty browser; session 3's sample show was the bolder one |
-| Measurement fixes | 10 (round 10: check 16 played practice shows; round 11: check 17 counted texts; round 12: check 17 missed a name cut mid-text, and passed two players cut to the same stub) | 10 | Found by screenshotting a "miss" before treating it as a game problem; round 10's by the independent review |
+| Measurement fixes | 11 (round 10: check 16 played practice shows; round 11: check 17 counted texts; round 12: check 17 missed a name cut mid-text, and passed two players cut to the same stub; round 13: check 19 judged ties duck by duck and boxed only half the caption) | 11 | Found by screenshotting a "miss" before treating it as a game problem; round 10's by the independent review |
 | Accessibility (contrast) | 1 | 1 | Found by measuring every text-on-colour pair drawn |
 | Commentary routing (Bill) | 1 | 0 | Bill's channel is saturated; route new information visually instead |
 | Platform: phone (the owner's playtest device) | 11 (sound, touch controls, upright hint, sideways trial; phone roster, Pause on every screen; empty roster, slider thumbs, sound on silent; round 11: bigtext trial; round 12: bigtext on the reveal and the crowning) | 8 + 2 trials | Found by playing on an emulated phone, touch only. Measuring tap targets first (round 5) turned "the roster is small" into a number with a target. Each phone round's review still found defects (6, 6, 5 in session 5, none blocking): reviews pay. Gains are getting smaller and more of them need the owner's phone |
@@ -155,6 +159,7 @@ enforce the phone autoplay rule, so the session 4 fix could not be shown failing
 | Engineering (the tests run by themselves) | 1 (round 8: `npm test`, GitHub Actions, the scorecard run fails on breakage) | 1 | Found by asking what stood between a commit and the live Play link: nothing did |
 | Content and freshness (a daily audience) | 4 (round 10: F1 memory, F2 new lines, the review's 9 champion lines; round 11: 15 surf lines, beating two routing versions) + 1 trial (`previously`) | 4 | Found by asking what a returning team hears, measured over two weeks of shows: the biggest single gain in several rounds, from an area never looked at. The review found three paths my hooks missed (podium quip, sample show, practice week) |
 | Goals and progression (a returning player's own story) | 1 (round 12: river personal bests, D2 over D1) | 1 | Found by playing as a returning player and comparing the two games: the cannon had it, the river never did. A feature one game has and the other lacks is a cheap place to look |
+| Polish at the big moments (what the audience reads as the winner appears) | 2 (round 13: confetti off the winner's name, honest ties) | 2 | Found by screenshotting each phase of a show on desktop and phone and asking what is in the way at the moment people look. Each needed the review's second pass (the river caption's full width, a run of three ties): measure the widest case, not the typical one |
 | Tuning / mechanics / balance | 0 | 0 | Balance changes would make old pond records incomparable: owner decision |
 
 ## Playbook (confirmed in session 2 unless marked provisional)
@@ -233,6 +238,9 @@ enforce the phone autoplay rule, so the session 4 fix could not be shown failing
   while the river kept every time and never compared them (round 12). (provisional)
 - A wall-clock check (draw cost, frame time) that fails during a parallel run is re-run alone, main and candidate
   alternating, before it is called a regression (round 12: 2.75 under load, 1.6 alone). (provisional)
+- A check that measures what is in the way of a text must use the text's widest possible box, and a rule about
+  neighbours must be judged over the whole run of them (round 13: both missed by the first version of check 19, both
+  found by the review). (provisional)
 - A new invariant test, or playthrough check, must fail on a deliberately broken copy: session 2's first highlight
   test and session 3's "nothing is kept" check both passed broken copies. (confirmed)
 
@@ -634,6 +642,57 @@ Results (all measured; train seeds, held-out in brackets):
   After the fixes: check 18 60/60 (50/50) told, false claims 0, Bill unchanged; train and held-out scorecards
   identical to the numbers above apart from the self test (60 checks); play 27/27, fuzz 12/12; race.js run alone
   53/53 (forty ducks 1.71 times twelve).
+
+### Session 10, round 13 (2026-12-17): a gameplay polish round
+The owner merged PR 38 and asked for "a gameplay polish round, and merge once complete". Main is round 12's end
+(every number above). Played both games start to finish on desktop and on a sideways phone (a probe that presses the
+big button like a host and screenshots each phase), looking for rough edges at the big moments. Found:
+- **Confetti on the winner's name.** The cannon's result card bursts its 60 pieces from (760, 240), the middle of the
+  winner's duck name; the river bursts 70 from just above its WINS / PHOTO FINISH caption. As the card appears,
+  the name is under a clump of confetti (screenshots, desktop and phone).
+- **"1,753.0 ft" twice.** Ducks that stop on the same spot (the mud, the pond, the hold music, a crate) tie exactly:
+  83 exact neighbour ties in 80 forty-duck shows (never for first; twice for second and third). A tie shows a tenth on
+  both, "1,753.0 ft" and "1,753.0 ft", which looks like a glitch and tells nobody anything.
+- Looked at and left: the river board's rows swapping (it already re-deals the order only every half second; the
+  gaps in a phone screenshot were two rows mid-glide, slowed by the probe drawing every other frame); the cannon's
+  distance counter reading 0000 for the first 1.2 s (deliberate: the flock starts bunched); five Bill lines that name
+  the same duck twice ("The minutes will show that {duck} attended": the joke needs it).
+
+Candidates, with predictions written before building (each measured by a probe, now `eval/polish.js`, check 19):
+- **C, confetti from either side** (two bursts from beside the name, up and outward, the same number of pieces).
+  Predicted: pieces over the name a frame in its first second, cannon 2.6 and river 2.3 → under 0.5; frames with 3
+  or more 0.17 and 0.22 → under 0.05; pieces on screen unchanged.
+- **T, a tenth only where it tells two apart** (an exact tie reads "1,753 ft" twice). Predicted: tenths that tell
+  nobody apart 153 → 0 over 80 shows; tenths that do tell two apart 85 → 85; differences hidden 0 → 0.
+- Board hysteresis and rewording the repeated-name lines: rejected before building (above).
+
+Results (all measured; train, held-out in brackets):
+- **C kept** ("Confetti bursts from beside the winner's name"): cannon 2.6 → 0.1 a frame (2.0 → 0.0), frames with
+  3 or more 0.17 → 0.00 (0.17 → 0.00), most at once 60 → 2; river 2.3 → 0.1 (2.9 → 0.3), 0.22 → 0.00 (0.20 → 0.05,
+  on the prediction's edge: a long winner's caption is wide). Pieces on screen the same. Screenshots: the burst now
+  opens from the card's top corners (the caption's sides in the river) and still fills the sky.
+- **T kept** ("Two ducks on the very same spot read as the same distance"): tenths that told nobody apart 153 → 0
+  (85 → 0); tenths that tell two apart 85 → 85 (70 → 70); differences hidden 0 → 0. Self-test check 61 fails on the
+  old rule ("832.0 ft | 832.0 ft") and passes. (Numbers as first measured, duck by duck; see the review below.)
+- **Independent review** (a separate agent, given the commits and asked to break them): two real defects, both
+  fixed, and a gap in check 19, fixed in its own commit:
+  1. The river's right-hand burst (x 1340) sat inside any caption wider than about 760 px (356 of 360 generated
+     names) and rained on the live leaderboard (18% of pieces past x 1500, 0% on main). Check 19's caption box was
+     only x 560 to 1360; widened to the caption's full reach (440 to 1480), it reads the first version at 0.6 a
+     frame (0.8). Both bursts now go up from the caption's left end: **0.0 (0.0)**.
+  2. Decided duck by duck, a tied pair next to a duck a tenth away read "2,153 ft" beside "2,153.0 ft" (4 of 92
+     ties in 300 twenty-duck shows). Check 19 now judges each run of ducks on one whole foot: the first version reads
+     2 runs shown half one way and half the other, 2 differences hidden; deciding for the whole run: **0 and 0**,
+     useless tenths 0, useful 87 (70) as on main. The self test gained the case (fails on the first version).
+  Checked fine by the reviewer: the cannon card at 1280×720, 1920×1080 and on a sideways phone; no confetti lost off
+  screen (0.1% leave it, about 2% before); one-duck shows, late volleys and heats, turbo, one-by-one mode; every
+  margin ("won by", "ahead by", the closest award, Bill's close-win line) reads "a whisker" on an exact tie, never
+  "by 0 ft". Older than this round, left as they are: an exact tie for first gives the Golden Loaf to the player
+  listed first; a cannon card not in the lead uses the raw gap ("0.1 ft short" while the board shows both at
+  "832 ft"). Both go to the backlog.
+- **End of round, every suite on the final game**: play 27/27, fuzz 12/12, self test 61/61, 0 page errors, race.js
+  run alone 53/53 (forty ducks 1.55 times twelve); the train and held-out scorecards identical to round 12's end
+  apart from the self test's count.
 
 ## Playtest notes
 (None yet. Add what the owner says after trying it, with dates.)
