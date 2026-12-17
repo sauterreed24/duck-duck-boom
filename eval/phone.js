@@ -9,14 +9,45 @@
 const { openGame } = require('./harness');
 
 const DAY = '2026-06-17', SEED = 0x5EED1234;
-const NAMES = ['Ada', 'Bo', 'Cy', 'Dee', 'Eli', 'Fay', 'Gus', 'Hal', 'Ivy', 'Jo', 'Kit', 'Lu'];
+const NAMES = process.env.DDB_NAMES ? process.env.DDB_NAMES.split(',') : ['Ada', 'Bo', 'Cy', 'Dee', 'Eli', 'Fay', 'Gus', 'Hal', 'Ivy', 'Jo', 'Kit', 'Lu'];   // (DDB_NAMES=a,b,... for another roster)
 
+// Text size on the phone (check 17): every text drawn in one frame, at the size it reaches the screen (CSS px: the
+// font's px through the canvas transform, the backing store's scale and the stage's scale). Texts that name a player or
+// a duck (whole, or cut short with "…", or inside a longer text such as a tag) are counted apart from the rest.
+async function textSizes(page) {
+  return page.evaluate(() => {
+    const P = CanvasRenderingContext2D.prototype;
+    if (!P._ddbText) {
+      P._ddbText = true;
+      for (const fn of ['fillText', 'strokeText']) {
+        const orig = P[fn];
+        P[fn] = function (str) {
+          if (window._ddbTexts && this.canvas === CV) {
+            const m = /(\d+(?:\.\d+)?)px/.exec(this.font), t = this.getTransform();
+            if (m && this.globalAlpha > 0.3) window._ddbTexts.push({ s: String(str), px: +m[1] * Math.hypot(t.a, t.b) / VIEW.k * VIEW.scale });
+          }
+          return orig.apply(this, arguments);
+        };
+      }
+    }
+    window._ddbTexts = []; EVAL.step(true); const all = window._ddbTexts; window._ddbTexts = null;
+    // per player: is their name somewhere in this frame at 10 px or more, whole or cut short to no fewer than 6
+    // letters ("Persephone…" reads, "Per…" does not)? Names match as whole words, short ones too ("Bo", "Jo").
+    const esc = t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), r1 = v => Math.round(v * 10) / 10;
+    const seen = (name, x) => { const t = x.s; if (new RegExp('(^|[^\\w])' + esc(name) + '($|[^\\w])').test(t)) return 'whole'; const m = /([^\s★·:]+(?: [^\s★·:]+)*)…$/.exec(t); if (!m) return null; const c = m[1].trim(); return c.length >= 2 && name.startsWith(c) ? (c.length >= Math.min(6, name.length) ? 'whole' : 'stub') : null; };
+    const pls = S.race.players, rows = pls.map(pl => { let best = null, stub = false; for (const x of all) { const k = seen(pl.name, x); if (!k) continue; if (k === 'stub') { stub = true; continue; } if (best == null || x.px > best) best = x.px; } return { name: pl.name, px: best, stub }; });
+    const ok = rows.filter(r => r.px != null && r.px >= 10);
+    const ducks = pls.map(pl => { let b = null; for (const x of all) if (seen(pl.duck.name, x) === 'whole' && (b == null || x.px > b)) b = x.px; return b; });
+    return { n: pls.length, ok: ok.length, min: r1(Math.min(...rows.map(r => r.px == null ? 0 : r.px))), stubs: rows.filter(r => r.stub && !(r.px >= 10)).length, smallest: rows.filter(r => !(r.px >= 10)).sort((a, b) => (a.px || 0) - (b.px || 0)).slice(0, 4).map(r => r.name + ' ' + (r.px == null ? 'nowhere' : r1(r.px))), duckOk: ducks.filter(v => v != null && v >= 10).length };
+  });
+}
 async function targets() {
   const { devices } = require('playwright');
-  const g = await openGame({ date: DAY, device: devices['iPhone 13 landscape'] });
+  // (DDB_TRY=name measures the page with a trial switched on, as ?try=name does)
+  const g = await openGame({ date: DAY, device: devices['iPhone 13 landscape'], init: process.env.DDB_TRY ? 'history.replaceState(null, "", "?try=' + process.env.DDB_TRY + '")' : undefined });
   const page = g.page;
   const steps = n => page.evaluate(n => { for (let i = 0; i < n; i++) EVAL.step(true); }, n);
-  const all = [];
+  const all = [], text = {};
   // DOM controls inside the stage, as the phone shows them (the stage is scaled, so this is the real finger size)
   const dom = where => page.evaluate(where => [...document.querySelectorAll('#ui button, #ui input, #ui select, #ui textarea, #ui summary')]
     .filter(e => e.offsetParent && e.type !== 'file' && !e.closest('.hidden'))
@@ -37,7 +68,7 @@ async function targets() {
   // to the show (host presses the big button whenever it is lit), then the results
   for (let f = 0; f < 60 * 120; f += 10) {
     const st = await page.evaluate(() => ({ s: S.screen, ph: S.screen === 'launch' ? SV.phase : '', e: Big.enabled && Iris.t < 0 }));
-    if (st.ph === 'flight' && !all.some(t => t.where === 'show')) { await steps(120); all.push(...(await cv('show')).map(t => Object.assign(t, { where: 'show' }))); }
+    if (st.ph === 'flight' && !all.some(t => t.where === 'show')) { await steps(120); all.push(...(await cv('show')).map(t => Object.assign(t, { where: 'show' }))); await steps(60 * 4); text.cannon = await textSizes(page); }
     if (st.s === 'results') break;
     if (st.e) await page.evaluate(() => primary());
     await steps(10);
@@ -53,13 +84,14 @@ async function targets() {
     for (const b of S.buttons.filter(b => b.fn && /^db[dft]/.test(b.id))) k[b.id.slice(0, 3)] = Math.min(k[b.id.slice(0, 3)], Math.round(Math.min(b.w, b.h) * VIEW.scale));
     return { ok: L.phase === 'derby' && DB.phase === 'run', duck: k.dbd, row: k.dbf, tag: k.dbt };
   }, NAMES);
+  text.race = await textSizes(page);
   await g.close();
   const small = all.filter(t => Math.min(t.w, t.h) < 24);
   const by = {};
   for (const t of all) { const k = t.where; by[k] = by[k] || { n: 0, ok: 0, min: 1e9 }; by[k].n++; if (Math.min(t.w, t.h) >= 24) by[k].ok++; by[k].min = Math.min(by[k].min, Math.min(t.w, t.h)); }
   const sorted = all.map(t => Math.min(t.w, t.h)).sort((a, b) => a - b);
   const names = await nameBox();
-  return { thumbs, thumbMin: Math.min(...thumbs.map(t => t.h)), names, namesOk: Object.values(names).filter(Boolean).length, namesN: Object.keys(names).length, n: all.length, ok: all.length - small.length, share: Math.round((all.length - small.length) / all.length * 100) / 100, median: Math.round(sorted[sorted.length >> 1]), min: Math.round(sorted[0]), by, river, smallest: small.sort((a, b) => Math.min(a.w, a.h) - Math.min(b.w, b.h)).slice(0, 12).map(t => t.where + ':' + t.id + ' ' + Math.round(t.w) + 'x' + Math.round(t.h)), errors: g.errors.length, header };
+  return { thumbs, thumbMin: Math.min(...thumbs.map(t => t.h)), names, namesOk: Object.values(names).filter(Boolean).length, namesN: Object.keys(names).length, n: all.length, ok: all.length - small.length, share: Math.round((all.length - small.length) / all.length * 100) / 100, median: Math.round(sorted[sorted.length >> 1]), min: Math.round(sorted[0]), by, river, smallest: small.sort((a, b) => Math.min(a.w, a.h) - Math.min(b.w, b.h)).slice(0, 12).map(t => t.where + ':' + t.id + ' ' + Math.round(t.w) + 'x' + Math.round(t.h)), errors: g.errors.length, header, text };
 }
 // each volume slider's thumb: how tall it is under a finger (CSS px). The thumb is the game's red (#e8412c, the sliders'
 // accent colour): the tallest run of red pixels in the slider's box (the filled part of the track is thinner)
@@ -98,10 +130,13 @@ async function nameBox() {
   }
   return out;
 }
-module.exports = { targets, sliderThumbs, nameBox };
+// check 17's line, as the scorecard prints it too
+function text17(k, t) { return '17 phone names ' + k + ', 12 ducks mid-show on a sideways iPhone: players whose name reaches the screen readable (10 px or more, not cut to a stub) ' + t.ok + '/' + t.n + '; the smallest a player\'s best showing gets ' + t.min + ' px' + (t.smallest.length ? ' (' + t.smallest.join(', ') + ')' : '') + (t.stubs ? '; names only seen as stubs ' + t.stubs : '') + '; ducks named readably ' + t.duckOk + '/' + t.n; }
+module.exports = { targets, sliderThumbs, nameBox, text17 };
 if (require.main === module) targets().then(r => {
   console.log('13 phone taps  targets >= 24 px on a sideways iPhone: ' + r.ok + '/' + r.n + ' (' + r.share + '); median ' + r.median + ' px, smallest ' + r.min + ' px; roster header in view when scrolled ' + r.header + '; errors ' + r.errors);
   console.log('   Duck Race, 12 ducks mid-race: a duck ' + r.river.duck + ' px, its board row ' + r.river.row + ' px, its name tag ' + r.river.tag + ' px');
+  for (const k of Object.keys(r.text)) console.log(text17(k, r.text[k]));
   console.log('   by screen: ' + Object.entries(r.by).map(([k, v]) => k + ' ' + v.ok + '/' + v.n + ' (min ' + Math.round(v.min) + ')').join(', '));
   console.log('   smallest: ' + r.smallest.join(', '));
   console.log('   slider thumbs (px): ' + r.thumbs.map(t => t.id + ' ' + t.h).join(', ') + '; name box in view on an empty roster: ' + r.namesOk + '/' + r.namesN + ' (' + Object.entries(r.names).map(([k, v]) => k + ' ' + v).join(', ') + ')');
