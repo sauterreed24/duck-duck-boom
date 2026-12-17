@@ -833,6 +833,9 @@ Object.assign(C.LINES, {
   drWin: ['{duck} WINS THE DUCK RACE!', '{duck} crosses first! What a swim for {player}!', "It's {duck}! First across the line, in {time}!", '{duck} takes it in {time}! Take a bow, {player}!', 'First to the loaf: {duck}! {player}, that is your duck!', '{duck} WINS! {player}, put that on your performance review!', '{duck} wins it! {player}, you may now be insufferable until lunch!', '{duck} takes the loaf! {player}, update your email signature!', 'It is {duck}! {player} is now the most important person on this call!'],
   drWire: ['{duck} led from the start line to the finish line! Wire to wire!', 'Nobody ever got past {duck}. A wire-to-wire win!', '{duck} went to the front and stayed there. Wire to wire!', '{duck} led the entire way! Strong start, strong middle, strong finish. Textbook!'],
   drComeback: ['{duck} was {rank} at the halfway buoy, and WON! What a comeback!', 'From {rank} at halfway to first at the line: {duck}!', '{duck} came from {rank} to take it! Never count a duck out!', '{duck} was {rank} at halfway and WON! Never underestimate a duck with a plan!'],
+  // a personal best: a returning player beat their own fastest time over this length of river
+  drPb: ['And a personal best for {player}! {time}!', 'Look at that clock: {time}. A personal best for {player}!', '{player} just beat their own best time! {duck}, take a bow!', 'A new personal best for {player}! Somebody frame that time!', 'Personal best, {player}! {duck} found a faster way down this river!'],
+  drPbs: ['{n} personal bests in that race! The river is getting faster!', 'That is {n} personal bests! Everybody brought their fast feathers today!', '{n} personal bests! Who put rocket fuel in the river?', '{n} new personal bests! The record book needs more pages!'],
   drRecord: ['A NEW RIVER RECORD! {duck} in {time}!', '{time}! Nobody has paddled this river faster than {duck}!', 'Rewrite the record book: {duck}, {time}!'],
   drSoloEnd: ['{duck} stops the clock at {time}!', '{time} for {duck}! The river is impressed.'],
   drLate: ['{duck} is home in {time}: {rank} on the board!', 'A late swim, and {duck} slots in {rank} with {time}!'],
@@ -5920,6 +5923,7 @@ function createRace(sample) {
   S.race.pbs = {};
   F.players.forEach(p => { const k = personKey(p.name); if (players.some(x => x.key === k) && p.best > -1e8) S.race.pbs[k] = Math.round(p.best); });
   S.race.streak = F.streak && F.streak.n >= 2 && players.some(x => x.key === F.streak.key) ? { key: F.streak.key, n: F.streak.n } : null;
+  if (mode === 'derby') S.race.swimPbs = bestSwims(F, len, players.map(x => x.key));   // (the river's personal bests: a time over this length)
   if (!sample) rememberNames(day, players.map(p => p.duck.name));   // (sample guests don't use up names for the real shows)
   refreshWorld();
   Lines.reset(seed, !S.race.sample);
@@ -5986,6 +5990,7 @@ function addLatePlayer(name, team) {
   const F = computeFame(S.history, R.day);
   const fp = F.players.find(p => personKey(p.name) === pl.key);
   if (fp && R.pbs[pl.key] == null && fp.best > -1e8) R.pbs[pl.key] = Math.round(fp.best);
+  if (R.mode === 'derby' && R.swimPbs && R.swimPbs[pl.key] == null) Object.assign(R.swimPbs, bestSwims(F, R.len || 'classic', [pl.key]));
   if (!R.streak && F.streak && F.streak.n >= 2 && F.streak.key === pl.key) R.streak = { key: F.streak.key, n: F.streak.n };
   // launches last among the main round (before any bonus shots)
   R.queue.splice(insertAt(), 0, { p: R.players.length - 1, s: 0 });
@@ -9188,6 +9193,14 @@ function derbyLenName(R) { return DERBY.lenOf((R || S.race || {}).len).name; }
 // which of today's river lengths a saved Duck Race was swum over: null for a river that has since been made longer
 // (its times stay in the history, but they are never compared with today's river)
 function derbyRecLen(r) { const len = DERBY.lenOf(r.len || 'classic'), ft = r.ft || C.DERBY_OLD_FT[len.id]; return ft === len.ft ? len.id : null; }
+// each player's fastest swim over this length before today (from computeFame's swims, fastest first)
+function bestSwims(F, len, keys) {
+  const out = {};
+  for (const s of F.swims || []) { const k = personKey(s.p); if (s.len === len && keys.includes(k) && out[k] == null) out[k] = s.time; }
+  return out;
+}
+// a personal best is a time the audience can see is faster: in hundredths, as the board shows it
+function swimPb(R, f) { const was = R && !R.practice && !DB.replay && R.swimPbs ? R.swimPbs[f.pl.key] : null; return was != null && Math.round(f.tl.time * 100) < Math.round(was * 100); }
 function riverRecord(races, len) {
   let best = null;
   for (const r of races) { if (r.mode !== 'derby' || derbyRecLen(r) !== len) continue; for (const e of r.res) if (Number.isFinite(e.time) && (!best || e.time < best.time)) best = { time: e.time, p: e.p, d: e.d, date: r.date }; }
@@ -9323,7 +9336,7 @@ function derbyCountdown() {
   SFX.play('fuse', DB.cdT);
 }
 function derbyResetDucks() {
-  for (const f of DB.fl) { f.x = 0; f.h = 0; f.st = 0; f.v = 0; f.since = 0; f.done = false; f.place = 0; f.rank = 0; f.fired = 0; f.gagN = 0; f.wake = 0; f.doneAt = -1; f.tangled = false; f.hPrev = 0; f.drawT = 0; f.vh = 0; }
+  for (const f of DB.fl) { f.x = 0; f.h = 0; f.st = 0; f.v = 0; f.since = 0; f.done = false; f.place = 0; f.rank = 0; f.fired = 0; f.gagN = 0; f.wake = 0; f.doneAt = -1; f.pb = false; f.tangled = false; f.hPrev = 0; f.drawT = 0; f.vh = 0; }
   DB.home = 0; DB.tags = []; DB.lead = null; DB.front = null; DB.frontSince = 0; DB.said = {}; DB.duel = {}; DB.seen = new Set(); DB.winner = null; DB.lastCall = 0; DB.callN = 0; DB.rate = 1;
 }
 function derbyGo(replay) {
@@ -9502,10 +9515,13 @@ function updateDerbyRun(dt) {
   for (const f of crossing) {
     f.done = true; f.doneAt = S.rt; DB.home++;
     f.place = DB.home;
+    f.pb = swimPb(R, f);
+    const pbT = f.pb ? ' PERSONAL BEST!' : '';
     derbySplash(f, 10, 1.2);
     if (DB.home === 1) derbyWinner(f);
-    else if (DB.home <= 3 && n > 3) { derbySnd('ding', 0.1); derbyTag(f, ordinal(DB.home).toUpperCase() + '!', { color: DB.home === 2 ? '#e9eef5' : '#f0b27a', px: 34, dur: 2 }); }
-    else if (f.pl.key === DB.follow && n > 3 && DB.home < n) { derbySnd('ding', 0.1); derbyTag(f, ordinal(DB.home).toUpperCase() + '!', { color: '#4ad7ff', px: 34, dur: 2.4 }); }   // (the duck somebody follows gets its place too)
+    else if (DB.home <= 3 && n > 3) { derbySnd('ding', 0.1); derbyTag(f, ordinal(DB.home).toUpperCase() + '!' + pbT, { color: DB.home === 2 ? '#e9eef5' : '#f0b27a', px: 34, dur: f.pb ? 2.6 : 2 }); }
+    else if (f.pl.key === DB.follow && n > 3 && DB.home < n) { derbySnd('ding', 0.1); derbyTag(f, ordinal(DB.home).toUpperCase() + '!' + pbT, { color: '#4ad7ff', px: 34, dur: 2.4 }); }   // (the duck somebody follows gets its place too)
+    else if (f.pb) { derbySnd('ding', 0.1); derbyTag(f, 'PERSONAL BEST!', { color: '#ff9bd0', px: 32, dur: 2.6 }); if (DB.home === n && n >= 4 && !DB.replay) derbySay('drLast', { duck: f.pl.duck.name, player: f.pl.name }, { prio: 1, about: f.pl }, 0.6); }   // (a personal best for the last duck home too)
     else if (DB.home === n && n >= 4 && !DB.replay) { derbySay('drLast', { duck: f.pl.duck.name, player: f.pl.name }, { prio: 1, about: f.pl }, 0.6); derbySnd('pop', 0.1); }
     else derbySnd('pop', 0.12);
     // Bill has a word for whoever was following this duck (the winner and the last duck have their own lines)
@@ -9608,7 +9624,7 @@ function derbyWinner(f) {
   const gap = second.tl.time - f.tl.time;
   if (DB.photo) { SFX.play('shutter'); S.flashAt = S.rt; Caps.big('PHOTO FINISH!', { px: 92, dur: 2.2, y: 300 }); }
   else Caps.big(f.pl.duck.name.toUpperCase() + (DB.late ? ' IS HOME!' : ' WINS!'), { px: 84, dur: 2.4, y: 300 });
-  derbyTag(f, DB.late ? 'FIRST HOME!' : 'WINNER!', { color: '#ffd23f', px: 40, dur: 2.6 });
+  derbyTag(f, (DB.late ? 'FIRST HOME!' : 'WINNER!') + (f.pb ? ' PERSONAL BEST!' : ''), { color: '#ffd23f', px: 40, dur: 2.6 });
   SFX.play('leader'); SFX.play('cheer', 2.2);
   burst('confetti', 70, { x: 760, y: 220, sp0: 200, sp1: 560, l0: 1.4, l1: 2.4, r0: 7, r1: 11, colors: ['#ffd23f', '#e8412c', '#4ad7ff', '#ff6fb5', '#5cbf4a'], extra: { layer: 'screen', g: 420, drag: 1.2 } });
   if (DB.replay || DB.late) return;
@@ -9638,10 +9654,12 @@ function derbyEnd(quiet) {
   const leaderF = lead ? DB.fl.find(f => f.pl.key === lead.pl.key) : null;
   const newRecord = !R.practice && R.rrec != null && lead && lead.r.time < R.rrec - 0.0005;
   if (newRecord) R.rrec = lead.r.time;
+  const pbs = DB.fl.filter(f => f.pb).sort((a, b) => a.tl.time - b.tl.time);
+  for (const f of pbs) R.swimPbs[f.pl.key] = f.tl.time;
   saveRace();
   const margin = st.length > 1 ? derbyGap(st, 0) : null;
   DB.fl.forEach(f => { f.finalRank = st.findIndex(e => e.pl.key === f.pl.key) + 1; });
-  DB.result = { best: leaderF || bestF, lead, leaderInHeat: !!leaderF, margin, newRecord, n, of: st.length, photo: DB.photo && !!leaderF, late: DB.late };
+  DB.result = { best: leaderF || bestF, lead, leaderInHeat: !!leaderF, margin, newRecord, pbs: pbs.length, n, of: st.length, photo: DB.photo && !!leaderF, late: DB.late };
   DB.phase = 'result'; DB.pt = 0; DB.tags = [];
   setBig(R.idx >= R.queue.length ? 'SEE RESULTS' : 'NEXT HEAT', false);
   if (quiet) return;
@@ -9659,6 +9677,8 @@ function derbyEnd(quiet) {
     else if (led >= story.tWin * 0.8) say('drWire', vars, { delay: 0.6 });
     else if (half >= Math.max(4, Math.ceil(n / 3))) say('drComeback', Object.assign({}, vars, { rank: ordinal(half) }), { delay: 0.6 });
   }
+  // personal bests, after the story of the win (a new river record is the bigger news: it already said the time)
+  if (pbs.length && !newRecord) { const p = pbs[0]; say(pbs.length === 1 ? 'drPb' : 'drPbs', { player: p.pl.name, duck: p.pl.duck.name, time: fmtSecs(p.tl.time), n: pbs.length }, { delay: 3.0 }); }   // (every line names the player: no name chip)
   if (n > 1 || st.length === 1) Caps.bubbleSay(Lines.next('drWin', {}, true), { delay: 1.0 });
 }
 
@@ -10224,6 +10244,7 @@ function drawDerbyResult(ctx, r) {
     : lead ? (w.finalRank ? ordinal(w.finalRank) + ' of ' + r.of + ' · ' : '') + fmtSecs(Math.max(0, wr.time - lead.r.time)) + ' behind ' + lead.pl.name : '';
   if (r.leaderInHeat && !final && r.of > 1 && r.margin != null) sub = 'ahead by ' + fmtGap(r.margin);
   if (r.newRecord) sub = 'a new river record';
+  if (r.pbs) sub += (sub ? '  ·  ' : '') + r.pbs + ' personal best' + (r.pbs === 1 ? '' : 's');
   rr(ctx, x + 30, y + H - 62, W - 60, 46, 16); fillStroke(ctx, r.leaderInHeat ? '#ffd23f' : '#e9eef5', 4);
   txt(ctx, sub, x + W / 2, y + H - 38, { px: 30, minPx: 22, color: OUT, sw: 0, maxW: W - 90 });
   ctx.restore();
