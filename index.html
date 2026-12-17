@@ -10739,7 +10739,7 @@ function drawCard(ctx, rc, pl, flipK, num, pick, hop) {
       txt(ctx, R0.name.toUpperCase(), x + w / 2, yb - pillH / 2 + 1, { px: pillH - 6, color: '#fff', sw: 3, maxW: pw - 10 });
       yb -= pillH + 4;
     }
-    txt(ctx, pl.name, x + w / 2, yb - ppx * 0.55, { px: ppx, minPx: ppx > 28 ? 32 : 18, color: shade(teamOf(pl).color, -0.3), sw: 0, maxW: w - 16, weight: 800 });
+    txt(ctx, pl.name, x + w / 2, yb - ppx * 0.55, { px: ppx, minPx: ppx > 28 ? 24 : 18, color: shade(teamOf(pl).color, -0.3), sw: 0, maxW: w - 16, weight: 800 });
     yb -= ppx * 1.15 + 2;
     const artH = Math.max(h * 0.36, Math.min(h * 0.56, h - (y + h - yb) - (small ? 34 : 70) - 16));
     rr(ctx, x + 8, y + 8, w - 16, artH, 16); fillStroke(ctx, mix(R0.color, '#ffffff', 0.55), 4);
@@ -10969,7 +10969,7 @@ function drawPodium(ctx, st) {
     if (!win) {
       const ty = top - sz - 125;   // clear of tall hats and ears
       txt(ctx, e.pl.duck.name, sp.x, ty, { px: 32, color: '#fff', sw: 6, maxW: 330 });
-      const big = bigText(), pw = big ? 400 : 330;   // (trial bigtext: wider and larger, still clear of the winner)
+      const big = bigText(), pw = big ? 360 : 330;   // (trial bigtext: larger, still clear of the winner, the Good Sport Feather and the list)
       ctx.font = font(big ? 32 : 20);   // at the smallest size it may shrink to, a long name gives way and the distance stays whole
       txt(ctx, fitTail(ctx, e.pl.name, ' · ' + fmtDist(st, sp.i), pw), sp.x, ty + (big ? 40 : 38), big ? { px: 34, minPx: 32, color: '#ffd23f', sw: 5, maxW: pw } : { px: 28, color: '#ffd23f', sw: 5, maxW: 330 });
       if (sp.i === 1 && RS.ru && RS.ru.text) drawPodiumQuip(ctx, RS.ru, sp.x, ty - 30);
