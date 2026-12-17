@@ -36,10 +36,12 @@ async function textSizes(page, prev) {
     // letters ("Persephone…" reads, "Per…" does not)? Names match as whole words, short ones too ("Bo", "Jo").
     const esc = t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), r1 = v => Math.round(v * 10) / 10;
     // (a cut name can sit mid-text, "Persephone Wad… · 2,312 ft", or after a rank, "7. Persephone W…")
-    const seen = (name, x) => { const t = x.s; if (new RegExp('(^|[^\\w])' + esc(name) + '($|[^\\w])').test(t)) return 'whole'; let k = null; for (const m of t.matchAll(/([^\s★·:…]+(?: [^\s★·:…]+)*)…/g)) { const c = m[1].replace(/^\d+\.\s*/, '').trim(); if (c.length >= 2 && name.startsWith(c)) { if (c.length >= Math.min(6, name.length)) return 'whole'; k = 'stub'; } } return k; };
-    const pls = S.race.players, rows = pls.map((pl, i) => { let best = prev ? prev.rows[i].px : null, stub = prev ? prev.rows[i].stub : false; for (const x of all) { const k = seen(pl.name, x); if (!k) continue; if (k === 'stub') { stub = true; continue; } if (best == null || x.px > best) best = x.px; } return { name: pl.name, px: best, stub }; });
+    // (and a cut name is only that player's if no other name in the show starts the same: "Christopher Jo…" could be
+    // Christopher Johnson or Christopher Johnston, so it tells them apart for neither)
+    const seen = (name, x, others) => { const t = x.s; if (new RegExp('(^|[^\\w])' + esc(name) + '($|[^\\w])').test(t)) return 'whole'; let k = null; for (const m of t.matchAll(/([^\s★·:…]+(?: [^\s★·:…]+)*)…/g)) { const c = m[1].replace(/^\d+\.\s*/, '').trim(); if (c.length >= 2 && name.startsWith(c)) { if (c.length >= Math.min(6, name.length) && !(others || []).some(o => o !== name && o.startsWith(c))) return 'whole'; k = 'stub'; } } return k; };
+    const pls = S.race.players, names = pls.map(p => p.name), dnames = pls.map(p => p.duck.name), rows = pls.map((pl, i) => { let best = prev ? prev.rows[i].px : null, stub = prev ? prev.rows[i].stub : false; for (const x of all) { const k = seen(pl.name, x, names); if (!k) continue; if (k === 'stub') { stub = true; continue; } if (best == null || x.px > best) best = x.px; } return { name: pl.name, px: best, stub }; });
     const ok = rows.filter(r => r.px != null && r.px >= 10);
-    const ducks = pls.map((pl, i) => { let b = prev ? prev.ducks[i] : null; for (const x of all) if (seen(pl.duck.name, x) === 'whole' && (b == null || x.px > b)) b = x.px; return b; });
+    const ducks = pls.map((pl, i) => { let b = prev ? prev.ducks[i] : null; for (const x of all) if (seen(pl.duck.name, x, dnames) === 'whole' && (b == null || x.px > b)) b = x.px; return b; });
     return { rows, ducks, n: pls.length, ok: ok.length, min: r1(Math.min(...rows.map(r => r.px == null ? 0 : r.px))), stubs: rows.filter(r => r.stub && !(r.px >= 10)).length, smallest: rows.filter(r => !(r.px >= 10)).sort((a, b) => (a.px || 0) - (b.px || 0)).slice(0, 4).map(r => r.name + ' ' + (r.px == null ? 'nowhere' : r1(r.px))), duckOk: ducks.filter(v => v != null && v >= 10).length };
   }, prev || null);
 }
