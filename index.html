@@ -2798,6 +2798,21 @@ function runSelfTest() {
     const bad = tidyShow({ players: [{ name: 'Ada', key: 'ada', duck: Object.assign(duck('Bad Colour'), { color: 99, color2: 'x' }) }], queue: [], idx: 0 });
     let drew = true; try { duckPortrait(bad.players[0].duck, 40, ''); } catch (e) { drew = false; }
     check('a saved duck with a damaged colour is tidied on loading and drawn', drew && !!C.COLORS[bad.players[0].duck.color] && !!C.COLORS[bad.players[0].duck.color2]);
+    // ... and so is any other damaged field (each in turn, five kinds of damage, on a common and a legendary duck):
+    // the duck is drawn, described and named; a valid duck comes back exactly as it was
+    {
+      const sc = document.createElement('canvas').getContext('2d'), FIELDS = ['seed', 'rarity', 'legendary', 'base', 'color', 'color2', 'pattern', 'hat', 'acc', 'eyes', 'shimmer', 'pitch', 'name', 'bio', 'stats'];
+      const good = [generateDuck(12345, { forceRarity: 'common' }), generateDuck(777, { forceRarity: 'legendary' })];
+      let broken = 0, changed = 0;
+      for (const g0 of good) {
+        const same = JSON.stringify(g0); if (JSON.stringify(tidyDuck(deepClone(g0))) !== same) changed++;
+        for (const f of FIELDS) for (const v of [null, 'bogus', 99, {}, []]) {
+          const d = tidyDuck(Object.assign(deepClone(g0), { [f]: deepClone(v) }));
+          try { drawDuck(sc, d, 60, 60, 80, { pose: 'stand', t: 1, aura: true, rosette: 1 }); drawDuck(sc, d, 60, 60, 80, { pose: 'smug', flap: 1 }); duckDescription(d); if (!(d.name.length && d.stats.length && RARITY_INDEX[d.rarity] != null)) broken++; } catch (e) { broken++; }
+        }
+      }
+      check('a saved duck with any other damaged field is tidied and drawn; a valid one is left as it was', !broken && !changed, broken + ' broken, ' + changed + ' changed');
+    }
     // highlights: a set piece that caught several ducks is told once, and the winner's moment is always there
     const story = (name, dist, id) => ({ name, key: name.toLowerCase(), team: 0, duck: duck('Duck ' + name), r: { dist, sp: null, ev: [[id, 500, 0]] } });
     const cast = [story('Win', 900, 'cannonception'), story('Two', 800, 'cannonception'), story('Tri', 700, 'ufo'), story('Fou', 600, 'wormhole'), story('Fiv', 500, 'hammock'), story('Six', 400, 'bread'), story('Sev', 300, 'pelican')];
@@ -10405,10 +10420,31 @@ function primary(fromPointer) {
 // a show saved by an older version (or edited by hand) may lack a field the show reads every step: fill those in
 // a saved duck whose colour the game does not have (damaged data) is drawn in colours it has: a bad colour index made
 // every frame throw (a frozen show, or a title that never came up). Only looks: a colour never changes a distance.
+// A saved duck (a show to resume, the Last results) is drawn every frame: a field the game does not know would make
+// every frame throw. Each damaged field is put back as the duck's own seed rolled it (a duck damaged in one place
+// looks as it did); a valid duck is left exactly as it is.
 function tidyDuck(d) {
   const n = C.COLORS.length, ok = v => v != null && v !== '' && !!C.COLORS[v];   // (a colour saved as text, "3", always worked: it stays)
+  const has = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
+  const word = (v, list) => typeof v === 'string' && list.includes(v);
+  if (!Number.isFinite(d.seed)) d.seed = hash('duck', String(d.name)) >>> 0;
+  let ref = null; const own = () => ref || (ref = generateDuck(d.seed >>> 0, {}));
+  if (!has(RARITY_INDEX, d.rarity)) d.rarity = own().rarity;
+  const legend = v => C.LEGENDARIES.some(l => l.id === v);
+  if (d.rarity === 'legendary' && !legend(d.legendary)) d.legendary = legend(own().legendary) ? own().legendary : C.LEGENDARIES[0].id;
+  else if (d.legendary != null && !legend(d.legendary)) d.legendary = null;
+  if (!C.BASES.some(b => b.id === d.base)) d.base = own().base;
   if (!ok(d.color)) d.color = 0;
   if (!ok(d.color2)) d.color2 = (+d.color + 3) % n;
+  if (!word(d.pattern, C.PATTERNS)) d.pattern = own().pattern;
+  if (d.hat != null && !word(d.hat, C.HATS)) d.hat = own().hat;
+  if (!Array.isArray(d.acc) || d.acc.some(a => !word(a, C.ACCS))) d.acc = Array.isArray(d.acc) ? d.acc.filter(a => word(a, C.ACCS)) : own().acc;
+  if (!word(d.eyes, C.EYES)) d.eyes = own().eyes;
+  if (typeof d.shimmer !== 'boolean') d.shimmer = !!own().shimmer;
+  if (!(Number.isFinite(d.pitch) && d.pitch > 0.2 && d.pitch < 4)) d.pitch = own().pitch;
+  if (typeof d.name !== 'string' || !d.name.trim()) d.name = own().name;
+  if (typeof d.bio !== 'string') d.bio = own().bio;
+  if (!Array.isArray(d.stats) || !d.stats.length || d.stats.some(x => !x || typeof x.k !== 'string' || typeof x.v !== 'string')) d.stats = own().stats;
   return d;
 }
 function tidyShow(c) {
