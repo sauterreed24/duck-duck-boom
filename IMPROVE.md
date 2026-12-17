@@ -690,6 +690,9 @@ Results (all measured; train, held-out in brackets):
   "by 0 ft". Older than this round, left as they are: an exact tie for first gives the Golden Loaf to the player
   listed first; a cannon card not in the lead uses the raw gap ("0.1 ft short" while the board shows both at
   "832 ft"). Both go to the backlog.
+- **End of round, every suite on the final game**: play 27/27, fuzz 12/12, self test 61/61, 0 page errors, race.js
+  run alone 53/53 (forty ducks 1.55 times twelve); the train and held-out scorecards identical to round 12's end
+  apart from the self test's count.
 
 ## Playtest notes
 (None yet. Add what the owner says after trying it, with dates.)
