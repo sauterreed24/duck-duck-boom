@@ -20,7 +20,7 @@ with cannon distances).
   serves `main`), so every round also looks at the phone: touch only, small screen, upright and sideways.
 - **Evaluate:** `node eval/run.js` (train seeds, ~2 min), `node eval/run.js --set holdout`, `node eval/run.js --quick`,
   `node eval/play.js` (scripted playthroughs incl. a touch-only phone host, ~5 min), `node eval/race.js` (the Duck
-  Race's playthroughs, ~15 min), `node eval/phone.js`, `node eval/bests.js` (check 18, ~10 min a seed set). `DDB_GAME=path/to/copy.html` evaluates a candidate copy.
+  Race's playthroughs, ~15 min), `node eval/phone.js`, `node eval/bests.js` (check 18, ~10 min a seed set). `node eval/polish.js` (check 19, ~5 min a seed set). `DDB_GAME=path/to/copy.html` evaluates a candidate copy.
   `npm test` runs the two playthrough suites; `npm run scorecard` the scorecard (`npm ci` first on a new machine).
   In the browser console, `DDB.selfTest()` and `DDB.balance(10000)` are the game's own tests (the scorecard run runs
   the self test too).
@@ -70,6 +70,7 @@ measured, train seeds (held-out in brackets where it was run).
 | 17 | Names on a phone (`eval/phone.js`, round 11; round 12 added the reveal and the crowning, and a name cut mid-text or after a rank counts): one frame mid-show, 12 ducks, sideways iPhone 13: players whose name reaches the screen readable somewhere (10 CSS px or more through every transform, whole or cut to no fewer than 6 letters); the reveal with every card turned over; the crowning (two moments 4 s apart, for a list that pages); ducks named readably alongside | readability / platform | 12/12 | cannon 0/12, river 0/12 (best showing 8.5 px; long names 6.3 px); reveal 0/12, crowning 1/12 (round 12) | unchanged by default; **trial `bigtext` 12/12 everywhere** (mid-show both games since round 11; reveal and crowning since round 12; smallest 10.1 px with long names); ducks ≤ 3/12 either way. Since round 12's review a cut name counts only if no other player's name starts the same: two players named "Christopher Johnson" and "Christopher Johnston" read 10/12 everywhere, trial on or off |
 | 13d | Phone river (`eval/phone.js`): what a finger follows a duck with, twelve ducks mid-race on a sideways iPhone | platform | measurement | n/a | the duck 27 px, its board row 21 px, its name tag 12 px |
 | 18 | Personal bests in the Duck Race (`eval/bests.js`, round 12): a returning team's 20 daily races (check 16's fortnights); of the players who really beat their own best time (worked out from the saved history by the check, not by the game), the share told whose (a PERSONAL BEST call-out drawn on the duck, or Bill naming the player); false claims; Bill's lines a race | progression / readability | ≥ 0.9; 0; no line lost | 0/60 (held-out 0/50); 0; 35.20 | **60/60 (50/50)**; 0; 35.65 (35.10), no other pool lost a line |
+| 19 | Polish at the big moments (`eval/polish.js`, round 13): confetti pieces over the winner's name in its first second (cannon card, river caption; 8 twelve-duck shows each); over the scorecard's shows, tenths shown that tell no two neighbours apart vs. tenths that do, and differences hidden | readability | 0 over the name; 0 useless tenths, useful and hidden unchanged | cannon 2.6 a frame (0.17 of frames with 3+, up to 60), river 2.3 (0.22); useless tenths 153, useful 85, hidden 0 (held-out 2.0, 2.9; 85, 70, 0) | **cannon 0.1, river 0.1** (held-out 0.0, 0.3); **useless tenths 0** (0), useful 85 (70), hidden 0 |
 | 8 | Robustness: page errors; `eval/play.js` (25 checks since session 5, 27 since round 10); `eval/race.js` (47 checks since session 6, 53 since round 9); `eval/fuzz.js` (the random host, round 9); `DDB.selfTest()` (57 checks, run by `eval/run.js` since session 6); one-by-one shows reach the crowning; the same suites on GitHub for every pull request | robustness | 0; all; all; pass; all; green | 0; 16/16; n/a; pass; 2/2; no automatic run | 0; **27/27**; 53/53; pass (58 checks since round 11, 60 since round 12); 2/2; green (four jobs); random host: see round 9 |
 | 9 | Contrast: worst text-on-team-colour pair drawn in a flight (WCAG ratio) | accessibility | ≥ 3.0 | 2.25 (white on orange) | **4.36** |
 | 10 | Events told: distance-changing events whose duck got a call-out drawn while it was in the picture, a big impact caption naming it, or a Bill line naming it, within ~2 s (6 rendered shows) | readability (guard) | no worse | 0.982 (0.966) | 0.982 (0.966) |
@@ -634,6 +635,38 @@ Results (all measured; train seeds, held-out in brackets):
   After the fixes: check 18 60/60 (50/50) told, false claims 0, Bill unchanged; train and held-out scorecards
   identical to the numbers above apart from the self test (60 checks); play 27/27, fuzz 12/12; race.js run alone
   53/53 (forty ducks 1.71 times twelve).
+
+### Session 10, round 13 (2026-12-17): a gameplay polish round
+The owner merged PR 38 and asked for "a gameplay polish round, and merge once complete". Main is round 12's end
+(every number above). Played both games start to finish on desktop and on a sideways phone (a probe that presses the
+big button like a host and screenshots each phase), looking for rough edges at the big moments. Found:
+- **Confetti on the winner's name.** The cannon's result card bursts its 60 pieces from (760, 240), the middle of the
+  winner's duck name; the river bursts 70 from just above its WINS / PHOTO FINISH caption. As the card appears,
+  the name is under a clump of confetti (screenshots, desktop and phone).
+- **"1,753.0 ft" twice.** Ducks that stop on the same spot (the mud, the pond, the hold music, a crate) tie exactly:
+  83 exact neighbour ties in 80 forty-duck shows (never for first; twice for second and third). A tie shows a tenth on
+  both, "1,753.0 ft" and "1,753.0 ft", which looks like a glitch and tells nobody anything.
+- Looked at and left: the river board's rows swapping (it already re-deals the order only every half second; the
+  gaps in a phone screenshot were two rows mid-glide, slowed by the probe drawing every other frame); the cannon's
+  distance counter reading 0000 for the first 1.2 s (deliberate: the flock starts bunched); five Bill lines that name
+  the same duck twice ("The minutes will show that {duck} attended": the joke needs it).
+
+Candidates, with predictions written before building (each measured by a probe, now `eval/polish.js`, check 19):
+- **C, confetti from either side** (two bursts from beside the name, up and outward, the same number of pieces).
+  Predicted: pieces over the name a frame in its first second, cannon 2.6 and river 2.3 → under 0.5; frames with 3
+  or more 0.17 and 0.22 → under 0.05; pieces on screen unchanged.
+- **T, a tenth only where it tells two apart** (an exact tie reads "1,753 ft" twice). Predicted: tenths that tell
+  nobody apart 153 → 0 over 80 shows; tenths that do tell two apart 85 → 85; differences hidden 0 → 0.
+- Board hysteresis and rewording the repeated-name lines: rejected before building (above).
+
+Results (all measured; train, held-out in brackets):
+- **C kept** ("Confetti bursts from beside the winner's name"): cannon 2.6 → 0.1 a frame (2.0 → 0.0), frames with
+  3 or more 0.17 → 0.00 (0.17 → 0.00), most at once 60 → 2; river 2.3 → 0.1 (2.9 → 0.3), 0.22 → 0.00 (0.20 → 0.05,
+  on the prediction's edge: a long winner's caption is wide). Pieces on screen the same. Screenshots: the burst now
+  opens from the card's top corners (the caption's sides in the river) and still fills the sky.
+- **T kept** ("Two ducks on the very same spot read as the same distance"): tenths that told nobody apart 153 → 0
+  (85 → 0); tenths that tell two apart 85 → 85 (70 → 70); differences hidden 0 → 0. Self-test check 61 fails on the
+  old rule ("832.0 ft | 832.0 ft") and passes.
 
 ## Playtest notes
 (None yet. Add what the owner says after trying it, with dates.)
