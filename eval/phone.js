@@ -35,7 +35,8 @@ async function textSizes(page, prev) {
     // per player: is their name somewhere in this frame at 10 px or more, whole or cut short to no fewer than 6
     // letters ("Persephone…" reads, "Per…" does not)? Names match as whole words, short ones too ("Bo", "Jo").
     const esc = t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), r1 = v => Math.round(v * 10) / 10;
-    const seen = (name, x) => { const t = x.s; if (new RegExp('(^|[^\\w])' + esc(name) + '($|[^\\w])').test(t)) return 'whole'; const m = /([^\s★·:]+(?: [^\s★·:]+)*)…$/.exec(t); if (!m) return null; const c = m[1].trim(); return c.length >= 2 && name.startsWith(c) ? (c.length >= Math.min(6, name.length) ? 'whole' : 'stub') : null; };
+    // (a cut name can sit mid-text, "Persephone Wad… · 2,312 ft", or after a rank, "7. Persephone W…")
+    const seen = (name, x) => { const t = x.s; if (new RegExp('(^|[^\\w])' + esc(name) + '($|[^\\w])').test(t)) return 'whole'; let k = null; for (const m of t.matchAll(/([^\s★·:…]+(?: [^\s★·:…]+)*)…/g)) { const c = m[1].replace(/^\d+\.\s*/, '').trim(); if (c.length >= 2 && name.startsWith(c)) { if (c.length >= Math.min(6, name.length)) return 'whole'; k = 'stub'; } } return k; };
     const pls = S.race.players, rows = pls.map((pl, i) => { let best = prev ? prev.rows[i].px : null, stub = prev ? prev.rows[i].stub : false; for (const x of all) { const k = seen(pl.name, x); if (!k) continue; if (k === 'stub') { stub = true; continue; } if (best == null || x.px > best) best = x.px; } return { name: pl.name, px: best, stub }; });
     const ok = rows.filter(r => r.px != null && r.px >= 10);
     const ducks = pls.map((pl, i) => { let b = prev ? prev.ducks[i] : null; for (const x of all) if (seen(pl.duck.name, x) === 'whole' && (b == null || x.px > b)) b = x.px; return b; });
