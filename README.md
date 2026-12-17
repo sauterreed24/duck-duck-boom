@@ -131,7 +131,7 @@ On top of that a **big wave** rolls down the river once on a Sprint, twice on a 
 
 **It is fair the same way the cannon is.** Each duck's whole race comes from its own seed (`hash(raceSeed, playerKey)`), the river of the day and the conditions, and from nothing else: who else is racing, the lanes, the order of the names, late arrivals, skips, replays and reloads never change a time. Looks never matter. Times are kept whole, so there are no ties; the board shows hundredths of a second and adds a decimal when two neighbours would look the same. A reload mid-race resumes at the start line with the same race.
 
-**Records:** a Duck Race counts for wins, podiums, streaks, rosettes, Team of the Day and the Duck of the Month points exactly like a cannon show, but its times never mix with distances: the pond record and the longest launches are the cannon's, and each river length has its own **river record** (fireworks when it falls; times swum before a river was lengthened stay in the history but never count against today's river) and its own page of fastest swims in the Waddle of Fame.
+**Records:** a Duck Race counts for wins, podiums, streaks, rosettes, Team of the Day and the Duck of the Month points exactly like a cannon show, but its times never mix with distances: the pond record and the longest launches are the cannon's, and each river length has its own **river record** (fireworks when it falls; times swum before a river was lengthened stay in the history but never count against today's river) and its own page of fastest swims in the Waddle of Fame. A duck that beats its player's own best time over that river gets **PERSONAL BEST!** as it crosses the line (practice and sample shows don't count).
 
 ## What's in it
 
