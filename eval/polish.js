@@ -3,9 +3,10 @@
 // a) Confetti over the winner's name: for the first second of the cannon's result card (the winner's duck name on the
 //    card) and of the river's winner (the WINS / PHOTO FINISH caption), how many confetti pieces sit inside the
 //    name's box each frame, and the share of frames with 3 or more. Eight shows of 12 ducks per game.
-// b) Distances that look tied: over the scorecard's shows (eval/run.js's seeds), every duck whose neighbour has the
-//    same whole distance: tenths shown that tell the two apart, tenths shown that do not (the same "1,753.0 ft"
-//    twice), and differences the tenths would have shown but are hidden.
+// b) Distances that look tied: over the scorecard's shows (eval/run.js's seeds), every run of two or more ducks on the
+//    same whole foot: ducks shown with tenths in a run whose tenths differ (useful), ducks shown with tenths in a run
+//    whose tenths are all the same (useless: "1,753.0 ft" twice), ducks shown without tenths in a run whose tenths
+//    differ (a difference hidden), and runs shown half one way, half the other ("2,153 ft", "2,153.0 ft").
 //    node eval/polish.js [train|holdout]   (DDB_GAME picks a copy)
 const { openGame, seedSet } = require('./harness');
 
@@ -18,7 +19,7 @@ async function polish(set) {
     const t = { frames: 0, over: 0, hit: 0, most: 0, pieces: 0 };
     for (const c of cases) {
       const r = await g.page.evaluate(([c, game]) => {
-        const box = game === 'salvo' ? { x0: 540, x1: 1190, y0: 210, y1: 266 } : { x0: 560, x1: 1360, y0: 255, y1: 345 };
+        const box = game === 'salvo' ? { x0: 540, x1: 1190, y0: 210, y1: 266 } : { x0: 440, x1: 1480, y0: 255, y1: 345 };   // (the caption is centred at 960 and up to 1,040 px wide)
         S.dbg.seed = c.seed; S.dbg.day = c.day; S.settings.game = game === 'salvo' ? 'cannon' : 'race'; S.settings.salvo = true; S.settings.practice = true;
         S.roster = Array.from({ length: 12 }, (_, i) => ({ name: 'P' + i, team: i % 3, checked: true, day: localDayKey(), td: localDayKey() }));
         createRace(); go('reveal');
@@ -40,18 +41,20 @@ async function polish(set) {
     }
     conf[game] = t;
   }
-  const ties = { shows: 0, sameWhole: 0, useless: 0, useful: 0, hidden: 0 };
+  const ties = { shows: 0, runs: 0, useless: 0, useful: 0, hidden: 0, mixed: 0 };
   for (const c of seedSet(set, 40)) {
     const r = await g.page.evaluate(c => { EVAL.runShow(Object.assign({}, c, { draw: false })); const st = standings(); return st.map((e, i) => ({ d: e.dist, s: fmtDist(st, i) })); }, c);
     ties.shows++;
-    for (let i = 0; i < r.length; i++) {
-      const nb = [r[i - 1], r[i + 1]].filter(e => e && Math.round(e.d) === Math.round(r[i].d));
-      if (!nb.length) continue;
-      ties.sameWhole++;
-      const tenths = /\.\d ft$/.test(r[i].s);
-      if (tenths && nb.some(e => e.s === r[i].s)) ties.useless++;
-      if (tenths && nb.some(e => e.s !== r[i].s)) ties.useful++;
-      if (!tenths && nb.some(e => Math.round(e.d * 10) !== Math.round(r[i].d * 10))) ties.hidden++;
+    for (let a = 0; a < r.length;) {
+      let b = a;
+      while (b + 1 < r.length && Math.round(r[b + 1].d) === Math.round(r[a].d)) b++;
+      if (b > a) {
+        const run = r.slice(a, b + 1), differ = new Set(run.map(e => Math.round(e.d * 10))).size > 1, withT = run.filter(e => /\.\d ft$/.test(e.s)).length;
+        ties.runs++;
+        if (differ) { ties.useful += withT; ties.hidden += run.length - withT; } else ties.useless += withT;
+        if (withT && withT < run.length) ties.mixed++;
+      }
+      a = b + 1;
     }
   }
   const errors = g.errors.length;
@@ -61,8 +64,8 @@ async function polish(set) {
 function text19(r, set) {
   const c = k => { const t = r.conf[k]; return (t.over / t.frames).toFixed(1) + ' pieces a frame, ' + (t.hit / t.frames).toFixed(2) + ' of frames with 3 or more, most ' + t.most; };
   return '19 polish     (' + set + ') confetti over the winner\'s name in its first second: cannon card ' + c('salvo') + '; river caption ' + c('derby') +
-    '\n              distances that look tied (' + r.ties.shows + ' shows, ' + r.ties.sameWhole + ' ducks with a neighbour on the same whole ft): tenths that tell nobody apart ' + r.ties.useless +
-    ', tenths that tell two apart ' + r.ties.useful + ', differences hidden ' + r.ties.hidden + '; page errors ' + r.errors;
+    '\n              distances that look tied (' + r.ties.shows + ' shows, ' + r.ties.runs + ' runs of ducks on one whole ft): ducks with tenths that tell nobody apart ' + r.ties.useless +
+    ', with tenths that tell ducks apart ' + r.ties.useful + ', differences hidden ' + r.ties.hidden + ', runs shown half one way, half the other ' + r.ties.mixed + '; page errors ' + r.errors;
 }
 module.exports = { polish, text19 };
 if (require.main === module) {
