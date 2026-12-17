@@ -2793,6 +2793,15 @@ function runSelfTest() {
     check('DONE on a practice show does not leave Last results', (finishedShow() || {}).id === 'self-last' && !storedShow());   // the real one stays
     Store.set('current', Object.assign({}, prac, { stage: 'reveal', saved: false, id: 'self-next' }));
     check('a new show in progress hides Last results; going back to Edit names brings it back', !!savedShow() && (Store.del('current'), (finishedShow() || {}).id === 'self-last'));
+    // a saved show with a whole duck or player damaged ([] passes typeof 'object') is no show: offered, it threw every frame
+    { const lastKeep = Store.get('last', null); let offered = 0, cases = 0;
+      for (const bad of [{ name: 'Bo', key: 'bo', duck: [] }, { name: 'Bo', key: 'bo', duck: null }, { name: 'Bo', key: 'bo', duck: 'x' }, null, [], 'Bo']) {
+        const pls = [{ name: 'Ada', key: 'ada', duck: {} }, bad];
+        Store.set('current', Object.assign({}, real, { id: 'self-dmg', stage: 'launch', saved: false, players: pls })); cases++; if (storedShow() || savedShow()) offered++;
+        Store.del('current'); Store.set('last', Object.assign({}, real, { id: 'self-dmg', players: pls })); cases++; if ((finishedShow() || {}).id === 'self-dmg') offered++;
+      }
+      Store.del('current'); if (lastKeep) Store.set('last', lastKeep); else Store.del('last');
+      check('a saved show with a damaged duck or player is not offered to resume or as Last results', !offered, offered + ' of ' + cases + ' offered'); }
     // a saved duck with a colour the game does not have is tidied when the show is loaded, and drawn (a bad index made
     // every frame of a resumed show throw)
     const bad = tidyShow({ players: [{ name: 'Ada', key: 'ada', duck: Object.assign(duck('Bad Colour'), { color: 99, color2: 'x' }) }], queue: [], idx: 0 });
@@ -10387,14 +10396,15 @@ function go(screen) {
   if (screen === 'fame') { Particles.clear(); FM.t = 0; const any = computeFame(S.history, S.day).races > 0; FM.page = any ? 0 : 1; setBig(any ? 'NEXT PAGE' : 'BACK', true); }   // nothing on record: there is no next page
   if (screen === 'gallery') { GL.seed = freshSeed(); setBig('NEW BATCH', true); }
 }
-function storedShow() { const c = Store.get('current', null); return c && c.stage && c.stage !== 'done' && Array.isArray(c.players) && c.players.length && c.players.every(p => p && typeof p === 'object' && typeof p.name === 'string' && p.duck && typeof p.duck === 'object') && Array.isArray(c.queue) ? c : null; }   // (a damaged show is no show: the title offers a new one)
+const okPlayer = p => p && typeof p === 'object' && !Array.isArray(p) && typeof p.name === 'string' && p.duck && typeof p.duck === 'object' && !Array.isArray(p.duck);   // (a saved player a show can be drawn from)
+function storedShow() { const c = Store.get('current', null); return c && c.stage && c.stage !== 'done' && Array.isArray(c.players) && c.players.length && c.players.every(okPlayer) && Array.isArray(c.queue) ? c : null; }   // (a damaged show is no show: the title offers a new one)
 // a show that's still going (one already on the podium is finished: it's in the Waddle of Fame)
 function savedShow() { const c = storedShow(); return c && !(c.stage === 'results' && c.saved) ? c : null; }
 function finishedShow() {
   const c = storedShow();
   if (c && c.stage === 'results' && c.saved && !c.practice) return c;   // a reload on the podium: that show
   const l = Store.get('last', null);
-  return l && l.saved && !l.practice && Array.isArray(l.players) && l.players.length && Array.isArray(l.queue) ? l : null;
+  return l && l.saved && !l.practice && Array.isArray(l.players) && l.players.length && l.players.every(okPlayer) && Array.isArray(l.queue) ? l : null;
 }
 function showLabel(c) { return (c.day === todayKey() ? "Today's show" : 'Unfinished show from ' + shortDate(c.day)) + ' · ' + c.players.length + ' duck' + (c.players.length === 1 ? '' : 's') + ' · ' + (c.stage === 'launch' ? (c.mode === 'derby' ? (c.idx >= c.queue.length ? 'race run' : 'Duck Race, on the start line') : Math.min(c.idx, c.queue.length) + ' of ' + c.queue.length + ' launched') : c.stage === 'results' ? 'results' : 'reveal'); }
 function viewLastResults(c) { S.race = tidyShow(c); if (isDerby(S.race) && !S.race.ft) S.race.ft = C.DERBY_OLD_FT[S.race.len || 'classic'];   // (a race swum before the rivers grew)
