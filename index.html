@@ -8680,7 +8680,8 @@ function salvoEnd(quiet) {
   if (pbs.length && !newRecord) Caps.say(pbs.length === 1 ? 'And a personal best for ' + pbs[0].pl.name + '!' : pbs.length + ' personal bests in that volley!', { delay: 3.0 });
   const ls = SV.lateStack;
   if (ls && ls.stackOn) say(ls.stackLvl >= 2 ? 'salvoTower' : 'salvoStack', { n: ls.stackLvl + 1, duck: ls.pl.duck.name, other: ls.stackOn.pl.duck.name, player: ls.pl.name }, { delay: 3.2 });
-  burst('confetti', 60, { x: 760, y: 240, sp0: 200, sp1: 560, l0: 1.4, l1: 2.4, r0: 7, r1: 11, colors: ['#ffd23f', '#e8412c', '#4ad7ff', '#ff6fb5', '#5cbf4a'], extra: { layer: 'screen', g: 420, drag: 1.2 } });
+  // (from the card's top corners, up and away: a burst from its middle covered the winner's name as the card appeared)
+  for (const [x, a0] of [[360, -2.1], [1160, -1.05]]) burst('confetti', 30, { x, y: 170, a0, spread: 0.55, sp0: 200, sp1: 560, l0: 1.4, l1: 2.4, r0: 7, r1: 11, colors: ['#ffd23f', '#e8412c', '#4ad7ff', '#ff6fb5', '#5cbf4a'], extra: { layer: 'screen', g: 420, drag: 1.2 } });
   Caps.bubbleSay(Lines.next(w.tl.final > 1500 || st.length >= 3 ? 'landGood' : 'landBad', {}, true), { delay: 1.0 });
 }
 
@@ -9651,7 +9652,8 @@ function derbyWinner(f) {
   else Caps.big(f.pl.duck.name.toUpperCase() + (DB.late ? ' IS HOME!' : ' WINS!'), { px: 84, dur: 2.4, y: 300 });
   derbyTag(f, (DB.late ? 'FIRST HOME!' : 'WINNER!') + (f.pb ? ' PERSONAL BEST!' : ''), { color: '#ffd23f', px: 40, dur: 2.6 });
   SFX.play('leader'); SFX.play('cheer', 2.2);
-  burst('confetti', 70, { x: 760, y: 220, sp0: 200, sp1: 560, l0: 1.4, l1: 2.4, r0: 7, r1: 11, colors: ['#ffd23f', '#e8412c', '#4ad7ff', '#ff6fb5', '#5cbf4a'], extra: { layer: 'screen', g: 420, drag: 1.2 } });
+  // (from either side of the winner's caption, up and away, not from over it)
+  for (const [x, a0] of [[380, -2.1], [1340, -1.05]]) burst('confetti', 35, { x, y: 220, a0, spread: 0.55, sp0: 200, sp1: 560, l0: 1.4, l1: 2.4, r0: 7, r1: 11, colors: ['#ffd23f', '#e8412c', '#4ad7ff', '#ff6fb5', '#5cbf4a'], extra: { layer: 'screen', g: 420, drag: 1.2 } });
   if (DB.replay || DB.late) return;
   const vars = { duck: f.pl.duck.name, player: f.pl.name, time: fmtSecs(f.tl.time), margin: fmtGap(gap) };
   DB.lineAt = -9;
