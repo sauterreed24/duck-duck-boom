@@ -4,7 +4,8 @@
 // drawn once and every text drawn on it is read back (fillText, as it reaches the stage). A player counts as named when
 // a "rank. name" label carries their name, whole or cut to 6 letters or more that no other player's name starts with.
 // Labels are boxed as drawFlag draws them (text width + 0.8 em by 1.35 em around the text); two boxes that cross by
-// more than a pixel are an overlap, and a name under another label is not counted as named.
+// more than a pixel are an overlap, and a name under another label, off the stage or under the header strip is not
+// counted as named (round 14's review).
 //    node eval/panorama.js [train|holdout]   (DDB_GAME picks a copy)
 const { openGame, seedSet } = require('./harness');
 
@@ -41,8 +42,11 @@ async function panorama(set) {
         let overlaps = 0; const covered = new Set();
         // (labels are drawn in order: a later one covers an earlier one)
         for (let i = 0; i < labs.length; i++) for (let j = i + 1; j < labs.length; j++) if (cross(labs[i], labs[j])) { overlaps++; covered.add(i); }
-        const whose = s => { const body = s.replace(/^\d+\.\s*/, ''); if (names.includes(body)) return body; if (!body.endsWith('…')) return null; const c = body.slice(0, -1).trim(); const m = names.filter(nm => nm.startsWith(c)); return m.length === 1 && c.length >= Math.min(6, m[0].length) ? m[0] : null; };
-        const named = new Set(); labs.forEach((l, i) => { const nm = whose(l.s); if (nm && !covered.has(i)) named.add(nm); });
+        // (whole, cut at its end, or cut before its last word, "Chri… Johnston": what is shown belongs to one name only)
+        const whose = s => { const body = s.replace(/^\d+\.\s*/, ''); if (names.includes(body)) return body; const at = body.indexOf('…'); if (at < 0) return null; const c = body.slice(0, at).trim(), e = body.slice(at + 1); const m = names.filter(nm => nm.startsWith(c) && nm.endsWith(e) && nm.length > c.length + e.length); return m.length === 1 && c.length + e.length >= Math.min(6, m[0].length) ? m[0] : null; };
+        // (and only a label someone can see: on the stage, below the header strip drawn over the top of the picture)
+        const seen = l => l.x0 >= 0 && l.x1 <= 1920 && l.y0 >= 134 && l.y1 <= 1080;
+        const named = new Set(); labs.forEach((l, i) => { const nm = whose(l.s); if (nm && !covered.has(i) && seen(l)) named.add(nm); });
         return { players: names.length, named: named.size, labels: labs.length, overlaps, covered: covered.size };
       }, c);
       t.shows++; t.players += r.players; t.named += r.named; t.labels += r.labels; t.overlaps += r.overlaps; t.covered += r.covered; t.least = Math.min(t.least, r.named / r.players);
