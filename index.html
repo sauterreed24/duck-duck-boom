@@ -2810,11 +2810,14 @@ function runSelfTest() {
     // twin is cut as before
     { const keep = S.race, mc = document.createElement('canvas').getContext('2d'); mc.font = font(28, 800);
       const pl = (name, dn) => ({ name, key: name, duck: duck(dn) });
-      S.race = { id: 'self-twin', players: [pl('Christopher Johnson', 'Sir Paddles'), pl('Christopher Johnston', 'Lady Paddles'), pl('Alexandria Konstantinopoulos', 'Bo')] };
+      S.race = { id: 'self-twin', players: [pl('Christopher Johnson', 'Sir Paddles'), pl('Alexandria Konstantinopoulos', 'Bo')] };
       const w = mc.measureText('7. Christopher Jo…').width, cut = n => ellipsize(mc, n, w);
+      // (alone, a name is cut as before; Christopher Johnston arrives late, after a cut was already made)
+      const a0 = cut('7. Christopher Johnson');
+      S.race.players.push(pl('Christopher Johnston', 'Lady Paddles'));
       const a = cut('7. Christopher Johnson'), b = cut('7. Christopher Johnston'), c = cut('7. Alexandria Konstantinopoulos');
       S.race = keep;
-      check('two names that start the same are cut so they still differ; other names are cut as before', a !== b && /^7\. Chr[^ ]*… Johnson$/.test(a) && /^7\. Chr[^ ]*… Johnston$/.test(b) && /^7\. Alexandria K[^ ]*…$/.test(c), [a, b, c].join(' | ')); }
+      check('two names that start the same are cut so they still differ (a late arrival too); other names are cut as before', a0 === '7. Christopher Jo…' && a !== b && /^7\. Chr[^ ]*… Johnson$/.test(a) && /^7\. Chr[^ ]*… Johnston$/.test(b) && /^7\. Alexandria K[^ ]*…$/.test(c), [a0, a, b, c].join(' | ')); }
     // a saved duck with a colour the game does not have is tidied when the show is loaded, and drawn (a bad index made
     // every frame of a resumed show throw)
     const bad = tidyShow({ players: [{ name: 'Ada', key: 'ada', duck: Object.assign(duck('Bad Colour'), { color: 99, color2: 'x' }) }], queue: [], idx: 0 });
@@ -3058,14 +3061,17 @@ function ellipsize(ctx, str, maxW) {
 // two players (or ducks) whose names start the same, "Christopher Johnson" and "Christopher Johnston": a cut inside
 // the part they share would read the same for both, so the name keeps its last word whole and is cut before it
 // instead ("Christo… Johnston"). Only names in today's show that start the same as another one are looked for.
-let twinMemo = { race: null, names: [] };
+// (worked out again whenever the names change: a late arrival or a rerolled duck joins the same show; this only runs
+// when a text has to be cut)
+let twinMemo = { key: null, names: [] };
 function twinNames() {
   const R = S.race;
-  if (twinMemo.race !== R) {
-    const all = R && R.players ? [...new Set(R.players.flatMap(p => [p && p.name, p && p.duck && p.duck.name]).filter(n => typeof n === 'string' && n.length > 1))] : [];
+  const all = R && R.players ? [...new Set(R.players.flatMap(p => [p && p.name, p && p.duck && p.duck.name]).filter(n => typeof n === 'string' && n.length > 1))] : [];
+  const key = all.join('\n');
+  if (twinMemo.key !== key) {
     // (each with how much of it is shared: a cut that shows no more than that reads as either name)
     const same = (a, b) => { let i = 0; while (i < a.length && i < b.length && a[i] === b[i]) i++; return i; };
-    twinMemo = { race: R, names: all.map(n => ({ n, shared: Math.max(0, ...all.filter(m => m !== n).map(m => same(n, m))), last: n.lastIndexOf(' ') })).filter(t => t.shared >= 2 && t.last > 0).sort((a, b) => b.n.length - a.n.length) };
+    twinMemo = { key, names: all.map(n => ({ n, shared: Math.max(0, ...all.filter(m => m !== n).map(m => same(n, m))), last: n.lastIndexOf(' ') })).filter(t => t.shared >= 2 && t.last > 0).sort((a, b) => b.n.length - a.n.length) };
   }
   return twinMemo.names;
 }
