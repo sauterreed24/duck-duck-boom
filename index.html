@@ -7166,7 +7166,9 @@ function onResult() {
   if (tl.hat && tl.hat.wins) { say('hatWins', {}, { prio: 2, delay: 1.2 }); quip('hatwin', { delay: Math.max(1.4, qd) }); }
   else if (wrongWay) quip('wrongWay', { delay: qd });
   else quip(personalBest ? 'pb' : D > 1500 || (rank <= 3 && st.length >= 5) ? 'landGood' : 'landBad', { delay: qd });
-  if (D > 1500 || newLeader) burst('confetti', 40, { x: 960, y: 260, sp0: 200, sp1: 520, l0: 1.4, l1: 2.2, r0: 7, r1: 11, colors: ['#ffd23f', '#e8412c', '#4ad7ff', '#ff6fb5', '#5cbf4a'], extra: { layer: 'screen', g: 420, drag: 1.2 } });
+  // from the result card's two sides, up and away: the card's words are drawn over the confetti, so a burst from
+  // its middle would be mostly hidden
+  if (D > 1500 || newLeader) for (const [x, a0] of [[560, -2.45], [1360, -0.69]]) burst('confetti', 20, { x, y: 300, a0, spread: 0.5, sp0: 200, sp1: 520, l0: 1.4, l1: 2.2, r0: 7, r1: 11, colors: ['#ffd23f', '#e8412c', '#4ad7ff', '#ff6fb5', '#5cbf4a'], extra: { layer: 'screen', g: 420, drag: 1.2 } });
 }
 function fireworks() {
   for (let i = 0; i < 6; i++) Particles.add({ type: 'firework', layer: 'screen', x: 300 + i * 260 + fx.range(-60, 60), y: 160 + fx.range(0, 200), vx: 0, vy: 0, life: 1.6, r: 120 + fx.range(0, 60), color: fx.pick(['#ffd23f', '#ff6fb5', '#4ad7ff', '#5cff8a', '#ff9a1f']), age: -i * 0.35 });
