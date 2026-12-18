@@ -127,6 +127,35 @@ async function polish(set) {
     }
     hud[game] = t;
   }
+  // e) (round 15, from the review) the one-by-one mode's celebration (a landing past 1,500 ft or a new leader): for
+  //    2.2 s from the burst, the confetti pieces in view each frame, and the share of them inside the result card's
+  //    box (x 560 to 1,360, y 150 to 430). Inside is wrong whichever way it is drawn: over the card it covers the
+  //    distance, under it the celebration is hidden. The pieces a frame show the celebration is still there. The same
+  //    eight seeds, four players each (a show is one flight at a time).
+  const one = { shows: 0, bursts: 0, frames: 0, pieces: 0, inside: 0 };
+  for (const c of cases) {
+    const r = await g.page.evaluate(c => {
+      S.dbg.seed = c.seed; S.dbg.day = c.day; S.settings.game = 'cannon'; S.settings.salvo = false; S.settings.practice = true;
+      S.roster = ['Ada Lovelace', 'Grace Hopper', 'Alan Turing', 'Katherine Johnson'].map((name, i) => ({ name, team: i % 3, checked: true, day: localDayKey(), td: localDayKey() }));
+      createRace(); go('reveal');
+      const out = { bursts: 0, frames: 0, pieces: 0, inside: 0 };
+      let tb = null;
+      const conf = () => Particles.list.filter(p => p.type === 'confetti' && p.layer === 'screen');
+      for (let f = 0; f < 60 * 600 && S.screen !== 'results'; f++) {
+        const before = conf().length;
+        EVAL.step(false);
+        const cf = conf();
+        if (S.screen === 'launch' && L.phase === 'result' && cf.length >= before + 30) { tb = S.rt; out.bursts++; }
+        if (tb != null && S.rt - tb < 2.2) {
+          const vis = cf.filter(p => p.x > 0 && p.x < 1920 && p.y > 0 && p.y < 1080);
+          out.frames++; out.pieces += vis.length; out.inside += vis.filter(p => p.x > 560 && p.x < 1360 && p.y > 150 && p.y < 430).length;
+        }
+        if (Big.enabled && Iris.t < 0 && S.rt - Big.lastPress > 0.4) primary();
+      }
+      return out;
+    }, c);
+    one.shows++; for (const k of ['bursts', 'frames', 'pieces', 'inside']) one[k] += r[k];
+  }
   const ties = { shows: 0, runs: 0, useless: 0, useful: 0, hidden: 0, mixed: 0 };
   for (const c of seedSet(set, 40)) {
     const r = await g.page.evaluate(c => { EVAL.runShow(Object.assign({}, c, { draw: false })); const st = standings(); return st.map((e, i) => ({ d: e.dist, s: fmtDist(st, i) })); }, c);
@@ -145,13 +174,14 @@ async function polish(set) {
   }
   const errors = g.errors.length;
   await g.close();
-  return { conf, crown, hud, ties, errors };
+  return { conf, crown, hud, one, ties, errors };
 }
 function text19(r, set) {
   const c = k => { const t = r.conf[k]; return (t.over / t.frames).toFixed(1) + ' pieces a frame, ' + (t.hit / t.frames).toFixed(2) + ' of frames with 3 or more, most ' + t.most; };
   return '19 polish     (' + set + ') confetti over the winner\'s name in its first second: cannon card ' + c('salvo') + '; river caption ' + c('derby') +
     '\n              crowning: ' + ['salvo', 'derby'].map(k => { const t = r.crown[k]; return (k === 'salvo' ? 'cannon' : 'river') + ' winner\'s name (first 3 s) ' + (t.name / t.frames).toFixed(1) + ' pieces a frame, ' + (t.nameHit / t.frames).toFixed(2) + ' of frames with 3 or more; list of the rest (6 s) ' + (t.list / t.lframes).toFixed(1) + ', ' + (t.listHit / t.lframes).toFixed(2); }).join('; ') +
     '\n              the show\'s panels (2 s from the result): ' + ['salvo', 'derby'].map(k => { const t = r.hud[k]; return (k === 'salvo' ? 'cannon' : 'river') + ' confetti over the top-left card ' + (t.panel / t.frames).toFixed(2) + ' a frame, over the leaderboard ' + (t.board / t.frames).toFixed(2) + '; finished tags with the name cut ' + t.cut + '/' + t.tags + (t.ex.length ? ' (' + t.ex.slice(0, 2).join(', ') + ')' : ''); }).join('; ') +
+    '\n              one-by-one celebrations (' + r.one.shows + ' shows, ' + r.one.bursts + ' bursts): confetti in view ' + (r.one.pieces / Math.max(1, r.one.frames)).toFixed(1) + ' pieces a frame, share inside the result card ' + (r.one.inside / Math.max(1, r.one.pieces)).toFixed(2) +
     '\n              distances that look tied (' + r.ties.shows + ' shows, ' + r.ties.runs + ' runs of ducks on one whole ft): ducks with tenths that tell nobody apart ' + r.ties.useless +
     ', with tenths that tell ducks apart ' + r.ties.useful + ', differences hidden ' + r.ties.hidden + ', runs shown half one way, half the other ' + r.ties.mixed + '; page errors ' + r.errors;
 }
