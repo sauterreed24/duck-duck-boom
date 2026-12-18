@@ -8951,8 +8951,10 @@ function drawSalvoTags(ctx, V) {
     if (g.sy > 900) continue;   // below the picture (a spotlight has the camera up in the sky): no tag down on Bill's bar
     const f = g.f, tm = teamOf(f.pl), isLead = f.pl.key === leadKey && n > 1;
     ctx.font = font(fpx);
-    const label = fitTail(ctx, (f.pl.key === pick ? '★ ' : '') + f.pl.name, g.done && f.tl ? ' · ' + fmtFt(f.tl.final) : '', 300 - 22);   // a long name gives way, never the distance
-    const w = Math.min(300, ctx.measureText(label).width + 22), h = fpx + 12;
+    // (a landed duck's tag carries its distance too: it may grow to keep a first and last name whole beside it)
+    const cap = g.done && f.tl ? Math.max(300, fpx * 16) : 300;
+    const label = fitTail(ctx, (f.pl.key === pick ? '★ ' : '') + f.pl.name, g.done && f.tl ? ' · ' + fmtFt(f.tl.final) : '', cap - 22);   // a long name gives way, never the distance
+    const w = Math.min(cap, ctx.measureText(label).width + 22), h = fpx + 12;
     let x = clamp(g.sx, w / 2 + 6, 1480 - w / 2), y = g.sy - px * 0.62 - h / 2, lvl = 0;
     while (lvl < 7 && placed.some(p => Math.abs(p.x - x) < (p.w + w) / 2 + 4 && Math.abs(p.y - y) < (p.h + h) / 2 + 2)) { y -= h + 3; lvl++; }
     const keep = isLead || (!g.done && movers <= 3);   // the leader and the last few ducks still going always keep their tag
@@ -10145,8 +10147,10 @@ function drawDerbyTags(ctx, V) {
   const spot = (f, maxLvl, shy, keep) => {
     ctx.font = font(fpx);
     const tail = (ph === 'result' || ph === 'idle' || f.done) && !DB.replay && f.tl ? ' · ' + fmtSecs(f.tl.time) : '';
-    const label = fitTail(ctx, (f.pl.key === pick ? '★ ' : '') + f.pl.name, tail, 300 - 22);
-    const w = Math.min(300, ctx.measureText(label).width + 22), h = fpx + 12;
+    // (a finished duck's tag carries its time too: it may grow to keep a first and last name whole beside it)
+    const cap = tail ? Math.max(300, fpx * 16) : 300;
+    const label = fitTail(ctx, (f.pl.key === pick ? '★ ' : '') + f.pl.name, tail, cap - 22);
+    const w = Math.min(cap, ctx.measureText(label).width + 22), h = fpx + 12;
     const x = clamp(f.sx, w / 2 + 6, 1480 - w / 2), y0 = f.sy - px * 0.62 - h / 2;
     const free = l => y0 - l * (h + 3) >= 150 && !hit(x, y0 - l * (h + 3), w, h);
     const over = l => DB.fl.some(g => g !== f && g.sy != null && Math.abs(g.sx - x) < w / 2 + 6 && Math.abs(g.sy - (y0 - l * (h + 3))) < h / 2 + 6);
