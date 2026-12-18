@@ -4942,9 +4942,9 @@ const Particles = {
       if (p.spin) p.rot = (p.rot || 0) + p.spin * dt;
     }
   },
-  draw(ctx, V, layer) {
+  draw(ctx, V, layer, only) {
     for (const p of this.list) {
-      if ((p.layer || 'world') !== layer) continue;
+      if ((p.layer || 'world') !== layer || (only && !only(p))) continue;
       const k = p.age / p.life;
       const x = p.ws ? V.sx(p.x) : p.x, y = p.ws ? V.sy(p.y) : p.y;
       if (x < -100 || x > 2020 || y < -100 || y > 1180) continue;
@@ -7706,6 +7706,7 @@ function drawSquirrel(ctx, x, y, s, t) {
 function drawLaunchHUD(ctx, V, t) {
   const R = S.race, pl = L.pl, ph = L.phase;
   if (!pl) return;
+  confettiUnderHUD(ctx);
   // docked duck card (top-left)
   if (L.dock > 0.01 || ph === 'armed' || ph === 'countdown' || ph === 'flight' || ph === 'result' || ph === 'idle') {
     ctx.save(); ctx.globalAlpha = ph === 'ladder' ? L.dock : 1;
@@ -9078,9 +9079,15 @@ function drawSalvoTags(ctx, V) {
     if (y >= top && y < 800) drawChip(label, c.left ? w / 2 + 12 : 1470 - w / 2, y, '#fff8e6', true);
   }
 }
+// a show's confetti falls over the river, the field and the ducks, and behind its words: the name tags, the cards, the
+// leaderboard and the captions are drawn over it (each game's HUD draws it first; the frame's other screen particles
+// are drawn after, as ever)
+const isConfetti = p => p.type === 'confetti';
+function confettiUnderHUD(ctx) { Particles.draw(ctx, makeView(0, GROUND_Y, 1), 'screen', isConfetti); S.confDrawn = true; }
 function drawSalvoHUD(ctx, V, t) {
   const R = S.race, ph = SV.phase, n = SV.fl.length, pb = SV.pb;
   if (ph === 'loading') return;
+  confettiUnderHUD(ctx);
   if (ph === 'flight' || ph === 'result' || ph === 'idle') drawSalvoTags(ctx, V);
   // top-left card: what this is and how it is going
   { const x = 20, y = 14, w = 470, h = 118;
@@ -10238,6 +10245,7 @@ function derbyKeys(ctx, ph) {
 function drawDerbyHUD(ctx, V) {
   const R = S.race, ph = DB.phase, n = DB.fl.length, crs = DB.crs, L0 = crs.ft;
   if (ph === 'loading') return;
+  confettiUnderHUD(ctx);
   drawDerbyTags(ctx, V);
   // top-left card: what this is and how it is going
   { const x = 20, y = 14, w = 470, h = 118;
@@ -11583,6 +11591,7 @@ function draw(dt) {
   const ctx = CTX;
   ctx.setTransform(VIEW.k, 0, 0, VIEW.k, 0, 0);
   S.buttons = [];
+  S.confDrawn = false;
   switch (S.screen) {
     case 'title': drawTitle(ctx, dt); break;
     case 'roster': drawTitle(ctx, dt); ctx.fillStyle = 'rgba(31,26,46,0.35)'; ctx.fillRect(0, 0, 1920, 1080); break;
@@ -11593,7 +11602,7 @@ function draw(dt) {
     case 'gallery': drawGallery(ctx, dt); break;
   }
   if (S.screen !== 'launch' && S.screen !== 'gallery') { const V = makeView(0, GROUND_Y, 1); Particles.draw(ctx, V, 'screen'); }
-  else if (S.screen === 'launch') { const V = makeView(0, GROUND_Y, 1); Particles.draw(ctx, V, 'screen'); }
+  else if (S.screen === 'launch') { const V = makeView(0, GROUND_Y, 1); Particles.draw(ctx, V, 'screen', S.confDrawn ? p => !isConfetti(p) : null); }
   if (S.screen === 'results' && RS.page === 0 && S.race) drawPodium(ctx, standings(), true);   // (the podium's words: over the confetti)
   if (S.screen === 'reveal' || S.screen === 'results') Caps.drawBigs(ctx);
   drawBig(ctx, dt);
