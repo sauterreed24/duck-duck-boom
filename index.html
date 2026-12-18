@@ -10990,7 +10990,7 @@ function drawResults(ctx, dt) {
     ctx.fillStyle = 'rgba(31,26,46,0.25)'; ctx.fillRect(0, 0, 1920, 1080);
   }
   if (RS.page === 0) {
-    drawPodium(ctx, st);
+    drawPodium(ctx, st, false);
     // the show ends here: the picture of every landing flag and the text for the team chat are a click away
     if (RS.crowned && RS.t - (RS.crownAt || 0) > 1.2) {
       button(ctx, 'copy', 40, 948, 330, 76, 'Copy results', { bg: '#9be58b', fn: () => copyText(resultsText(R), 'Results for the team chat') });
@@ -11000,11 +11000,12 @@ function drawResults(ctx, dt) {
   else if (RS.page === 1) drawAwards(ctx);
   else drawPanorama(ctx, st);
   if (S.touch && RS.page < 2) touchCorner(ctx);
-  Particles.draw(ctx, V, 'screen');
 }
-function drawPodium(ctx, st) {
+// drawn in two passes: the stage (the pedestals, the ducks, the Golden Loaf) under the confetti, then the words over it
+// (the names, the Good Sport Feather, Team of the Day and the list of everyone else): the confetti falls behind them
+function drawPodium(ctx, st, words) {
   const t = S.time, k = RS.t;
-  txt(ctx, 'THE RESULTS', 960, 64, { px: 66, color: '#ffd23f', sw: 10 });
+  if (!words) txt(ctx, 'THE RESULTS', 960, 64, { px: 66, color: '#ffd23f', sw: 10 });
   const spots = st.length === 1 ? [{ i: 0, x: 960, top: 610, h: 220, col: '#ffc531', lab: '1' }] : [
     { i: 1, x: 620, top: 670, h: 160, col: '#c9d3e0', lab: '2' },
     { i: 0, x: 960, top: 600, h: 230, col: '#ffc531', lab: '1' },
@@ -11014,10 +11015,21 @@ function drawPodium(ctx, st) {
     if (!e) continue;
     const rise = easeOut(clamp((k - (sp.i === 0 ? 0.6 : 0.2 + sp.i * 0.15)) / 0.6, 0, 1));
     const top = lerp(830, sp.top, rise);
-    drawPedestal(ctx, sp.x, top, 300, 830 - top + 4, sp.col, rise > 0.5 ? sp.lab : '');
     const win = sp.i === 0;
     const sz = win ? 190 : 160;
     const dance = win ? Math.sin(t * 6) * 0.15 : 0, bob = win ? Math.abs(Math.sin(t * 6)) * 16 : 0;
+    if (words) {
+      if (!win) {
+        const ty = top - sz - 125;   // clear of tall hats and ears
+        txt(ctx, e.pl.duck.name, sp.x, ty, { px: 32, color: '#fff', sw: 6, maxW: 330 });
+        const big = bigText(), pw = big ? 360 : 330;   // (trial bigtext: larger, still clear of the winner, the Good Sport Feather and the list)
+        ctx.font = font(big ? 32 : 20);   // at the smallest size it may shrink to, a long name gives way and the distance stays whole
+        txt(ctx, fitTail(ctx, e.pl.name, ' · ' + fmtDist(st, sp.i), pw), sp.x, ty + (big ? 40 : 38), big ? { px: 34, minPx: 32, color: '#ffd23f', sw: 5, maxW: pw } : { px: 28, color: '#ffd23f', sw: 5, maxW: 330 });
+        if (sp.i === 1 && RS.ru && RS.ru.text) drawPodiumQuip(ctx, RS.ru, sp.x, ty - 30);
+      }
+      continue;
+    }
+    drawPedestal(ctx, sp.x, top, 300, 830 - top + 4, sp.col, rise > 0.5 ? sp.lab : '');
     const pin = RS.pin && RS.pin.key === e.pl.key ? RS.pin : null, landed = pin && RS.t >= pin.at + 0.55;
     const dOpts = { pose: win ? 'smug' : 'stand', rot: dance, flap: win ? t * 2 : null, aura: win };
     if (pin) dOpts.rosette = landed ? pin.to : pin.from;
@@ -11031,20 +11043,15 @@ function drawPodium(ctx, st) {
       if (RS.t >= pin.at && !landed) { const u = easeIn(clamp((RS.t - pin.at) / 0.55, 0, 1)), rEnd = e.pl.duck.legendary === 'pixel' ? sz * 0.11 : 13 * k0; pin.fly = { x: lerp(sp.x + 330, pin.tx, u), y: lerp(300, pin.ty, u), r: lerp(46, rEnd, u), rot: (1 - u) * 2.4 }; }
       else pin.fly = null;
     }
-    if (!win) {
-      const ty = top - sz - 125;   // clear of tall hats and ears
-      txt(ctx, e.pl.duck.name, sp.x, ty, { px: 32, color: '#fff', sw: 6, maxW: 330 });
-      const big = bigText(), pw = big ? 360 : 330;   // (trial bigtext: larger, still clear of the winner, the Good Sport Feather and the list)
-      ctx.font = font(big ? 32 : 20);   // at the smallest size it may shrink to, a long name gives way and the distance stays whole
-      txt(ctx, fitTail(ctx, e.pl.name, ' · ' + fmtDist(st, sp.i), pw), sp.x, ty + (big ? 40 : 38), big ? { px: 34, minPx: 32, color: '#ffd23f', sw: 5, maxW: pw } : { px: 28, color: '#ffd23f', sw: 5, maxW: 330 });
-      if (sp.i === 1 && RS.ru && RS.ru.text) drawPodiumQuip(ctx, RS.ru, sp.x, ty - 30);
-    }
   }
   const w = st[0];
-  if (w) {
+  if (w && !words) {
     // the Golden Loaf descends onto the winner
     const lk = easeOut(clamp((k - 1.0) / 2.2, 0, 1));
     drawGoldenLoaf(ctx, 960, lerp(-120, 335, lk) + Math.sin(t * 2) * 6, 140, t);
+  }
+  if (!words) return;
+  if (w) {
     txt(ctx, 'GOLDEN LOAF', 960, 132, { px: 30, color: '#fff', sw: 5 });
     // the name is held back until the loaf lands (a drumroll plays meanwhile), then it pops in with the cymbal
     const nk = RS.crowned ? easeBack(clamp((RS.t - (RS.crownAt || 0)) / 0.35, 0, 1)) : 0;
@@ -11581,6 +11588,7 @@ function draw(dt) {
   }
   if (S.screen !== 'launch' && S.screen !== 'gallery') { const V = makeView(0, GROUND_Y, 1); Particles.draw(ctx, V, 'screen'); }
   else if (S.screen === 'launch') { const V = makeView(0, GROUND_Y, 1); Particles.draw(ctx, V, 'screen'); }
+  if (S.screen === 'results' && RS.page === 0 && S.race) drawPodium(ctx, standings(), true);   // (the podium's words: over the confetti)
   if (S.screen === 'reveal' || S.screen === 'results') Caps.drawBigs(ctx);
   drawBig(ctx, dt);
   // Bill's lower third sits above the big button so the opened SAFETY lid never covers his words
