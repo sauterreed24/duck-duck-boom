@@ -767,7 +767,7 @@ Results (measured; held-out in brackets):
 | sideways | add `?try=sideways` to the link, phone held upright | session 4 | the show turned to fill an upright phone (rotation lock on or off) vs. the strip with the "turn sideways" note | open |
 | previously | add `?try=previously` to the link; needs a real (not practice) show finished before | round 10 | the reveal opening with "Last time on Duck Duck BOOM!" and the last show's best story vs. "Let's meet today's ducks!" | open |
 | bigtext | add `?try=bigtext` to the link on a phone (a screen or window narrower than about 1,056 px also gets it) | round 11; the reveal and the crowning in round 12 | the players' names readable on a phone: the board, tags and chips mid-show, the reveal cards, the podium and the list of everyone else (six to a page) vs. today's small names; the ducks' own names stay small | open |
-| everyname | add `?try=everyname` to the link (both can be on: `?try=everyname,bigtext`), then open Panorama after a cannon show | round 14 | every player's name on the panorama's flags where it fits (the pack in the middle gets tall poles; 12 ducks: 98% named, 40 ducks: 58%) vs. today's top five and last place only | open |
+| everyname | add `?try=everyname` to the link (both can be on: `?try=everyname,bigtext`), then open Panorama after a cannon show | round 14 | every player's name on the panorama's flags where it fits (the pack in the middle gets tall poles; 12 ducks: 98% named, 40 ducks: 58%) vs. today's top five and last place only | owner, 2026-12-18: keep it as a trial (off by default); don't ask again unless something changes |
 
 ## Decisions for me
 1. **Closer finishes?** (tension) The distance spread is long-tailed (p90 ≈ 2,700 ft, p99 ≈ 4,400 ft), so the winner
