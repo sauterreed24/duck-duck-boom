@@ -41,6 +41,48 @@ async function polish(set) {
     }
     conf[game] = t;
   }
+  // c) (round 14) the crowning: confetti over the winner's name and the line under it (the widest they are drawn: the
+  //    name is fitted to 1,100 px, the line to 1,200) for the first 3 seconds after the Golden Loaf lands, and over the
+  //    list of everyone else (ALSO FLEW / ALSO SWAM, nine rows) for the 6 seconds of confetti rain. Same eight shows.
+  //    A piece counts only if the confetti is drawn after the words in that frame (on top of them): the frame's drawing
+  //    order is read from the canvas calls (the last screen-layer confetti, the winner's name, the list's heading).
+  await g.page.evaluate(() => {
+    if (window._ddbOrder) return;
+    const o = window._ddbOrder = { n: 0, conf: -1, name: -1, list: -1, want: null };
+    const P = CanvasRenderingContext2D.prototype, ft = P.fillText;
+    P.fillText = function (str) { if (this.canvas === CV) { o.n++; if (o.want && str === o.want) o.name = o.n; if (/^ALSO (FLEW|SWAM)$/.test(str)) o.list = o.n; } return ft.apply(this, arguments); };
+    const pd = Particles.draw;
+    Particles.draw = function (ctx, V, layer) { if (layer === 'screen' && this.list.some(p => p.type === 'confetti' && p.layer === 'screen')) o.conf = ++o.n; return pd.apply(this, arguments); };
+  });
+  const crown = {};
+  for (const game of ['salvo', 'derby']) {
+    const t = { frames: 0, name: 0, nameHit: 0, lframes: 0, list: 0, listHit: 0 };
+    for (const c of cases) {
+      const r = await g.page.evaluate(([c, game]) => {
+        const nb = { x0: 360, x1: 1560, y0: 150, y1: 262 }, lb = { x0: 1500, x1: 1900, y0: 330, y1: 786 };
+        S.dbg.seed = c.seed; S.dbg.day = c.day; S.settings.game = game === 'salvo' ? 'cannon' : 'race'; S.settings.salvo = true; S.settings.practice = true;
+        S.roster = Array.from({ length: 12 }, (_, i) => ({ name: 'P' + i, team: i % 3, checked: true, day: localDayKey(), td: localDayKey() }));
+        createRace(); go('reveal');
+        let t0 = null; const out = { frames: 0, name: 0, nameHit: 0, lframes: 0, list: 0, listHit: 0 };
+        const o = window._ddbOrder;
+        for (let f = 0; f < 60 * 400; f++) {
+          o.conf = o.name = o.list = -1; o.want = S.screen === 'results' && standings()[0] ? standings()[0].pl.duck.name : null;
+          EVAL.step(t0 != null);
+          if (t0 == null && S.screen === 'results' && RS.crowned && RS.page === 0) t0 = RS.crownAt;
+          if (t0 == null) { if (Big.enabled && Iris.t < 0 && S.rt - Big.lastPress > 0.4) primary(); continue; }
+          const dt = RS.t - t0;
+          if (dt > 6) break;
+          const cf = Particles.list.filter(p => p.type === 'confetti' && p.layer === 'screen');
+          const inb = b => cf.filter(p => p.x > b.x0 && p.x < b.x1 && p.y > b.y0 && p.y < b.y1).length;
+          if (dt <= 3) { const n = o.conf > o.name ? inb(nb) : 0; out.frames++; out.name += n; if (n >= 3) out.nameHit++; }
+          const m = o.conf > o.list ? inb(lb) : 0; out.lframes++; out.list += m; if (m >= 3) out.listHit++;
+        }
+        return out;
+      }, [c, game]);
+      for (const k of Object.keys(t)) t[k] += r[k];
+    }
+    crown[game] = t;
+  }
   const ties = { shows: 0, runs: 0, useless: 0, useful: 0, hidden: 0, mixed: 0 };
   for (const c of seedSet(set, 40)) {
     const r = await g.page.evaluate(c => { EVAL.runShow(Object.assign({}, c, { draw: false })); const st = standings(); return st.map((e, i) => ({ d: e.dist, s: fmtDist(st, i) })); }, c);
@@ -59,11 +101,12 @@ async function polish(set) {
   }
   const errors = g.errors.length;
   await g.close();
-  return { conf, ties, errors };
+  return { conf, crown, ties, errors };
 }
 function text19(r, set) {
   const c = k => { const t = r.conf[k]; return (t.over / t.frames).toFixed(1) + ' pieces a frame, ' + (t.hit / t.frames).toFixed(2) + ' of frames with 3 or more, most ' + t.most; };
   return '19 polish     (' + set + ') confetti over the winner\'s name in its first second: cannon card ' + c('salvo') + '; river caption ' + c('derby') +
+    '\n              crowning: ' + ['salvo', 'derby'].map(k => { const t = r.crown[k]; return (k === 'salvo' ? 'cannon' : 'river') + ' winner\'s name (first 3 s) ' + (t.name / t.frames).toFixed(1) + ' pieces a frame, ' + (t.nameHit / t.frames).toFixed(2) + ' of frames with 3 or more; list of the rest (6 s) ' + (t.list / t.lframes).toFixed(1) + ', ' + (t.listHit / t.lframes).toFixed(2); }).join('; ') +
     '\n              distances that look tied (' + r.ties.shows + ' shows, ' + r.ties.runs + ' runs of ducks on one whole ft): ducks with tenths that tell nobody apart ' + r.ties.useless +
     ', with tenths that tell ducks apart ' + r.ties.useful + ', differences hidden ' + r.ties.hidden + ', runs shown half one way, half the other ' + r.ties.mixed + '; page errors ' + r.errors;
 }

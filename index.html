@@ -2806,6 +2806,18 @@ function runSelfTest() {
     // (decided for the whole run on one whole foot: a tied pair beside a duck a tenth away reads one way)
     { const st = [900, 832, 832, 700.2, 699.9, 650.04, 649.96, 553, 553, 552.94].map(dist => ({ dist })), shown = st.map((e, i) => fmtDist(st, i));
       check('an exact tie shows the same whole distance, tenths only where they tell ducks apart, one way along a run', shown.join('|') === '900 ft|832 ft|832 ft|700.2 ft|699.9 ft|650 ft|650 ft|553.0 ft|553.0 ft|552.9 ft', shown.join(' | ')); }
+    // two players whose names start the same are never cut to the same stub: each keeps its last word; a name with no
+    // twin is cut as before
+    { const keep = S.race, mc = document.createElement('canvas').getContext('2d'); mc.font = font(28, 800);
+      const pl = (name, dn) => ({ name, key: name, duck: duck(dn) });
+      S.race = { id: 'self-twin', players: [pl('Christopher Johnson', 'Sir Paddles'), pl('Alexandria Konstantinopoulos', 'Bo')] };
+      const w = mc.measureText('7. Christopher Jo…').width, cut = n => ellipsize(mc, n, w);
+      // (alone, a name is cut as before; Christopher Johnston arrives late, after a cut was already made)
+      const a0 = cut('7. Christopher Johnson');
+      S.race.players.push(pl('Christopher Johnston', 'Lady Paddles'));
+      const a = cut('7. Christopher Johnson'), b = cut('7. Christopher Johnston'), c = cut('7. Alexandria Konstantinopoulos');
+      S.race = keep;
+      check('two names that start the same are cut so they still differ (a late arrival too); other names are cut as before', a0 === '7. Christopher Jo…' && a !== b && /^7\. Chr[^ ]*… Johnson$/.test(a) && /^7\. Chr[^ ]*… Johnston$/.test(b) && /^7\. Alexandria K[^ ]*…$/.test(c), [a0, a, b, c].join(' | ')); }
     // a saved duck with a colour the game does not have is tidied when the show is loaded, and drawn (a bad index made
     // every frame of a resumed show throw)
     const bad = tidyShow({ players: [{ name: 'Ada', key: 'ada', duck: Object.assign(duck('Bad Colour'), { color: 99, color2: 'x' }) }], queue: [], idx: 0 });
@@ -3043,7 +3055,39 @@ function ellipsize(ctx, str, maxW) {
   const chars = Array.from(str);
   let lo = 0, hi = chars.length;
   while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (ctx.measureText(chars.slice(0, mid).join('') + '…').width <= maxW) lo = mid; else hi = mid - 1; }
-  return chars.slice(0, lo).join('').trim() + '…';
+  const cut = chars.slice(0, lo).join('').trim() + '…';
+  return twinCut(ctx, str, cut, maxW) || cut;
+}
+// two players (or ducks) whose names start the same, "Christopher Johnson" and "Christopher Johnston": a cut inside
+// the part they share would read the same for both, so the name keeps its last word whole and is cut before it
+// instead ("Christo… Johnston"). Only names in today's show that start the same as another one are looked for.
+// (worked out again whenever the names change: a late arrival or a rerolled duck joins the same show; this only runs
+// when a text has to be cut)
+let twinMemo = { key: null, names: [] };
+function twinNames() {
+  const R = S.race;
+  const all = R && R.players ? [...new Set(R.players.flatMap(p => [p && p.name, p && p.duck && p.duck.name]).filter(n => typeof n === 'string' && n.length > 1))] : [];
+  const key = all.join('\n');
+  if (twinMemo.key !== key) {
+    // (each with how much of it is shared: a cut that shows no more than that reads as either name)
+    const same = (a, b) => { let i = 0; while (i < a.length && i < b.length && a[i] === b[i]) i++; return i; };
+    twinMemo = { key, names: all.map(n => ({ n, shared: Math.max(0, ...all.filter(m => m !== n).map(m => same(n, m))), last: n.lastIndexOf(' ') })).filter(t => t.shared >= 2 && t.last > 0).sort((a, b) => b.n.length - a.n.length) };
+  }
+  return twinMemo.names;
+}
+function twinCut(ctx, str, cut, maxW) {
+  const shown = cut.length - 1;
+  for (const t of twinNames()) {
+    const at = str.indexOf(t.n);
+    // (the cut ends inside this name, and no further into it than another name goes with it)
+    if (at < 0 || shown <= at || shown - at > t.shared || shown >= at + t.n.length) continue;
+    const head = str.slice(0, at), word = t.n.slice(t.last), rest = str.slice(at + t.n.length), first = Array.from(t.n.slice(0, t.last));
+    let lo = 0, hi = first.length - 1;
+    const make = k => head + first.slice(0, k).join('').trimEnd() + '…' + word + rest;
+    while (lo < hi) { const mid = (lo + hi + 1) >> 1; if (ctx.measureText(make(mid)).width <= maxW) lo = mid; else hi = mid - 1; }
+    return lo >= 2 ? make(lo) : null;
+  }
+  return null;
 }
 // text with a thick outline; opts: {px, color, stroke, sw, align, base, maxW, minPx, weight, shadow}
 function txt(ctx, str, x, y, o) {
@@ -10952,7 +10996,7 @@ function drawResults(ctx, dt) {
     ctx.fillStyle = 'rgba(31,26,46,0.25)'; ctx.fillRect(0, 0, 1920, 1080);
   }
   if (RS.page === 0) {
-    drawPodium(ctx, st);
+    drawPodium(ctx, st, false);
     // the show ends here: the picture of every landing flag and the text for the team chat are a click away
     if (RS.crowned && RS.t - (RS.crownAt || 0) > 1.2) {
       button(ctx, 'copy', 40, 948, 330, 76, 'Copy results', { bg: '#9be58b', fn: () => copyText(resultsText(R), 'Results for the team chat') });
@@ -10962,11 +11006,12 @@ function drawResults(ctx, dt) {
   else if (RS.page === 1) drawAwards(ctx);
   else drawPanorama(ctx, st);
   if (S.touch && RS.page < 2) touchCorner(ctx);
-  Particles.draw(ctx, V, 'screen');
 }
-function drawPodium(ctx, st) {
+// drawn in two passes: the stage (the pedestals, the ducks, the Golden Loaf) under the confetti, then the words over it
+// (the names, the Good Sport Feather, Team of the Day and the list of everyone else): the confetti falls behind them
+function drawPodium(ctx, st, words) {
   const t = S.time, k = RS.t;
-  txt(ctx, 'THE RESULTS', 960, 64, { px: 66, color: '#ffd23f', sw: 10 });
+  if (!words) txt(ctx, 'THE RESULTS', 960, 64, { px: 66, color: '#ffd23f', sw: 10 });
   const spots = st.length === 1 ? [{ i: 0, x: 960, top: 610, h: 220, col: '#ffc531', lab: '1' }] : [
     { i: 1, x: 620, top: 670, h: 160, col: '#c9d3e0', lab: '2' },
     { i: 0, x: 960, top: 600, h: 230, col: '#ffc531', lab: '1' },
@@ -10976,10 +11021,21 @@ function drawPodium(ctx, st) {
     if (!e) continue;
     const rise = easeOut(clamp((k - (sp.i === 0 ? 0.6 : 0.2 + sp.i * 0.15)) / 0.6, 0, 1));
     const top = lerp(830, sp.top, rise);
-    drawPedestal(ctx, sp.x, top, 300, 830 - top + 4, sp.col, rise > 0.5 ? sp.lab : '');
     const win = sp.i === 0;
     const sz = win ? 190 : 160;
     const dance = win ? Math.sin(t * 6) * 0.15 : 0, bob = win ? Math.abs(Math.sin(t * 6)) * 16 : 0;
+    if (words) {
+      if (!win) {
+        const ty = top - sz - 125;   // clear of tall hats and ears
+        txt(ctx, e.pl.duck.name, sp.x, ty, { px: 32, color: '#fff', sw: 6, maxW: 330 });
+        const big = bigText(), pw = big ? 360 : 330;   // (trial bigtext: larger, still clear of the winner, the Good Sport Feather and the list)
+        ctx.font = font(big ? 32 : 20);   // at the smallest size it may shrink to, a long name gives way and the distance stays whole
+        txt(ctx, fitTail(ctx, e.pl.name, ' · ' + fmtDist(st, sp.i), pw), sp.x, ty + (big ? 40 : 38), big ? { px: 34, minPx: 32, color: '#ffd23f', sw: 5, maxW: pw } : { px: 28, color: '#ffd23f', sw: 5, maxW: 330 });
+        if (sp.i === 1 && RS.ru && RS.ru.text) drawPodiumQuip(ctx, RS.ru, sp.x, ty - 30);
+      }
+      continue;
+    }
+    drawPedestal(ctx, sp.x, top, 300, 830 - top + 4, sp.col, rise > 0.5 ? sp.lab : '');
     const pin = RS.pin && RS.pin.key === e.pl.key ? RS.pin : null, landed = pin && RS.t >= pin.at + 0.55;
     const dOpts = { pose: win ? 'smug' : 'stand', rot: dance, flap: win ? t * 2 : null, aura: win };
     if (pin) dOpts.rosette = landed ? pin.to : pin.from;
@@ -10993,20 +11049,15 @@ function drawPodium(ctx, st) {
       if (RS.t >= pin.at && !landed) { const u = easeIn(clamp((RS.t - pin.at) / 0.55, 0, 1)), rEnd = e.pl.duck.legendary === 'pixel' ? sz * 0.11 : 13 * k0; pin.fly = { x: lerp(sp.x + 330, pin.tx, u), y: lerp(300, pin.ty, u), r: lerp(46, rEnd, u), rot: (1 - u) * 2.4 }; }
       else pin.fly = null;
     }
-    if (!win) {
-      const ty = top - sz - 125;   // clear of tall hats and ears
-      txt(ctx, e.pl.duck.name, sp.x, ty, { px: 32, color: '#fff', sw: 6, maxW: 330 });
-      const big = bigText(), pw = big ? 360 : 330;   // (trial bigtext: larger, still clear of the winner, the Good Sport Feather and the list)
-      ctx.font = font(big ? 32 : 20);   // at the smallest size it may shrink to, a long name gives way and the distance stays whole
-      txt(ctx, fitTail(ctx, e.pl.name, ' · ' + fmtDist(st, sp.i), pw), sp.x, ty + (big ? 40 : 38), big ? { px: 34, minPx: 32, color: '#ffd23f', sw: 5, maxW: pw } : { px: 28, color: '#ffd23f', sw: 5, maxW: 330 });
-      if (sp.i === 1 && RS.ru && RS.ru.text) drawPodiumQuip(ctx, RS.ru, sp.x, ty - 30);
-    }
   }
   const w = st[0];
-  if (w) {
+  if (w && !words) {
     // the Golden Loaf descends onto the winner
     const lk = easeOut(clamp((k - 1.0) / 2.2, 0, 1));
     drawGoldenLoaf(ctx, 960, lerp(-120, 335, lk) + Math.sin(t * 2) * 6, 140, t);
+  }
+  if (!words) return;
+  if (w) {
     txt(ctx, 'GOLDEN LOAF', 960, 132, { px: 30, color: '#fff', sw: 5 });
     // the name is held back until the loaf lands (a drumroll plays meanwhile), then it pops in with the cymbal
     const nk = RS.crowned ? easeBack(clamp((RS.t - (RS.crownAt || 0)) / 0.35, 0, 1)) : 0;
@@ -11250,23 +11301,52 @@ function drawPanorama(ctx, st) {
   const V = makeView((minX + maxX) / 2, 800, z);
   drawWorld(ctx, { cond: S.cond, course: S.course, V, t, pieceState: () => ({ time: t }), space: 0 });
   ART.cannon(ctx, V, { angle: 45, burn: 1, t, stick: false });
-  // labels for top 5 and last place, small flags for the rest
-  const labeled = new Set(st.slice(0, 5).map(e => e.pl.key)); if (st.length > 5) labeled.add(st[st.length - 1].pl.key);
-  const sorted = st.slice().sort((a, b) => a.dist - b.dist);
-  let lastX = -1e9, lvl = 0;
-  const labels = [];
-  for (const e of sorted) {
-    const sx = V.sx(e.dist), sy = V.sy(SIM.groundY(e.dist));
-    const lab = labeled.has(e.pl.key);
-    if (lab) { lvl = sx - lastX < 330 ? (lvl + 1) % 5 : 0; lastX = sx; }
-    const rank = st.indexOf(e) + 1;
-    const h = lab ? 100 + lvl * 62 : 64;
-    drawFlag(ctx, sx, sy, h, teamOf(e.pl), null, { t, cloth: 74 });
-    if (lab) labels.push([sx, sy, h, e, rank]);
+  // trial 'everyname': every duck's flag carries its player's name where it fits: the top five first, then last place,
+  // then everyone else in order; each label goes on the lowest pole whose label is clear of the labels already up and
+  // of their flags, and whose own flag no label covers (a pole may pass behind a lower label; a duck whose label fits
+  // nowhere gets a small flag, as without the trial)
+  if (trial('everyname')) {
+    const order = st.slice(0, 5); if (st.length > 5) order.push(st[st.length - 1]); order.push(...st.slice(5, -1));
+    ctx.font = font(26);
+    const placed = [], cloths = [], hOf = new Map(), cross = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+    for (const e of order) {
+      const sx = V.sx(e.dist), sy = V.sy(SIM.groundY(e.dist)), rank = st.indexOf(e) + 1;
+      let s = rank + '. ' + e.pl.name; if (ctx.measureText(s).width > 300) s = ellipsize(ctx, s, 300);
+      const w = ctx.measureText(s).width + 26 * 0.8, bh = 26 * 1.35, x0 = clamp(sx - w / 2 + 74 * 0.62 * 0.3, 8, 1912 - w);
+      for (let lvl = 0; lvl < 9; lvl++) {
+        const h = 100 + lvl * 62, b = { x0: x0 - 4, x1: x0 + w + 4, y0: sy - h - 6 - bh - 4, y1: sy - h - 6 + 4 };
+        if (b.y0 < 150) break;   // (below the header strip)
+        const cl = { x0: sx - 4, x1: sx + 74 * 0.62 + 4, y0: sy - h - 4, y1: sy - h + 74 * 0.4 + 4 };
+        if (placed.some(o => cross(o, b)) || cloths.some(o => cross(o, b)) || placed.some(o => cross(o, cl))) continue;
+        placed.push(b); cloths.push(cl); hOf.set(e, [h, s]); break;
+      }
+    }
+    const labels = [];
+    for (const e of st.slice().sort((a, b) => a.dist - b.dist)) {
+      const sx = V.sx(e.dist), sy = V.sy(SIM.groundY(e.dist)), lab = hOf.get(e), h = lab ? lab[0] : 64;
+      drawFlag(ctx, sx, sy, h, teamOf(e.pl), null, { t, cloth: 74 });
+      if (lab) labels.push([sx, sy, h, e, lab[1]]);
+    }
+    for (const [sx, sy, h, e, s] of labels) drawFlag(ctx, sx, sy, h, teamOf(e.pl), s, { t, px: 26, maxW: 300, cloth: 74, labelOnly: true });
+  } else {
+    // labels for top 5 and last place, small flags for the rest
+    const labeled = new Set(st.slice(0, 5).map(e => e.pl.key)); if (st.length > 5) labeled.add(st[st.length - 1].pl.key);
+    const sorted = st.slice().sort((a, b) => a.dist - b.dist);
+    let lastX = -1e9, lvl = 0;
+    const labels = [];
+    for (const e of sorted) {
+      const sx = V.sx(e.dist), sy = V.sy(SIM.groundY(e.dist));
+      const lab = labeled.has(e.pl.key);
+      if (lab) { lvl = sx - lastX < 330 ? (lvl + 1) % 5 : 0; lastX = sx; }
+      const rank = st.indexOf(e) + 1;
+      const h = lab ? 100 + lvl * 62 : 64;
+      drawFlag(ctx, sx, sy, h, teamOf(e.pl), null, { t, cloth: 74 });
+      if (lab) labels.push([sx, sy, h, e, rank]);
+    }
+    // the flags carry the players' names, as they do in the salvo and in the copied results: this is the picture for the
+    // team chat, and people look for themselves
+    for (const [sx, sy, h, e, rank] of labels) drawFlag(ctx, sx, sy, h, teamOf(e.pl), rank + '. ' + e.pl.name, { t, px: 26, maxW: 300, cloth: 74, labelOnly: true });
   }
-  // the flags carry the players' names, as they do in the salvo and in the copied results: this is the picture for the
-  // team chat, and people look for themselves
-  for (const [sx, sy, h, e, rank] of labels) drawFlag(ctx, sx, sy, h, teamOf(e.pl), rank + '. ' + e.pl.name, { t, px: 26, maxW: 300, cloth: 74, labelOnly: true });
   // header strip for screenshots
   rr(ctx, 60, 24, 1800, 110, 26); fillStrokeLifted(ctx, 'rgba(255,248,230,0.96)', 5);
   txt(ctx, 'Duck Duck BOOM!  ·  ' + shortDate(R.day) + '  ·  ' + st.length + ' duck' + (st.length === 1 ? '' : 's') + '  ·  ' + modName(S.cond), 960, 66, { px: 40, color: OUT, sw: 0, maxW: 1740 });
@@ -11514,6 +11594,7 @@ function draw(dt) {
   }
   if (S.screen !== 'launch' && S.screen !== 'gallery') { const V = makeView(0, GROUND_Y, 1); Particles.draw(ctx, V, 'screen'); }
   else if (S.screen === 'launch') { const V = makeView(0, GROUND_Y, 1); Particles.draw(ctx, V, 'screen'); }
+  if (S.screen === 'results' && RS.page === 0 && S.race) drawPodium(ctx, standings(), true);   // (the podium's words: over the confetti)
   if (S.screen === 'reveal' || S.screen === 'results') Caps.drawBigs(ctx);
   drawBig(ctx, dt);
   // Bill's lower third sits above the big button so the opened SAFETY lid never covers his words
