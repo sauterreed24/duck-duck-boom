@@ -11288,23 +11288,52 @@ function drawPanorama(ctx, st) {
   const V = makeView((minX + maxX) / 2, 800, z);
   drawWorld(ctx, { cond: S.cond, course: S.course, V, t, pieceState: () => ({ time: t }), space: 0 });
   ART.cannon(ctx, V, { angle: 45, burn: 1, t, stick: false });
-  // labels for top 5 and last place, small flags for the rest
-  const labeled = new Set(st.slice(0, 5).map(e => e.pl.key)); if (st.length > 5) labeled.add(st[st.length - 1].pl.key);
-  const sorted = st.slice().sort((a, b) => a.dist - b.dist);
-  let lastX = -1e9, lvl = 0;
-  const labels = [];
-  for (const e of sorted) {
-    const sx = V.sx(e.dist), sy = V.sy(SIM.groundY(e.dist));
-    const lab = labeled.has(e.pl.key);
-    if (lab) { lvl = sx - lastX < 330 ? (lvl + 1) % 5 : 0; lastX = sx; }
-    const rank = st.indexOf(e) + 1;
-    const h = lab ? 100 + lvl * 62 : 64;
-    drawFlag(ctx, sx, sy, h, teamOf(e.pl), null, { t, cloth: 74 });
-    if (lab) labels.push([sx, sy, h, e, rank]);
+  // trial 'everyname': every duck's flag carries its player's name where it fits: the top five first, then last place,
+  // then everyone else in order; each label goes on the lowest pole whose label is clear of the labels already up and
+  // of their flags, and whose own flag no label covers (a pole may pass behind a lower label; a duck whose label fits
+  // nowhere gets a small flag, as without the trial)
+  if (trial('everyname')) {
+    const order = st.slice(0, 5); if (st.length > 5) order.push(st[st.length - 1]); order.push(...st.slice(5, -1));
+    ctx.font = font(26);
+    const placed = [], cloths = [], hOf = new Map(), cross = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
+    for (const e of order) {
+      const sx = V.sx(e.dist), sy = V.sy(SIM.groundY(e.dist)), rank = st.indexOf(e) + 1;
+      let s = rank + '. ' + e.pl.name; if (ctx.measureText(s).width > 300) s = ellipsize(ctx, s, 300);
+      const w = ctx.measureText(s).width + 26 * 0.8, bh = 26 * 1.35, x0 = clamp(sx - w / 2 + 74 * 0.62 * 0.3, 8, 1912 - w);
+      for (let lvl = 0; lvl < 9; lvl++) {
+        const h = 100 + lvl * 62, b = { x0: x0 - 4, x1: x0 + w + 4, y0: sy - h - 6 - bh - 4, y1: sy - h - 6 + 4 };
+        if (b.y0 < 150) break;   // (below the header strip)
+        const cl = { x0: sx - 4, x1: sx + 74 * 0.62 + 4, y0: sy - h - 4, y1: sy - h + 74 * 0.4 + 4 };
+        if (placed.some(o => cross(o, b)) || cloths.some(o => cross(o, b)) || placed.some(o => cross(o, cl))) continue;
+        placed.push(b); cloths.push(cl); hOf.set(e, [h, s]); break;
+      }
+    }
+    const labels = [];
+    for (const e of st.slice().sort((a, b) => a.dist - b.dist)) {
+      const sx = V.sx(e.dist), sy = V.sy(SIM.groundY(e.dist)), lab = hOf.get(e), h = lab ? lab[0] : 64;
+      drawFlag(ctx, sx, sy, h, teamOf(e.pl), null, { t, cloth: 74 });
+      if (lab) labels.push([sx, sy, h, e, lab[1]]);
+    }
+    for (const [sx, sy, h, e, s] of labels) drawFlag(ctx, sx, sy, h, teamOf(e.pl), s, { t, px: 26, maxW: 300, cloth: 74, labelOnly: true });
+  } else {
+    // labels for top 5 and last place, small flags for the rest
+    const labeled = new Set(st.slice(0, 5).map(e => e.pl.key)); if (st.length > 5) labeled.add(st[st.length - 1].pl.key);
+    const sorted = st.slice().sort((a, b) => a.dist - b.dist);
+    let lastX = -1e9, lvl = 0;
+    const labels = [];
+    for (const e of sorted) {
+      const sx = V.sx(e.dist), sy = V.sy(SIM.groundY(e.dist));
+      const lab = labeled.has(e.pl.key);
+      if (lab) { lvl = sx - lastX < 330 ? (lvl + 1) % 5 : 0; lastX = sx; }
+      const rank = st.indexOf(e) + 1;
+      const h = lab ? 100 + lvl * 62 : 64;
+      drawFlag(ctx, sx, sy, h, teamOf(e.pl), null, { t, cloth: 74 });
+      if (lab) labels.push([sx, sy, h, e, rank]);
+    }
+    // the flags carry the players' names, as they do in the salvo and in the copied results: this is the picture for the
+    // team chat, and people look for themselves
+    for (const [sx, sy, h, e, rank] of labels) drawFlag(ctx, sx, sy, h, teamOf(e.pl), rank + '. ' + e.pl.name, { t, px: 26, maxW: 300, cloth: 74, labelOnly: true });
   }
-  // the flags carry the players' names, as they do in the salvo and in the copied results: this is the picture for the
-  // team chat, and people look for themselves
-  for (const [sx, sy, h, e, rank] of labels) drawFlag(ctx, sx, sy, h, teamOf(e.pl), rank + '. ' + e.pl.name, { t, px: 26, maxW: 300, cloth: 74, labelOnly: true });
   // header strip for screenshots
   rr(ctx, 60, 24, 1800, 110, 26); fillStrokeLifted(ctx, 'rgba(255,248,230,0.96)', 5);
   txt(ctx, 'Duck Duck BOOM!  ·  ' + shortDate(R.day) + '  ·  ' + st.length + ' duck' + (st.length === 1 ? '' : 's') + '  ·  ' + modName(S.cond), 960, 66, { px: 40, color: OUT, sw: 0, maxW: 1740 });
