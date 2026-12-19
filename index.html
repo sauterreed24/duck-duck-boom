@@ -4942,9 +4942,9 @@ const Particles = {
       if (p.spin) p.rot = (p.rot || 0) + p.spin * dt;
     }
   },
-  draw(ctx, V, layer) {
+  draw(ctx, V, layer, only) {
     for (const p of this.list) {
-      if ((p.layer || 'world') !== layer) continue;
+      if ((p.layer || 'world') !== layer || (only && !only(p))) continue;
       const k = p.age / p.life;
       const x = p.ws ? V.sx(p.x) : p.x, y = p.ws ? V.sy(p.y) : p.y;
       if (x < -100 || x > 2020 || y < -100 || y > 1180) continue;
@@ -7166,7 +7166,9 @@ function onResult() {
   if (tl.hat && tl.hat.wins) { say('hatWins', {}, { prio: 2, delay: 1.2 }); quip('hatwin', { delay: Math.max(1.4, qd) }); }
   else if (wrongWay) quip('wrongWay', { delay: qd });
   else quip(personalBest ? 'pb' : D > 1500 || (rank <= 3 && st.length >= 5) ? 'landGood' : 'landBad', { delay: qd });
-  if (D > 1500 || newLeader) burst('confetti', 40, { x: 960, y: 260, sp0: 200, sp1: 520, l0: 1.4, l1: 2.2, r0: 7, r1: 11, colors: ['#ffd23f', '#e8412c', '#4ad7ff', '#ff6fb5', '#5cbf4a'], extra: { layer: 'screen', g: 420, drag: 1.2 } });
+  // from the result card's two sides, up and away: the card's words are drawn over the confetti, so a burst from
+  // its middle would be mostly hidden
+  if (D > 1500 || newLeader) for (const [x, a0] of [[560, -2.45], [1360, -0.69]]) burst('confetti', 20, { x, y: 300, a0, spread: 0.5, sp0: 200, sp1: 520, l0: 1.4, l1: 2.2, r0: 7, r1: 11, colors: ['#ffd23f', '#e8412c', '#4ad7ff', '#ff6fb5', '#5cbf4a'], extra: { layer: 'screen', g: 420, drag: 1.2 } });
 }
 function fireworks() {
   for (let i = 0; i < 6; i++) Particles.add({ type: 'firework', layer: 'screen', x: 300 + i * 260 + fx.range(-60, 60), y: 160 + fx.range(0, 200), vx: 0, vy: 0, life: 1.6, r: 120 + fx.range(0, 60), color: fx.pick(['#ffd23f', '#ff6fb5', '#4ad7ff', '#5cff8a', '#ff9a1f']), age: -i * 0.35 });
@@ -7706,6 +7708,7 @@ function drawSquirrel(ctx, x, y, s, t) {
 function drawLaunchHUD(ctx, V, t) {
   const R = S.race, pl = L.pl, ph = L.phase;
   if (!pl) return;
+  confettiUnderHUD(ctx);
   // docked duck card (top-left)
   if (L.dock > 0.01 || ph === 'armed' || ph === 'countdown' || ph === 'flight' || ph === 'result' || ph === 'idle') {
     ctx.save(); ctx.globalAlpha = ph === 'ladder' ? L.dock : 1;
@@ -8950,8 +8953,10 @@ function drawSalvoTags(ctx, V) {
     if (g.sy > 900) continue;   // below the picture (a spotlight has the camera up in the sky): no tag down on Bill's bar
     const f = g.f, tm = teamOf(f.pl), isLead = f.pl.key === leadKey && n > 1;
     ctx.font = font(fpx);
-    const label = fitTail(ctx, (f.pl.key === pick ? '★ ' : '') + f.pl.name, g.done && f.tl ? ' · ' + fmtFt(f.tl.final) : '', 300 - 22);   // a long name gives way, never the distance
-    const w = Math.min(300, ctx.measureText(label).width + 22), h = fpx + 12;
+    // (a landed duck's tag carries its distance too: it may grow to keep a first and last name whole beside it)
+    const cap = g.done && f.tl ? Math.max(300, fpx * 16) : 300;
+    const label = fitTail(ctx, (f.pl.key === pick ? '★ ' : '') + f.pl.name, g.done && f.tl ? ' · ' + fmtFt(f.tl.final) : '', cap - 22);   // a long name gives way, never the distance
+    const w = Math.min(cap, ctx.measureText(label).width + 22), h = fpx + 12;
     let x = clamp(g.sx, w / 2 + 6, 1480 - w / 2), y = g.sy - px * 0.62 - h / 2, lvl = 0;
     while (lvl < 7 && placed.some(p => Math.abs(p.x - x) < (p.w + w) / 2 + 4 && Math.abs(p.y - y) < (p.h + h) / 2 + 2)) { y -= h + 3; lvl++; }
     const keep = isLead || (!g.done && movers <= 3);   // the leader and the last few ducks still going always keep their tag
@@ -9078,9 +9083,15 @@ function drawSalvoTags(ctx, V) {
     if (y >= top && y < 800) drawChip(label, c.left ? w / 2 + 12 : 1470 - w / 2, y, '#fff8e6', true);
   }
 }
+// a show's confetti falls over the river, the field and the ducks, and behind its words: the name tags, the cards, the
+// leaderboard and the captions are drawn over it (each game's HUD draws it first; the frame's other screen particles
+// are drawn after, as ever)
+const isConfetti = p => p.type === 'confetti';
+function confettiUnderHUD(ctx) { Particles.draw(ctx, makeView(0, GROUND_Y, 1), 'screen', isConfetti); S.confDrawn = true; }
 function drawSalvoHUD(ctx, V, t) {
   const R = S.race, ph = SV.phase, n = SV.fl.length, pb = SV.pb;
   if (ph === 'loading') return;
+  confettiUnderHUD(ctx);
   if (ph === 'flight' || ph === 'result' || ph === 'idle') drawSalvoTags(ctx, V);
   // top-left card: what this is and how it is going
   { const x = 20, y = 14, w = 470, h = 118;
@@ -10138,8 +10149,10 @@ function drawDerbyTags(ctx, V) {
   const spot = (f, maxLvl, shy, keep) => {
     ctx.font = font(fpx);
     const tail = (ph === 'result' || ph === 'idle' || f.done) && !DB.replay && f.tl ? ' · ' + fmtSecs(f.tl.time) : '';
-    const label = fitTail(ctx, (f.pl.key === pick ? '★ ' : '') + f.pl.name, tail, 300 - 22);
-    const w = Math.min(300, ctx.measureText(label).width + 22), h = fpx + 12;
+    // (a finished duck's tag carries its time too: it may grow to keep a first and last name whole beside it)
+    const cap = tail ? Math.max(300, fpx * 16) : 300;
+    const label = fitTail(ctx, (f.pl.key === pick ? '★ ' : '') + f.pl.name, tail, cap - 22);
+    const w = Math.min(cap, ctx.measureText(label).width + 22), h = fpx + 12;
     const x = clamp(f.sx, w / 2 + 6, 1480 - w / 2), y0 = f.sy - px * 0.62 - h / 2;
     const free = l => y0 - l * (h + 3) >= 150 && !hit(x, y0 - l * (h + 3), w, h);
     const over = l => DB.fl.some(g => g !== f && g.sy != null && Math.abs(g.sx - x) < w / 2 + 6 && Math.abs(g.sy - (y0 - l * (h + 3))) < h / 2 + 6);
@@ -10238,6 +10251,7 @@ function derbyKeys(ctx, ph) {
 function drawDerbyHUD(ctx, V) {
   const R = S.race, ph = DB.phase, n = DB.fl.length, crs = DB.crs, L0 = crs.ft;
   if (ph === 'loading') return;
+  confettiUnderHUD(ctx);
   drawDerbyTags(ctx, V);
   // top-left card: what this is and how it is going
   { const x = 20, y = 14, w = 470, h = 118;
@@ -11583,6 +11597,7 @@ function draw(dt) {
   const ctx = CTX;
   ctx.setTransform(VIEW.k, 0, 0, VIEW.k, 0, 0);
   S.buttons = [];
+  S.confDrawn = false;
   switch (S.screen) {
     case 'title': drawTitle(ctx, dt); break;
     case 'roster': drawTitle(ctx, dt); ctx.fillStyle = 'rgba(31,26,46,0.35)'; ctx.fillRect(0, 0, 1920, 1080); break;
@@ -11593,7 +11608,7 @@ function draw(dt) {
     case 'gallery': drawGallery(ctx, dt); break;
   }
   if (S.screen !== 'launch' && S.screen !== 'gallery') { const V = makeView(0, GROUND_Y, 1); Particles.draw(ctx, V, 'screen'); }
-  else if (S.screen === 'launch') { const V = makeView(0, GROUND_Y, 1); Particles.draw(ctx, V, 'screen'); }
+  else if (S.screen === 'launch') { const V = makeView(0, GROUND_Y, 1); Particles.draw(ctx, V, 'screen', S.confDrawn ? p => !isConfetti(p) : null); }
   if (S.screen === 'results' && RS.page === 0 && S.race) drawPodium(ctx, standings(), true);   // (the podium's words: over the confetti)
   if (S.screen === 'reveal' || S.screen === 'results') Caps.drawBigs(ctx);
   drawBig(ctx, dt);

@@ -70,7 +70,7 @@ measured, train seeds (held-out in brackets where it was run).
 | 17 | Names on a phone (`eval/phone.js`, round 11; round 12 added the reveal and the crowning, and a name cut mid-text or after a rank counts): one frame mid-show, 12 ducks, sideways iPhone 13: players whose name reaches the screen readable somewhere (10 CSS px or more through every transform, whole or cut to no fewer than 6 letters); the reveal with every card turned over; the crowning (two moments 4 s apart, for a list that pages); ducks named readably alongside | readability / platform | 12/12 | cannon 0/12, river 0/12 (best showing 8.5 px; long names 6.3 px); reveal 0/12, crowning 1/12 (round 12) | unchanged by default; **trial `bigtext` 12/12 everywhere** (mid-show both games since round 11; reveal and crowning since round 12; smallest 10.1 px with long names); ducks ≤ 3/12 either way. Since round 12's review a cut name counts only if no other player's name starts the same: two players named "Christopher Johnson" and "Christopher Johnston" read 10/12 everywhere, trial on or off. Round 14: such names are cut before their last word ("Chri… Johnston"), which check 17 now reads (a start and last word no other name shares): trial on, cannon, crowning and river **10/12 → 12/12** (the reveal stays 10/12: its cards shrink long names to 7.9 px rather than cut them); trial off, the two names read as their own (7 and 6.3 px) where they were stubs |
 | 13d | Phone river (`eval/phone.js`): what a finger follows a duck with, twelve ducks mid-race on a sideways iPhone | platform | measurement | n/a | the duck 27 px, its board row 21 px, its name tag 12 px |
 | 18 | Personal bests in the Duck Race (`eval/bests.js`, round 12): a returning team's 20 daily races (check 16's fortnights); of the players who really beat their own best time (worked out from the saved history by the check, not by the game), the share told whose (a PERSONAL BEST call-out drawn on the duck, or Bill naming the player); false claims; Bill's lines a race | progression / readability | ≥ 0.9; 0; no line lost | 0/60 (held-out 0/50); 0; 35.20 | **60/60 (50/50)**; 0; 35.65 (35.10), no other pool lost a line |
-| 19 | Polish at the big moments (`eval/polish.js`, round 13): confetti pieces over the winner's name in its first second (cannon card; the river's caption, as wide as it can be drawn; 8 twelve-duck shows each); over the scorecard's shows, every run of ducks on one whole foot: ducks with tenths that tell nobody apart, with tenths that tell ducks apart, differences hidden, runs shown half one way and half the other | readability | 0 over the name; 0 useless tenths, 0 mixed runs, useful and hidden unchanged | cannon 2.6 a frame (0.17 of frames with 3+, up to 60), river 2.8 (0.23); useless tenths 149, useful 87, hidden 0, mixed 0 (held-out 2.0, 3.0; 85, 70, 0, 0) | **cannon 0.1, river 0.0** (held-out 0.0, 0.0); **useless tenths 0** (0), useful 87 (70), hidden 0, mixed 0. Round 14 added the crowning (confetti drawn over the winner's name and its line in the first 3 s, and over the list of everyone else during the 6 s of rain; pieces drawn under the words do not count): cannon name 8.4 → **0.0** a frame, river 7.9 → **0.0** (held-out 8.1, 9.1 → 0.0, 0.0); list 3.6, 3.5 → **0.0** (3.4, 4.0 → 0.0) |
+| 19 | Polish at the big moments (`eval/polish.js`, round 13): confetti pieces over the winner's name in its first second (cannon card; the river's caption, as wide as it can be drawn; 8 twelve-duck shows each); over the scorecard's shows, every run of ducks on one whole foot: ducks with tenths that tell nobody apart, with tenths that tell ducks apart, differences hidden, runs shown half one way and half the other | readability | 0 over the name; 0 useless tenths, 0 mixed runs, useful and hidden unchanged | cannon 2.6 a frame (0.17 of frames with 3+, up to 60), river 2.8 (0.23); useless tenths 149, useful 87, hidden 0, mixed 0 (held-out 2.0, 3.0; 85, 70, 0, 0) | **cannon 0.1, river 0.0** (held-out 0.0, 0.0); **useless tenths 0** (0), useful 87 (70), hidden 0, mixed 0. Round 14 added the crowning (confetti drawn over the winner's name and its line in the first 3 s, and over the list of everyone else during the 6 s of rain; pieces drawn under the words do not count): cannon name 8.4 → **0.0** a frame, river 7.9 → **0.0** (held-out 8.1, 9.1 → 0.0, 0.0); list 3.6, 3.5 → **0.0** (3.4, 4.0 → 0.0). Round 15 added the show's panels, with a roster of first and last names (confetti drawn over the top-left card and the leaderboard in the 2 s after the result, pieces under the words not counting; finished name tags cut): card cannon 11.30 → **0.00** a frame, river 11.35 → **0.00** (held-out 10.73, 11.19 → 0.00, 0.00), leaderboard 0 both; tags cut cannon 81/93 → **1/93**, river 21/24 → **2/24** (held-out 77/95 → 1/95, 20/24 → 1/24); and, from the review, the one-by-one celebration's confetti inside its result card: 0.60 (round 14's game, over the words; this round before the fix, hidden) → **0.00** (held-out 0.00), 32.6 pieces a frame in view both ways |
 | 20 | Everyone on the panorama (`eval/panorama.js`, round 14): on the cannon show's panorama (the picture for the team chat), players whose "rank. name" label is drawn readably (whole, or cut to 6+ letters no other name starts with), not under another label; overlapping labels. 24 twelve-duck and 8 forty-duck shows of the scorecard's seeds | readability | measurement (a trial) | 12 ducks 144/288 (0.50), 40 ducks 48/320 (0.15), 0 overlaps (held-out the same) | unchanged by default; **trial `everyname` 281/288 (0.98; least in one show 0.75), 186/320 (0.58)**, 0 overlaps (held-out 279/288, 197/320, 0) |
 | 8 | Robustness: page errors; `eval/play.js` (25 checks since session 5, 27 since round 10); `eval/race.js` (47 checks since session 6, 53 since round 9); `eval/fuzz.js` (the random host, round 9); `DDB.selfTest()` (57 checks, run by `eval/run.js` since session 6); one-by-one shows reach the crowning; the same suites on GitHub for every pull request | robustness | 0; all; all; pass; all; green | 0; 16/16; n/a; pass; 2/2; no automatic run | 0; **27/27**; 53/53; pass (58 checks since round 11, 60 since round 12, 62 since round 14); 2/2; green (four jobs); random host: see round 9 |
 | 9 | Contrast: worst text-on-team-colour pair drawn in a flight (WCAG ratio) | accessibility | ≥ 3.0 | 2.25 (white on orange) | **4.36** |
@@ -131,6 +131,11 @@ enforce the phone autoplay rule, so the session 4 fix could not be shown failing
     place's line under the ALSO SWAM box that way. A check of what is covered would need the draw order.
 18. Trial `bigtext` leaves one-by-one mode's board and the awards cards small; the ducks' own names stay unreadable
     on a phone with or without it.
+22. Round 15's review: fireworks, text pops and stars are still drawn over the show's cards and board (only
+    confetti goes under them); a firework can cross a card's words for a moment. With 36 ducks and trial bigtext,
+    the wider finished tags leave slightly fewer landed cannon ducks tagged (0.096 → 0.088 of those in view; cut
+    names 48% → 6%). Check 19's part a still counts confetti over the cannon card's name whatever the drawing order,
+    and part d counts each name once, so a game that dropped long tags instead of cutting them would read well.
 16. Check 16 noise (round 11): the clock a show starts at shifts Bill's timing (float rounding), so the same game reads
     0.06 to 0.09 on the river. Re-basing the bot's clock at every show would remove it; it would also change every
     timing-based number once.
@@ -160,7 +165,7 @@ enforce the phone autoplay rule, so the session 4 fix could not be shown failing
 | Engineering (the tests run by themselves) | 1 (round 8: `npm test`, GitHub Actions, the scorecard run fails on breakage) | 1 | Found by asking what stood between a commit and the live Play link: nothing did |
 | Content and freshness (a daily audience) | 4 (round 10: F1 memory, F2 new lines, the review's 9 champion lines; round 11: 15 surf lines, beating two routing versions) + 1 trial (`previously`) | 4 | Found by asking what a returning team hears, measured over two weeks of shows: the biggest single gain in several rounds, from an area never looked at. The review found three paths my hooks missed (podium quip, sample show, practice week) |
 | Goals and progression (a returning player's own story) | 1 (round 12: river personal bests, D2 over D1) | 1 | Found by playing as a returning player and comparing the two games: the cannon had it, the river never did. A feature one game has and the other lacks is a cheap place to look |
-| Polish at the big moments (what the audience reads as the winner appears) | 4 (round 13: confetti off the winner's name, honest ties; round 14: the crowning's words over its confetti, every name on the panorama) | 3 + 1 trial | Found by screenshotting each phase of a show on desktop and phone and asking what is in the way at the moment people look. Each needed the review's second pass (the river caption's full width, a run of three ties): measure the widest case, not the typical one. Round 14: where every part of the screen has words, change what is drawn on top, not where the confetti goes; a fix that changes how a screen looks (the panorama's tall poles) is a trial |
+| Polish at the big moments (what the audience reads as the winner appears) | 6 (round 13: confetti off the winner's name, honest ties; round 14: the crowning's words over its confetti, every name on the panorama; round 15: the show's words over its confetti, finished tags with whole names) | 5 + 1 trial | Found by screenshotting each phase of a show on desktop and phone and asking what is in the way at the moment people look. Each needed the review's second pass (the river caption's full width, a run of three ties): measure the widest case, not the typical one. Round 14: where every part of the screen has words, change what is drawn on top, not where the confetti goes; a fix that changes how a screen looks (the panorama's tall poles) is a trial. Round 15: test with a roster of real first and last names, not the short sample names: both of its finds were hidden by short names |
 | Tuning / mechanics / balance | 0 | 0 | Balance changes would make old pond records incomparable: owner decision |
 
 ## Playbook (confirmed in session 2 unless marked provisional)
@@ -247,6 +252,11 @@ enforce the phone autoplay rule, so the session 4 fix could not be shown failing
 - A probe that drives the game by setting its state (RS.back, S.race) can show a screen no player reaches: round 14's
   tour showed a cannon show's awards after a river race, from a flag the probe left set. Before calling it a bug,
   find a path a player can take to it. (provisional)
+- After a race the last race's state (the river's winner, the cannon's phase) stays set until the next show reaches
+  the launch screen: a probe that waits for "the winner is in" must also check it is on the launch screen, or it
+  measures the previous race (round 15: seven of eight shows read nothing). (provisional)
+- Tour and measure with a roster of real first and last names: the bot's short sample names fit everywhere and hid
+  both of round 15's finds (cut finished tags, a card under the confetti only noticed once read). (provisional)
 - A new invariant test, or playthrough check, must fail on a deliberately broken copy: session 2's first highlight
   test and session 3's "nothing is kept" check both passed broken copies. (confirmed)
 
@@ -758,6 +768,53 @@ Results (measured; held-out in brackets):
   self test's count and frame time (run in parallel with four other jobs). Frame time alone, main and this round
   alternating, four pairs: 22.6 vs 22.7 ms (+0.4%, inside the noise).
 
+### Session 10, round 15 (2026-12-18): a third polish round, on the show itself, with real names
+The owner merged PR 40 and asked for "another gameplay polish round and merge once complete". Main is round 14's
+end. The tour played shows of both games and the one-by-one mode with host-only presses, on desktop and a sideways
+phone, first with the bot's short names, then with a roster of twelve first and last names. Found:
+- **Round 13's confetti burst lands on the show's top-left card** ("THE SALVO / All 12 down", "THE DUCK RACE / 2 home
+  · 10 still racing") in the seconds after the result, and pieces cross the board.
+- **Finished name tags cut a first and last name** ("Ada Lovel… · 55.99 s", "Margaret… · 1,230 ft"): a finished
+  tag carries the distance or time too, and was held to 300 px. With the short sample names neither showed.
+- Looked at and left: the awards' highlights box is empty for its first moment (it fills in as designed); a follow
+  hint at the finish in screenshots came from a wall-clock timer in a fast-forwarded probe.
+
+Candidates, with predictions written before building:
+- **B, the show's confetti behind its words** (drawn first in each show's HUD, so the cards, tags, board and captions
+  go over it). Predicted (check 19, new part d): pieces over the top-left card from about 10 a frame to under 0.5;
+  the board stays 0; the confetti still visible over the sky and ducks.
+- **C, a finished tag may grow to 16 times its font size** (512 px with bigtext) instead of 300 px. Predicted: cut
+  finished tags from most to a few (only the longest names with Bill's pick star); no change in how many tags are
+  drawn a frame, or in players named whole.
+- **Not built: the leaderboard.** Measured first: 0 pieces over it before any change.
+
+Results (measured; held-out in brackets):
+- **B kept**: top-left card, cannon **11.30 → 0.00** pieces a frame, river **11.35 → 0.00** (10.73, 11.19 → 0.00,
+  0.00); board 0 both. Screenshots: the same burst, over the sky; the card reads.
+- **C kept**: finished tags cut, cannon **81/93 → 1/93**, river **21/24 → 2/24** (77/95 → 1/95, 20/24 → 1/24); the
+  ones left are "★ Katherine Johnson", where the star costs the room. Crowding (full names, 8 shows a game): tag
+  texts a frame 20.26 → 20.25 (cannon), 16.44 both (river); players named whole 12.00 and 11.89, unchanged.
+- **Independent review** (a separate agent, given the diff and asked to break it): one bug, fixed; one risk and two
+  evaluator gaps, recorded (backlog 22):
+  1. The one-by-one mode's celebration (a landing past 1,500 ft or a new leader) burst from the middle of its result
+     card: with the words now on top, most of it was hidden (screenshot: a few slivers above and below the card).
+     It now bursts from the card's two sides, up and away (the same 40 pieces). Check 19 gains part e, the share of
+     that confetti inside the card, whichever way it is drawn (over it covers the distance, under it is hidden):
+     round 14's game **0.60** (over the words), this round before the fix **0.60** (hidden), now **0.00** (held-out
+     0.00); confetti in view 32.6 pieces a frame before and after. Screenshot: confetti either side, the card clear.
+  2. With 36 ducks and trial bigtext, wider tags leave slightly fewer landed cannon ducks tagged (0.096 → 0.088 of
+     those in view), while cut names fall 48% → 6%. Kept: whole names on almost every tag outweigh a few dropped in
+     the most crowded field.
+  Checked fine by the reviewer: confetti drawn exactly once a frame (28,357 frames: salvo and river at 12 and 30
+  ducks, throwback, one-by-one, loading, reveal, results, title), other screen particles unchanged, the camera
+  shake, a 512-px tag kept inside the river's 1,480 px, frame cost equal or lower; check 19 part d reads the old
+  game as failing and cannot be passed by drawing the confetti twice.
+- **End of round, the suites**: on the final game, play 27/27, fuzz 12/12 (24/24 before the review's one-line
+  burst fix, which changes no distance: confetti draws on the visual random source), self test 62/62, 0 page errors,
+  race.js run alone 53/53 (forty ducks 1.63 times twelve); check 19 as above; the train (before the review fix) and
+  held-out scorecards identical to round 13's end apart from the self test's count and frame time (run in parallel).
+  Frame time alone, main and this round alternating, four pairs: 17.6 vs 17.8 ms (+1.1%, the pairs split 2 to 2).
+
 ## Playtest notes
 (None yet. Add what the owner says after trying it, with dates.)
 
@@ -767,7 +824,7 @@ Results (measured; held-out in brackets):
 | sideways | add `?try=sideways` to the link, phone held upright | session 4 | the show turned to fill an upright phone (rotation lock on or off) vs. the strip with the "turn sideways" note | open |
 | previously | add `?try=previously` to the link; needs a real (not practice) show finished before | round 10 | the reveal opening with "Last time on Duck Duck BOOM!" and the last show's best story vs. "Let's meet today's ducks!" | open |
 | bigtext | add `?try=bigtext` to the link on a phone (a screen or window narrower than about 1,056 px also gets it) | round 11; the reveal and the crowning in round 12 | the players' names readable on a phone: the board, tags and chips mid-show, the reveal cards, the podium and the list of everyone else (six to a page) vs. today's small names; the ducks' own names stay small | open |
-| everyname | add `?try=everyname` to the link (both can be on: `?try=everyname,bigtext`), then open Panorama after a cannon show | round 14 | every player's name on the panorama's flags where it fits (the pack in the middle gets tall poles; 12 ducks: 98% named, 40 ducks: 58%) vs. today's top five and last place only | open |
+| everyname | add `?try=everyname` to the link (both can be on: `?try=everyname,bigtext`), then open Panorama after a cannon show | round 14 | every player's name on the panorama's flags where it fits (the pack in the middle gets tall poles; 12 ducks: 98% named, 40 ducks: 58%) vs. today's top five and last place only | owner, 2026-12-18: keep it as a trial (off by default); don't ask again unless something changes |
 
 ## Decisions for me
 1. **Closer finishes?** (tension) The distance spread is long-tailed (p90 ≈ 2,700 ft, p99 ≈ 4,400 ft), so the winner
