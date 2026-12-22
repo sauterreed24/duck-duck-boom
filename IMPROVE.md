@@ -839,7 +839,12 @@ Results (check 21, new; all presentation, measured on the 80 train and 60 held-o
 - **Tried and removed**: the camera waiting for a hidden duck that is the last one moving (1 case in 80 shows, no
   measured difference).
 - Self test 63 (the UFO close-up's length and its limits). No independent review this round.
-- Suites: still running at this commit; results in the next one.
+- **End of round, the suites**: play 27/27, race.js 53/53, fuzz 12/12, 0 page errors, and the quick scorecard identical to
+  round 15's end apart from frame time and the self test's count; after the last caption tweak, again on the final game:
+  play 27/27, fuzz 6/6, self test 63/63, check 21 train. The held-out and full train scorecards were not run.
+  Frame time alone, one at a time, six runs each: main 25.4 ms (24.1 to 27.9), this round 26.5 ms (24.5 to 29.0), +4%
+  and overlapping: +8% in the three pairs where this round ran second, +1% in the three alternating the other way (in
+  that show both draw the same close-ups). Re-baseline next round.
 
 ## Playtest notes
 (None yet. Add what the owner says after trying it, with dates.)
