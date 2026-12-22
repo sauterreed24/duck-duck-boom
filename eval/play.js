@@ -8,8 +8,9 @@
 //   5. a phone host, touch only (pause, mute, skip, replay; the results; an upright phone)
 //   6. an iPhone on silent: the "sound even on silent" setting (Safari's Audio Session API, stood in for here)
 //   7. trial ?try=previously: the next show opens with the last real show's best story
+//   8. small print: a replay's "to go" count, and a leader out of sight keeps the lead
 // Prints PASS/FAIL per check; exit code 1 on any failure.
-//   node eval/play.js
+//   node eval/play.js   (DDB_ONLY=small: only part 8, a few seconds)
 const { openGame } = require('./harness');
 
 const NAMES = ['Ada', 'Bo', 'Cy', 'Dee', 'Eli', 'Fay', 'Gus', 'Hal', 'Ivy', 'Jo', 'Kit', 'Lu'];
@@ -53,7 +54,62 @@ async function toRoster(page) {
 }
 
 let errExtra = 0;
+async function smallPrint() {
+  // ---- 8. small print that must stay true: the replay's board, and who is in front while the leader is out of sight ----
+  const g = await openGame({ date: DAY });
+  await hookTexts(g.page);
+  const rep = await g.page.evaluate(() => {
+    S.settings.practice = true; S.settings.salvo = false; S.settings.game = 'cannon'; S.dbg.day = '2026-05-13'; S.dbg.seed = 77;
+    S.roster = ['Ada', 'Bo', 'Cy'].map((name, i) => ({ name, team: i, checked: true, day: '2026-05-13' })); createRace(); go('reveal');
+    for (let i = 0; i < 20000 && !(S.screen === 'launch' && L.phase === 'idle' && S.race.idx > 0); i++) { EVAL.step(false); if (L.phase !== 'idle' || S.race.idx === 0) if (Big.enabled && Iris.t < 0 && S.rt - Big.lastPress > 0.5) primary(); }
+    const togo = () => { window.__texts.clear(); for (let i = 0; i < 40; i++) EVAL.step(true); return [...window.__texts].filter(t => /^\d+ to go$/.test(t)).join(); };
+    const before = togo(); replayFlight(); for (let i = 0; i < 40; i++) EVAL.step(true);
+    return { before, during: togo(), replay: L.replay };
+  });
+  check('one-by-one: a replay does not change how many ducks are still to go', rep.replay && rep.before === '2 to go' && rep.during === rep.before, rep.before + ' / in the replay: ' + rep.during);
+  const front = await g.page.evaluate(names => {
+    S.settings.salvo = true; S.roster = names.map((name, i) => ({ name, team: i % 3, checked: true, day: '2026-05-13' }));
+    const out = { hidden: 0, lost: 0, early: 0 };
+    for (const seed of [79, 80, 92, 100]) {
+      S.dbg.seed = seed; S.race = null; createRace(); go('reveal'); let prev = null; S.race.lastWin = 1e9;
+      for (let i = 0; i < 20000 && !(S.race.idx > 0 && SV.phase === 'result'); i++) {
+        EVAL.step(false); if (Big.enabled && Iris.t < 0 && S.rt - Big.lastPress > 0.5) primary();
+        if (S.screen !== 'launch' || SV.phase !== 'flight' || !SV.lead) { prev = null; continue; }
+        if (SV.lead && !SV.lead.vis && !SV.lead.done && SV.pb) { S.race.lastWin = SV.lead.seenX + 1; EVAL.step(false); if (!SV.lead.vis && SV.pb.fired.has('lw')) out.early++; SV.pb.fired.delete('lw'); S.race.lastWin = 1e9; }
+        if (prev && !prev.vis && !prev.done) { out.hidden++; if (SV.lead !== prev && prev.seenX > (SV.lead.done ? SV.lead.x : SV.lead.seenX) + 1) out.lost++; }
+        prev = SV.lead;
+      }
+    }
+    return out;
+  }, NAMES);
+  check('the salvo: a leader out of sight for a moment does not lose the lead to a duck further back', front.hidden > 30 && front.lost === 0 && front.early === 0, front.hidden + ' frames with the leader hidden, lead lost ' + front.lost + ', a line to beat called early ' + front.early);
+  // a bonus shot: the button still says so after a replay, a legendary duck makes one entry in the Waddle, not one a
+  // shot, and a leader's own shorter bonus shot is not a rival's defeat (nor is there a "next volley" after the last)
+  const bon = await g.page.evaluate(() => {
+    const out = { label: '', legends: {}, said: [] };
+    S.settings.bonusAmmo = true;
+    for (const salvo of [false, true]) {
+      S.settings.salvo = salvo; S.dbg.seed = 77; S.race = null;
+      S.roster = [{ name: 'Ada', team: 0, checked: true, day: '2026-05-13', ammo: 3 }]; createRace();
+      S.race.players[0].duck = generateDuck(777, { forceRarity: 'legendary' }); go('reveal'); window.__texts.clear(); let replayed = false;
+      for (let i = 0; i < 40000 && !(S.screen === 'results' && S.race.idx > 0); i++) {
+        EVAL.step(false);
+        if (!salvo && !replayed && S.screen === 'launch' && L.phase === 'idle' && S.race.idx > 0) { replayed = true; replayFlight(); while (L.replay) EVAL.step(false); out.label = Big.label; }
+        if (Big.enabled && Iris.t < 0 && S.rt - Big.lastPress > 0.5) primary();
+      }
+      out.legends[salvo ? 'salvo' : 'one'] = S.race.legend.filter(l => /Legendary/.test(l.what)).length;
+      if (salvo) out.said = [...window.__texts].filter(t => /Nobody caught|came up short|keeps the lead|Next volley/.test(t));
+    }
+    S.settings.bonusAmmo = false;
+    return out;
+  });
+  check('bonus shots: the button after a replay, one legendary entry a show, and no defeat by your own duck', bon.label === 'BONUS SHOT' && bon.legends.one === 1 && bon.legends.salvo === 1 && !bon.said.length, bon.label + ', legendary entries ' + bon.legends.one + ' and ' + bon.legends.salvo + ', ' + (bon.said.join(' / ') || 'no such line'));
+  errExtra += g.errors.length;
+  await g.close();
+}
+
 async function main() {
+  if (process.env.DDB_ONLY === 'small') { await smallPrint(); const f = checks.filter(c => !c.ok).length + errExtra; console.log(f ? f + ' FAILED' : 'ALL ' + checks.length + ' PASSED'); process.exit(f ? 1 : 0); }
   // ---- 1. first-time host, the whole show ----
   let g = await openGame({ date: DAY });
   await setup(g.page);
@@ -165,7 +221,7 @@ async function main() {
   }
   check('a key-mashing host still reaches the crowning', done, st.screen + '/' + st.phase);
   check('mashing (skips, replays, turbo) never changes a distance', JSON.stringify(await dists(g.page)) === JSON.stringify(calm));
-  let errs = g.errors.length + errExtra;
+  let errs = g.errors.length;
   await g.close();
 
   // ---- 5. a phone host: touch only (no keyboard), the sample show ----
@@ -282,7 +338,9 @@ async function main() {
     check('trial previously: off, the reveal opens as before; on, it opens with the last real show\'s best story instead (never in a sample show), and the forecast and the pace are as with it off', okOff && okOn && ON.sample === "Let's meet today's ducks!",
       'off: ' + off.map(o => o.first.slice(0, 12)).join(' | ') + ' / on: ' + on.map(o => (o.first || '').slice(0, 40)).join(' | ') + ' / sample show: ' + ON.sample.slice(0, 40));
   }
-  check('no page errors in any playthrough', errs === 0, errs + ' errors');
+  await smallPrint();
+
+  check('no page errors in any playthrough', errs + errExtra === 0, (errs + errExtra) + ' errors');
   const fails = checks.filter(c => !c.ok).length;
   console.log(fails ? fails + ' FAILED' : 'ALL ' + checks.length + ' PASSED');
   process.exitCode = fails ? 1 : 0;

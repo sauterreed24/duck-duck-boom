@@ -20,7 +20,7 @@ with cannon distances).
   serves `main`), so every round also looks at the phone: touch only, small screen, upright and sideways.
 - **Evaluate:** `node eval/run.js` (train seeds, ~2 min), `node eval/run.js --set holdout`, `node eval/run.js --quick`,
   `node eval/play.js` (scripted playthroughs incl. a touch-only phone host, ~5 min), `node eval/race.js` (the Duck
-  Race's playthroughs, ~15 min), `node eval/phone.js`, `node eval/bests.js` (check 18, ~10 min a seed set). `node eval/polish.js` (check 19, ~5 min a seed set). `node eval/truth.js` (check 21, under a minute). `node eval/finish.js` (check 22, under a minute a seed set). `DDB_GAME=path/to/copy.html` evaluates a candidate copy.
+  Race's playthroughs, ~15 min), `node eval/phone.js`, `node eval/bests.js` (check 18, ~10 min a seed set). `node eval/polish.js` (check 19, ~5 min a seed set). `node eval/truth.js` (check 21, under a minute). `node eval/finish.js` (check 22, under a minute a seed set). `node eval/lead.js` (check 23, under half a minute). `DDB_GAME=path/to/copy.html` evaluates a candidate copy.
   `npm test` runs the two playthrough suites; `npm run scorecard` the scorecard (`npm ci` first on a new machine).
   In the browser console, `DDB.selfTest()` and `DDB.balance(10000)` are the game's own tests (the scorecard run runs
   the self test too).
@@ -74,7 +74,8 @@ measured, train seeds (held-out in brackets where it was run).
 | 20 | Everyone on the panorama (`eval/panorama.js`, round 14): on the cannon show's panorama (the picture for the team chat), players whose "rank. name" label is drawn readably (whole, or cut to 6+ letters no other name starts with), not under another label; overlapping labels. 24 twelve-duck and 8 forty-duck shows of the scorecard's seeds | readability | measurement (a trial) | 12 ducks 144/288 (0.50), 40 ducks 48/320 (0.15), 0 overlaps (held-out the same) | unchanged by default; **trial `everyname` 281/288 (0.98; least in one show 0.75), 186/320 (0.58)**, 0 overlaps (held-out 279/288, 197/320, 0) |
 | 21 | One story (`eval/truth.js`, round 16; under a minute a seed set): UFO close-ups that are still in on the duck half a second after it drops back out; ducks carried 20 ft or more while hidden (UFO, wormhole) whose new distance was on screen before they came back; lead lines on Bill's bar once that duck is no longer in front, seconds in all | readability / drama | all with room; 0; 0 | 0/23; 112/112; 1.9 s (held-out 0/10; 66/66; one said too late) | **22/23; 0/112; 0.0 s** (10/10; 0/66; none); Bill's lines a show 13.07 both (12.80 → 12.78) |
 | 22 | The last act (`eval/finish.js`, round 17): over the 3 s after the river's winner crosses, share of the time all of it is clear of the leaderboard / it wears its player's name, by field size (2, 4, 8, 12, 30 ducks); Bill's longest silence in a two-duck cannon flight (median / p90 / worst) | experience | whole and named ≥ 0.9; silence p90 ≤ 3 s | train 0.30, 0.22, 0.20, 0.17, 0.15 / 0.36, 0.28, 0.26, 0.21, 0.17; 0.8 / 4.2 / 7.7 s (held-out 0.11 to 0.26 / 0.16 to 0.31; 0.5 / 4.0 / 9.2 s) | 1.00 / 1.00 at every size on both seed sets; 0.5 / 2.1 / 4.6 s (held-out 0.5 / 2.1 / 6.7 s) |
-| 8 | Robustness: page errors; `eval/play.js` (25 checks since session 5, 27 since round 10); `eval/race.js` (47 checks since session 6, 53 since round 9); `eval/fuzz.js` (the random host, round 9); `DDB.selfTest()` (57 checks, run by `eval/run.js` since session 6); one-by-one shows reach the crowning; the same suites on GitHub for every pull request | robustness | 0; all; all; pass; all; green | 0; 16/16; n/a; pass; 2/2; no automatic run | 0; **27/27**; 53/53; pass (58 checks since round 11, 60 since round 12, 62 since round 14); 2/2; green (four jobs); random host: see round 9 |
+| 23 | The leader (`eval/lead.js`, round 18): cannon flights in which the lead (crown, header, LEADS!, Bill) went to a duck behind where the old leader was last seen, because that one was out of sight for a moment; seconds it stood | readability | 0; ≤ 0.5 s | train 16 in 80 shows, 17.2 s (held-out 9 in 60, 13.4 s) | 0; 0.0 s (0; 0.1 s) |
+| 8 | Robustness: page errors; `eval/play.js` (25 checks since session 5, 27 since round 10, 30 since round 18); `eval/race.js` (47 checks since session 6, 53 since round 9); `eval/fuzz.js` (the random host, round 9); `DDB.selfTest()` (57 checks, run by `eval/run.js` since session 6); one-by-one shows reach the crowning; the same suites on GitHub for every pull request | robustness | 0; all; all; pass; all; green | 0; 16/16; n/a; pass; 2/2; no automatic run | 0; **27/27**; 53/53; pass (58 checks since round 11, 60 since round 12, 62 since round 14); 2/2; green (four jobs); random host: see round 9 |
 | 9 | Contrast: worst text-on-team-colour pair drawn in a flight (WCAG ratio) | accessibility | ≥ 3.0 | 2.25 (white on orange) | **4.36** |
 | 10 | Events told: distance-changing events whose duck got a call-out drawn while it was in the picture, a big impact caption naming it, or a Bill line naming it, within ~2 s (6 rendered shows) | readability (guard) | no worse | 0.982 (0.966) | 0.982 (0.966) |
 | 11 | Results readability: highlight rows (and the copied results' highlight) that say whose duck each mentioned duck is; rows cut off (2-line limit) | experience | ≥ 0.95; 0 cut | 0.00, 0.00; 0 cut | **1.00, 1.00** (1.00); 0 cut (also with 40-character names). Award cards naming another duck that say whose: 0/15 → **15/15** (16/16), 0 cut |
@@ -865,6 +866,30 @@ The owner asked for "another gameplay polish round, and merge once complete". Ma
   on the tag, the board and in Bill's line).
 - Independent review: no blocker. It found one lane where the winner still touched the board (hence the 25 px) and the
   "everybody" lines with two ducks; both fixed. Self test 64. Distances and flight frames identical to main.
+
+### Session 11, round 18 (2026-12-22): a bug hunt on the paths nobody tours
+The owner asked for another polish round with no bugs and no regressions. Toured what earlier rounds had not: replays in
+all three modes, bonus volleys and bonus shots; an independent bug hunt played about 110 random shows (latecomers, bonus
+shots, replays and reloads at odd moments). Nothing crashed, got stuck or was scored wrong. Wrong words on screen, all
+fixed:
+- **The crown went to the wrong duck while the leader was out of sight** (UFO, wormhole, second cannon): a landed duck
+  further back "took the lead", with Bill's call, until the leader came back. Places now go by where each duck was last
+  seen, and so do the "led for N seconds" stories. Lead changes a show 3.3 to 3.0: the false ones are gone.
+- **One-by-one replays**: "1 to go" with two waiting; NEXT DUCK when a BONUS SHOT was next.
+- **A legendary duck with bonus shots** filled the Legendary Moments with the same line, once a shot. Shows already
+  saved keep theirs.
+- **Bill after a bonus volley**: no "Next volley" after the last one, and a leader's own shorter bonus shot is no defeat.
+- **Result cards**: "530 ft short" beside two distances 531 apart (late and bonus volleys; the river's late heats too):
+  the gap is the one between the numbers shown.
+- A latecomer in a sample show no longer uses up a duck name for the real shows.
+- Independent review found one regression in the first version (the cheer for passing the record or last winner's line
+  would have fired while the duck was hidden, telling where it comes out) and a page-error count that missed part 8 of
+  play.js. Both fixed. `eval/play.js` has three new checks (part 8), each failing on round 17's game, so GitHub runs them.
+- **GitHub caught one of round 17's side effects**: at ten ducks the name tags stacked 1.42 steps up on average (limit 1.4;
+  main 1.37 there). Finished ducks used to be behind the leaderboard, untagged; now they are in view, in wide tags with
+  their times. While others still race only the podium's tags carry a time (every time is on the board): here 1.38 to 1.35,
+  main 1.34. The glide and the camera's rest made no difference (five settings tried). Lesson: run race.js on the last
+  tweak too, not on the copy before it.
 
 ## Playtest notes
 (None yet. Add what the owner says after trying it, with dates.)
