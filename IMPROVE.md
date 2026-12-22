@@ -20,7 +20,7 @@ with cannon distances).
   serves `main`), so every round also looks at the phone: touch only, small screen, upright and sideways.
 - **Evaluate:** `node eval/run.js` (train seeds, ~2 min), `node eval/run.js --set holdout`, `node eval/run.js --quick`,
   `node eval/play.js` (scripted playthroughs incl. a touch-only phone host, ~5 min), `node eval/race.js` (the Duck
-  Race's playthroughs, ~15 min), `node eval/phone.js`, `node eval/bests.js` (check 18, ~10 min a seed set). `node eval/polish.js` (check 19, ~5 min a seed set). `DDB_GAME=path/to/copy.html` evaluates a candidate copy.
+  Race's playthroughs, ~15 min), `node eval/phone.js`, `node eval/bests.js` (check 18, ~10 min a seed set). `node eval/polish.js` (check 19, ~5 min a seed set). `node eval/truth.js` (check 21, under a minute). `DDB_GAME=path/to/copy.html` evaluates a candidate copy.
   `npm test` runs the two playthrough suites; `npm run scorecard` the scorecard (`npm ci` first on a new machine).
   In the browser console, `DDB.selfTest()` and `DDB.balance(10000)` are the game's own tests (the scorecard run runs
   the self test too).
@@ -72,6 +72,7 @@ measured, train seeds (held-out in brackets where it was run).
 | 18 | Personal bests in the Duck Race (`eval/bests.js`, round 12): a returning team's 20 daily races (check 16's fortnights); of the players who really beat their own best time (worked out from the saved history by the check, not by the game), the share told whose (a PERSONAL BEST call-out drawn on the duck, or Bill naming the player); false claims; Bill's lines a race | progression / readability | ≥ 0.9; 0; no line lost | 0/60 (held-out 0/50); 0; 35.20 | **60/60 (50/50)**; 0; 35.65 (35.10), no other pool lost a line |
 | 19 | Polish at the big moments (`eval/polish.js`, round 13): confetti pieces over the winner's name in its first second (cannon card; the river's caption, as wide as it can be drawn; 8 twelve-duck shows each); over the scorecard's shows, every run of ducks on one whole foot: ducks with tenths that tell nobody apart, with tenths that tell ducks apart, differences hidden, runs shown half one way and half the other | readability | 0 over the name; 0 useless tenths, 0 mixed runs, useful and hidden unchanged | cannon 2.6 a frame (0.17 of frames with 3+, up to 60), river 2.8 (0.23); useless tenths 149, useful 87, hidden 0, mixed 0 (held-out 2.0, 3.0; 85, 70, 0, 0) | **cannon 0.1, river 0.0** (held-out 0.0, 0.0); **useless tenths 0** (0), useful 87 (70), hidden 0, mixed 0. Round 14 added the crowning (confetti drawn over the winner's name and its line in the first 3 s, and over the list of everyone else during the 6 s of rain; pieces drawn under the words do not count): cannon name 8.4 → **0.0** a frame, river 7.9 → **0.0** (held-out 8.1, 9.1 → 0.0, 0.0); list 3.6, 3.5 → **0.0** (3.4, 4.0 → 0.0). Round 15 added the show's panels, with a roster of first and last names (confetti drawn over the top-left card and the leaderboard in the 2 s after the result, pieces under the words not counting; finished name tags cut): card cannon 11.30 → **0.00** a frame, river 11.35 → **0.00** (held-out 10.73, 11.19 → 0.00, 0.00), leaderboard 0 both; tags cut cannon 81/93 → **1/93**, river 21/24 → **2/24** (held-out 77/95 → 1/95, 20/24 → 1/24); and, from the review, the one-by-one celebration's confetti inside its result card: 0.60 (round 14's game, over the words; this round before the fix, hidden) → **0.00** (held-out 0.00), 32.6 pieces a frame in view both ways |
 | 20 | Everyone on the panorama (`eval/panorama.js`, round 14): on the cannon show's panorama (the picture for the team chat), players whose "rank. name" label is drawn readably (whole, or cut to 6+ letters no other name starts with), not under another label; overlapping labels. 24 twelve-duck and 8 forty-duck shows of the scorecard's seeds | readability | measurement (a trial) | 12 ducks 144/288 (0.50), 40 ducks 48/320 (0.15), 0 overlaps (held-out the same) | unchanged by default; **trial `everyname` 281/288 (0.98; least in one show 0.75), 186/320 (0.58)**, 0 overlaps (held-out 279/288, 197/320, 0) |
+| 21 | One story (`eval/truth.js`, round 16; under a minute a seed set): UFO close-ups that are still in on the duck half a second after it drops back out; ducks carried 20 ft or more while hidden (UFO, wormhole) whose new distance was on screen before they came back; lead lines on Bill's bar once that duck is no longer in front, seconds in all | readability / drama | all with room; 0; 0 | 0/23; 112/112; 1.9 s (held-out 0/10; 66/66; one said too late) | **22/23; 0/112; 0.0 s** (10/10; 0/66; none); Bill's lines a show 13.07 both (12.80 → 12.78) |
 | 8 | Robustness: page errors; `eval/play.js` (25 checks since session 5, 27 since round 10); `eval/race.js` (47 checks since session 6, 53 since round 9); `eval/fuzz.js` (the random host, round 9); `DDB.selfTest()` (57 checks, run by `eval/run.js` since session 6); one-by-one shows reach the crowning; the same suites on GitHub for every pull request | robustness | 0; all; all; pass; all; green | 0; 16/16; n/a; pass; 2/2; no automatic run | 0; **27/27**; 53/53; pass (58 checks since round 11, 60 since round 12, 62 since round 14); 2/2; green (four jobs); random host: see round 9 |
 | 9 | Contrast: worst text-on-team-colour pair drawn in a flight (WCAG ratio) | accessibility | ≥ 3.0 | 2.25 (white on orange) | **4.36** |
 | 10 | Events told: distance-changing events whose duck got a call-out drawn while it was in the picture, a big impact caption naming it, or a Bill line naming it, within ~2 s (6 rendered shows) | readability (guard) | no worse | 0.982 (0.966) | 0.982 (0.966) |
@@ -166,6 +167,7 @@ enforce the phone autoplay rule, so the session 4 fix could not be shown failing
 | Content and freshness (a daily audience) | 4 (round 10: F1 memory, F2 new lines, the review's 9 champion lines; round 11: 15 surf lines, beating two routing versions) + 1 trial (`previously`) | 4 | Found by asking what a returning team hears, measured over two weeks of shows: the biggest single gain in several rounds, from an area never looked at. The review found three paths my hooks missed (podium quip, sample show, practice week) |
 | Goals and progression (a returning player's own story) | 1 (round 12: river personal bests, D2 over D1) | 1 | Found by playing as a returning player and comparing the two games: the cannon had it, the river never did. A feature one game has and the other lacks is a cheap place to look |
 | Polish at the big moments (what the audience reads as the winner appears) | 6 (round 13: confetti off the winner's name, honest ties; round 14: the crowning's words over its confetti, every name on the panorama; round 15: the show's words over its confetti, finished tags with whole names) | 5 + 1 trial | Found by screenshotting each phase of a show on desktop and phone and asking what is in the way at the moment people look. Each needed the review's second pass (the river caption's full width, a run of three ties): measure the widest case, not the typical one. Round 14: where every part of the screen has words, change what is drawn on top, not where the confetti goes; a fix that changes how a screen looks (the panorama's tall poles) is a trial. Round 15: test with a roster of real first and last names, not the short sample names: both of its finds were hidden by short names |
+| Drama (when the audience learns something) | 3 (round 16: the UFO close-up sees the duck come back, the board keeps the secret, lead lines leave when untrue) | 3 | Found by watching a close-up frame by frame: each part was right alone, but the board, the header and the camera told the ending at different times |
 | Tuning / mechanics / balance | 0 | 0 | Balance changes would make old pond records incomparable: owner decision |
 
 ## Playbook (confirmed in session 2 unless marked provisional)
@@ -814,6 +816,30 @@ Results (measured; held-out in brackets):
   race.js run alone 53/53 (forty ducks 1.63 times twelve); check 19 as above; the train (before the review fix) and
   held-out scorecards identical to round 13's end apart from the self test's count and frame time (run in parallel).
   Frame time alone, main and this round alternating, four pairs: 17.6 vs 17.8 ms (+1.1%, the pairs split 2 to 2).
+
+### Session 11, round 16 (2026-12-22): a polish pass on the salvo's story
+The owner asked to "improve the gameplay and quality of this game. Polish pass". Main is round 15's end. Toured the
+cannon, the river and the one-by-one mode with first and last names, then the close-ups frame by frame. Found:
+- **The UFO close-up missed its own ending**: the duck comes back 2.2 s after the beam, the camera let go at 2.15 s.
+- **The leaderboard told the ending early**: a hidden duck's row already had the distance where it would come out, and
+  could stand first while the header said "IN FRONT" about somebody else.
+- **"Bill's pick is out in front!"** stayed up after the pick had been passed (rare; the river's lines already left).
+- **Two-line captions touched the name tags** on the bar's top edge.
+- Looked at and left: leaderboard rows on top of each other in the first screenshots (the probe drew 3 frames in 150;
+  every frame drawn, the rows are clean). Next probes draw every frame before a shot.
+
+Results (check 21, new; all presentation, measured on the 80 train and 60 held-out shows):
+- **Close-up kept**: stays to 3.1 s where the finish and the next close-up leave room, 0/23 → 22/23 (0/10 → 10/10).
+  Which moments get one, the slow motion and the length of a show are unchanged (146,227 flight frames, before and
+  after, and the same distances for every duck).
+- **Board kept**: board, counter, chase chip and Bill's solo calls use the distance where the duck was last seen until
+  it is back: 112/112 → 0/112 (66/66 → 0/66).
+- **Lead lines kept**: 1.9 s untrue → 0; no fewer lines (13.07 a show).
+- **Caption bar kept**: 9 px taller, upwards, for two lines (a first version grew downwards too and clipped the button's SAFETY cover); one-line captions as before.
+- **Tried and removed**: the camera waiting for a hidden duck that is the last one moving (1 case in 80 shows, no
+  measured difference).
+- Self test 63 (the UFO close-up's length and its limits). No independent review this round.
+- Suites: still running at this commit; results in the next one.
 
 ## Playtest notes
 (None yet. Add what the owner says after trying it, with dates.)

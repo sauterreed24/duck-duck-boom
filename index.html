@@ -2753,6 +2753,10 @@ function runSelfTest() {
     const p12 = buildSalvoPlan(fl12, false, -1), sp12 = p12.spots, spotSegs = p12.segs.filter(sg => sg.spot);
     S.turbo = wasTurbo;
     check('spotlights: one or two, clear of the launch, the finish and each other, in slow motion, inside the cap', sp12.length >= 1 && sp12.length <= 2 && sp12.every((sp, i) => sp.ca >= 2.8 && sp.cb <= p12.endT - 2.5 && sp.sa > sp.ca && sp.sb < sp.cb && (!i || sp.ca >= sp12[i - 1].cb + 3)) && spotSegs.length === sp12.length && spotSegs.every(sg => sg.r < 1 && sg.fix && !sg.photo) && p12.dur <= SALVO_PACE.normal.cap * 1.12 + 0.05, sp12.map(sp => sp.id + '@' + sp.t.toFixed(1)).join(', ') + ' · ' + p12.dur.toFixed(1) + ' s');
+    // the UFO's close-up stays until the duck is back (2.2 s in), but never into the finish or the next close-up's room
+    const ufoFl = (...ev) => [{ tl: { events: ev.map(([id, t, d]) => ({ id, t, tEnd: t + d })) } }, { tl: { events: [] } }];
+    const u1 = salvoSpotlights(ufoFl(['ufo', 6, 3]), 20, -1), u2 = salvoSpotlights(ufoFl(['ufo', 6, 3]), 11, -1), u3 = salvoSpotlights(ufoFl(['ufo', 6, 3], ['cannonception', 12.2, 1.4]), 30, -1);
+    check('a UFO close-up stays until the duck comes back, clear of the finish and the next close-up', u1.length === 1 && u1[0].cb >= 9 && u2.length === 1 && u2[0].cb <= 8.5 + 1e-9 && u3.length === 2 && u3[1].ca >= u3[0].cb + 3 - 1e-9, [u1, u2, u3].map(u => u.map(x => x.cb.toFixed(2)).join('/')).join(' '));
     const segsOk = s => s.segs && s.segs.length && s.segs.every((sg, i) => sg.a <= sg.b + 1e-6 && (i === 0 || Math.abs(sg.a - s.segs[i - 1].b) < 1e-3) && isFinite(sg.r)) && Math.abs(s.segs[0].a) < 1e-6 && Math.abs(s.segs[s.segs.length - 1].b - s.endT) < 1e-3;
     check('salvo plan is ordered and inside the pace cap', isFinite(plan.dur) && plan.dur > 0 && plan.dur <= SALVO_PACE.normal.cap * 1.12 + 0.05 && segsOk(plan) && isFinite(planFast.dur) && planFast.dur <= SALVO_PACE.turbo.cap * 1.12 + 0.05 && segsOk(planFast), 'normal ' + (plan.dur && plan.dur.toFixed(1)) + 's turbo ' + (planFast.dur && planFast.dur.toFixed(1)) + 's');
     S.race = { id: 'self-quiet', seed: 7, day, practice: false, saved: false, mode: 'classic', players: [{ name: 'Ada', key: 'ada', team: 0, duck: duck('Quiet Duck') }], queue: [{ p: 0, s: 0 }, { p: 0, s: 1, bonus: true }], idx: 0, results: {}, shots: {}, legend: [], record: 80, pbs: { ada: 50 } };
@@ -5357,15 +5361,18 @@ const Caps = {
     const x = 40, y = 820, w = 1440, h = 110;
     const k = c ? easeOut((now - this.curStart) / 0.25) : 0;
     if (!c) return;
-    ctx.save();
-    ctx.globalAlpha = clamp(k * 1.5, 0, 1);
-    rr(ctx, x + 70, y + 8, w - 70, h - 16, 22); fillStrokeLifted(ctx, '#fff8e6', 5);
-    rr(ctx, x + 140, y - 14, 300, 38, 12); fillStroke(ctx, '#e8412c', 4);
-    txt(ctx, 'BILL FEATHERSTONE', x + 290, y + 5, { px: 22, color: '#fff', sw: 0 });
-    drawBill(ctx, x + 66, y + h / 2, 64, S.rt, now - this.curStart < 1.6);
     ctx.font = font(34, 800);
     const lines = wrapText(ctx, c.text, w - 190, 2);
-    lines.forEach((ln, i) => txt(ctx, ln, x + 150 + (1 - k) * 30, y + h / 2 + (i - (lines.length - 1) / 2) * 38 + 6, { px: 34, weight: 800, color: OUT, sw: 0, align: 'left' }));
+    ctx.save();
+    ctx.globalAlpha = clamp(k * 1.5, 0, 1);
+    // (two lines get a taller bar, upwards: the big button's safety cover is right below. The tags on its top edge go up
+    // with it: they used to sit right on the first line's letters)
+    const g = lines.length > 1 ? 9 : 0, top = y - g;
+    rr(ctx, x + 70, top + 8, w - 70, h - 16 + g, 22); fillStrokeLifted(ctx, '#fff8e6', 5);
+    rr(ctx, x + 140, top - 14, 300, 38, 12); fillStroke(ctx, '#e8412c', 4);
+    txt(ctx, 'BILL FEATHERSTONE', x + 290, top + 5, { px: 22, color: '#fff', sw: 0 });
+    drawBill(ctx, x + 66, y + h / 2, 64, S.rt, now - this.curStart < 1.6);
+    lines.forEach((ln, i) => txt(ctx, ln, x + 150 + (1 - k) * 30, y + h / 2 + (i - (lines.length - 1) / 2) * 38 + (g ? 3 : 6), { px: 34, weight: 800, color: OUT, sw: 0, align: 'left' }));
     // whose duck Bill is talking about: the same name tag that duck wears in the sky, pinned to the bar's top edge
     if (c.who) {
       let r = x + w - 26;
@@ -5374,10 +5381,10 @@ const Caps = {
         const cpx = bigText() ? 32 : 24;
         ctx.font = font(cpx);
         const label = fitTail(ctx, pl.name, '', 280), tw = Math.min(280, ctx.measureText(label).width) + 74;
-        if (cpx > 24) { rr(ctx, r - tw, y - 24, tw, 50, 12); fillStroke(ctx, tm.color, 4); } else { rr(ctx, r - tw, y - 20, tw, 42, 12); fillStroke(ctx, tm.color, 4); }
+        if (cpx > 24) { rr(ctx, r - tw, top - 24, tw, 50, 12); fillStroke(ctx, tm.color, 4); } else { rr(ctx, r - tw, top - 20, tw, 42, 12); fillStroke(ctx, tm.color, 4); }
         const pc = duckPortrait(pl.duck, 34, S.cond && S.cond.friday ? 'party' : '');
-        ctx.drawImage(pc, r - tw + 26 - pc.width / 2, y + 1 - pc.height * 0.62);
-        txt(ctx, label, r - tw + 50 + (tw - 62) / 2, y + 2, { px: cpx, color: dark ? OUT : '#fff', sw: 0, maxW: tw - 62 });
+        ctx.drawImage(pc, r - tw + 26 - pc.width / 2, top + 1 - pc.height * 0.62);
+        txt(ctx, label, r - tw + 50 + (tw - 62) / 2, top + 2, { px: cpx, color: dark ? OUT : '#fff', sw: 0, maxW: tw - 62 });
         r -= tw + 12;
       }
     }
@@ -8154,7 +8161,12 @@ function salvoSpotlights(fl, endT, photoT) {
   c.sort((x, y) => y.sc - x.sc || x.t - y.t);
   const out = [];
   for (const sp of c) { if (out.length >= 2) break; if (!out.some(o => sp.ca < o.cb + 3 && sp.cb > o.ca - 3)) out.push(sp); }
-  return out.sort((x, y) => x.ca - y.ca);
+  out.sort((x, y) => x.ca - y.ca);
+  // an abduction is only half a story until the duck comes back (2.2 s in): the camera stays for that too, where there
+  // is room before the finish and the next close-up. (Camera only: the slow motion, and so the show's length, are as
+  // they were, and which moments get a close-up does not depend on it.)
+  out.forEach((sp, i) => { if (sp.id === 'ufo') sp.cb = Math.max(sp.cb, Math.min(sp.t + 3.1, endT - 2.5, photoT > 0 ? photoT - 2.5 : Infinity, out[i + 1] ? out[i + 1].ca - 3 : Infinity)); });
+  return out;
 }
 function salvoRun(segs, P, endT, from) {
   const pb = { simT: from ? from.simT : 0, rate: from ? from.rate : 1, segs, P }, dt = 1 / 60, marks = [];
@@ -8255,7 +8267,7 @@ function salvoCountdown() {
 function salvoFire(replay) {
   const R = S.race;
   SV.replay = !!replay;
-  for (const f of SV.fl) { f.fired = new Set(); f.hideGag = new Set(); f.gagOn = {}; f.prevY = f.tl.y[0]; f.landed = false; f.squash = 0; f.done = false; f.doneAt = -1; f.x = f.tl.x[0]; f.y = f.tl.y[0]; f.vis = 1; f.rank = 0; }
+  for (const f of SV.fl) { f.fired = new Set(); f.hideGag = new Set(); f.gagOn = {}; f.prevY = f.tl.y[0]; f.landed = false; f.squash = 0; f.done = false; f.doneAt = -1; f.x = f.seenX = f.tl.x[0]; f.y = f.tl.y[0]; f.vis = 1; f.rank = 0; }
   salvoStacks(SV.fl);
   const photoT = replay && SV.photoT != null ? SV.photoT : salvoPhotoT(SV.fl);   // a replay keeps the first showing's photo finish
   if (!replay) SV.photoT = photoT;
@@ -8384,6 +8396,8 @@ function callStale(front, moving) {
   // holds a new front for a moment before it counts)
   return text => { const t = text.toLowerCase(); return SV.phase !== 'flight' || (SV.moving !== moving && nRe.test(text)) || (SV.front !== front && SV.lead !== front && (t.includes(name) || t.includes(player))); };
 }
+// "{duck} takes the lead!" is done once another duck has taken it (SV.lead, so a one-frame swap does not count)
+const leadStale = f => () => !!SV.lead && SV.lead !== f;
 function salvoSay(pool, vars, o, gap) {
   // one voice at a time: Bill only starts a new salvo line when the last one has had its moment
   if (S.rt - SV.lineAt < (gap == null ? 2.4 : gap)) return null;
@@ -8459,6 +8473,7 @@ function updateSalvoFlight(dt) {
     const tl = f.tl, d = f.pl.duck, vars = { duck: d.name, player: f.pl.name };
     const ft = Math.min(t, tl.endT), s = sampleTL(tl, ft);
     f.x = s.x; f.y = s.y; f.vis = s.vis; f.s = s;
+    if (s.vis) f.seenX = s.x;   // (inside a UFO or a wormhole the numbers wait where it was last seen: where it comes out is the surprise)
     if (f.done) continue;
     // a misfired duck plops out, climbs back in and goes off on its own a moment later
     if (tl.special === 'misfire') {
@@ -8565,11 +8580,11 @@ function updateSalvoFlight(dt) {
         SV.lead = front; SV.leadSince = pb.T; SV.leadSim = t; SV.cand = null;
         const showBest = Math.max(-1e9, ...Object.values(R.results).map(r => r.dist));   // earlier volleys' best
         const showLead = front.x > showBest;
-        if (t > 3.5 && showLead && front.pl.key === billPickKey(R) && !pb.fired.has('pickLead') && !SV.replay) { pb.fired.add('pickLead'); salvoSay('salvoPickLead', { duck: front.pl.duck.name, player: front.pl.name }, { prio: 1 }, 1.2); }
+        if (t > 3.5 && showLead && front.pl.key === billPickKey(R) && !pb.fired.has('pickLead') && !SV.replay) { pb.fired.add('pickLead'); salvoSay('salvoPickLead', { duck: front.pl.duck.name, player: front.pl.name }, { prio: 1, stale: leadStale(front) }, 1.2); }
         if (t > 3.5 && showLead) { salvoSnd('rankup', 0.3, 1); salvoTag(front, 'LEADS!', { color: '#9be58b', px: 32, dur: 1.4 }); if (!SV.replay && moving > 1) {
           // a duck that had been in front for a long stretch gets a send-off
-          if (old && old !== front && reign >= 6 && (SV.reignN || 0) < 2) { SV.reignN = (SV.reignN || 0) + 1; salvoSay('salvoReignEnd', { duck: front.pl.duck.name, player: front.pl.name, old: old.pl.duck.name }, { prio: 1 }, 1.4); }
-          else salvoSay('salvoLead', { duck: front.pl.duck.name, player: front.pl.name }, { prio: 0 }, 4.5);
+          if (old && old !== front && reign >= 6 && (SV.reignN || 0) < 2) { SV.reignN = (SV.reignN || 0) + 1; salvoSay('salvoReignEnd', { duck: front.pl.duck.name, player: front.pl.name, old: old.pl.duck.name }, { prio: 1, stale: leadStale(front) }, 1.4); }
+          else salvoSay('salvoLead', { duck: front.pl.duck.name, player: front.pl.name }, { prio: 0, stale: leadStale(front) }, 4.5);
         } }
       }
     } else SV.cand = null;
@@ -8582,7 +8597,7 @@ function updateSalvoFlight(dt) {
     if (SV.pend && S.rt - SV.lineAt >= 2.0) { const pd = SV.pend; SV.pend = null; salvoSay(pd.pool, pd.vars, { prio: 0 }, 0); }
     else if (front && n > 1 && moving > 1 && t > 4 && S.rt - SV.lineAt > 4.4 && pb.dur - pb.T > 3 && Caps.free()) {
       const ch = SV.chase && SV.chase.f, lead = SV.lead;
-      if (ch && lead && ch.x < lead.x) salvoSay('salvoSoloChase', { duck: ch.pl.duck.name, player: ch.pl.name, distance: fmtFt(Math.max(0, ch.x)), gap: fmtFt(Math.max(1, lead.x - ch.x)), leader: lead.pl.name }, { prio: 0, stale: flightOver }, 0);
+      if (ch && lead && ch.seenX < lead.x) salvoSay('salvoSoloChase', { duck: ch.pl.duck.name, player: ch.pl.name, distance: fmtFt(Math.max(0, ch.seenX)), gap: fmtFt(Math.max(1, lead.x - ch.seenX)), leader: lead.pl.name }, { prio: 0, stale: flightOver }, 0);
       else salvoSay('salvoCall', { duck: front.pl.duck.name, player: front.pl.name, distance: fmtFt(Math.max(0, front.x)), n: moving }, { prio: 0, stale: callStale(front, moving) }, 0);
     }
   }
@@ -8600,16 +8615,16 @@ function updateSalvoFlight(dt) {
     let best = -1e9, bestF = null;
     for (const o of SV.fl) if (o !== f && o.done && o.tl.final > best) { best = o.tl.final; bestF = o; }
     for (const k in R.results) if (k !== f.pl.key && R.results[k].dist > best) { best = R.results[k].dist; bestF = { pl: R.players.find(p => p.key === k) }; }
-    const ahead = f.x > best;
+    const ahead = f.seenX > best;
     if (SV.soloAhead == null) SV.soloAhead = ahead;
     if (ahead && !SV.soloAhead && bestF && bestF.pl) { SV.soloAhead = true; salvoSay('salvoSoloLead', Object.assign({ leader: bestF.pl.name }, vars), { prio: 1, stale: flightOver }, 0.8); }
-    const step = f.x > 1500 ? 500 : 250, mark = Math.floor(Math.max(0, f.x) / step);
+    const step = f.seenX > 1500 ? 500 : 250, mark = Math.floor(Math.max(0, f.seenX) / step);
     if (SV.soloMark == null) SV.soloMark = mark;
     else if (mark > SV.soloMark && pb.dur - pb.T > 2) {
       SV.soloMark = mark;
       if (S.rt - SV.lineAt > 3 && Caps.free()) {
         if (ahead || !bestF || !bestF.pl) salvoSay('salvoSolo', Object.assign({ distance: fmtFt(mark * step) }, vars), { prio: 0, stale: flightOver }, 0);
-        else salvoSay('salvoSoloChase', Object.assign({ distance: fmtFt(mark * step), gap: fmtFt(Math.max(1, best - f.x)), leader: bestF.pl.name }, vars), { prio: 0, stale: flightOver }, 0);
+        else salvoSay('salvoSoloChase', Object.assign({ distance: fmtFt(mark * step), gap: fmtFt(Math.max(1, best - f.seenX)), leader: bestF.pl.name }, vars), { prio: 0, stale: flightOver }, 0);
       }
     }
   }
@@ -8645,7 +8660,7 @@ function salvoChase(t, pb) {
 function drawChaseChip(ctx) {
   const c = SV.chase, lead = SV.lead;
   if (!c || !lead || SV.phase !== 'flight') return null;
-  const f = c.f, gap = lead.x - f.x, past = gap < 0, tm = teamOf(f.pl), dark = inkOn(tm.color) === OUT;
+  const f = c.f, gap = lead.x - f.seenX, past = gap < 0, tm = teamOf(f.pl), dark = inkOn(tm.color) === OUT;
   ctx.font = font(26);
   const tail = past ? ' · ' + fmtFt(Math.max(1, -gap)) + ' ahead!' : ' · ' + fmtFt(Math.max(1, gap)) + ' to go';
   const label = fitTail(ctx, (past ? 'PASSING: ' : 'CHASING: ') + f.pl.name, tail, 660);
@@ -9106,7 +9121,7 @@ function drawSalvoHUD(ctx, V, t) {
   // who is in front, live
   if (ph === 'flight' && pb) {
     const lead = SV.lead && t > 1.2 ? SV.lead : null, ahead = lead || (n === 1 && t > 1.2 ? SV.front : null);
-    drawOdometer(ctx, ahead ? Math.max(0, ahead.x) : 0);
+    drawOdometer(ctx, ahead ? Math.max(0, ahead.done ? ahead.x : ahead.seenX) : 0);
     if (lead && n > 1) { const fp = bigText() ? 32 : 26; ctx.font = font(fp); let label = 'IN FRONT: ' + lead.pl.name + ' · ' + lead.pl.duck.name; if (ctx.measureText(label).width > 700) label = 'IN FRONT: ' + lead.pl.name;   /* a long name keeps its size; the duck is on the board */ const w = Math.min(760, ctx.measureText(label).width + 36); rr(ctx, 960 - w / 2, 126, w, fp > 26 ? 42 : 40, 14); fillStrokeLifted(ctx, '#fff8e6', 4, 4); txt(ctx, label, 960, 147, { px: fp, color: OUT, sw: 0, maxW: w - 24 }); }
     if (n > 1) drawChaseChip(ctx);
   }
@@ -9180,7 +9195,7 @@ function drawSalvoBoard(ctx) {
     else {
       const launched = SV.pb && SV.pb.simT >= f.tl.launchT + 0.2;
       const best = prev ? prev.dist : null;
-      rows.push({ pl: f.pl, dist: f.done ? Math.max(f.tl.final, best == null ? -1e9 : best) : Math.max(launched ? f.x : 0, best == null ? -1e9 : best), live: !f.done, settled: f.done, f });
+      rows.push({ pl: f.pl, dist: f.done ? Math.max(f.tl.final, best == null ? -1e9 : best) : Math.max(launched ? f.seenX : 0, best == null ? -1e9 : best), live: !f.done, settled: f.done, f });
     }
   }
   const byDist = (a, b) => (a.wait ? 1 : 0) - (b.wait ? 1 : 0) || (a.wait ? a.order - b.order : b.dist - a.dist);
