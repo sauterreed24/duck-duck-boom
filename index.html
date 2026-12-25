@@ -5284,6 +5284,12 @@ function button(ctx, id, x, y, w, h, label, o) {
 }
 function hitButton(x, y) { for (let i = S.buttons.length - 1; i >= 0; i--) { const b = S.buttons[i]; if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) return b; } return null; }
 
+// a name tag as a button, centred on x, y: what a mouse clicks is the tag; a finger gets at least 24 px of the phone's own
+function tagButton(id, x, y, w, h, fn) {
+  const m = S.touch ? 24.5 / (VIEW.scale || 1) : 0, bw = Math.max(w, m), bh = Math.max(h, m);
+  return { id, x: x - bw / 2, y: y - bh / 2, w: bw, h: bh, fn };
+}
+
 /* ---------- the big red button (primary action on every screen) ---------- */
 const Big = { open: 0, target: 0, lid: 0.988, label: '', enabled: false, press: 0, x: 960, y: 992, changedAt: -9, lastPress: -9, cheer: false, mashAt: -9 };
 // (cheer: the button has nothing to move along, a flight or a race is on, so a press cheers instead: see cheer())
@@ -9045,7 +9051,7 @@ function drawSalvoTags(ctx, V) {
   for (const p of placed) if (p.lvl > 0) { ctx.beginPath(); ctx.moveTo(p.x, p.below ? p.y - p.h / 2 : p.y + p.h / 2); ctx.lineTo(p.g.sx, p.below ? p.g.sy + px * 0.35 : p.g.sy - px * 0.5); ctx.lineWidth = 2.5; ctx.strokeStyle = OUT; ctx.stroke(); }
   for (const p of placed) {
     const { x, y, w, h, tm } = p, dark = inkOn(tm.color) === OUT;
-    if (SV.phase === 'flight' && n > 1) S.buttons.push({ id: 'svt' + p.g.f.pl.key, x: x - w / 2, y: y - h / 2, w, h, fn: () => toggleFollow(SV, p.g.f) });
+    if (SV.phase === 'flight' && n > 1) S.buttons.push(tagButton('svt' + p.g.f.pl.key, x, y, w, h, () => toggleFollow(SV, p.g.f)));
     if (p.g.f.pl.key === fk) { rr(ctx, x - w / 2 - 6, y - h / 2 - 6, w + 12, h + 12, 13); ctx.lineWidth = 5; ctx.strokeStyle = '#4ad7ff'; ctx.stroke(); }
     rr(ctx, x - w / 2, y - h / 2, w, h, 9); fillStroke(ctx, tm.color, 3);
     txt(ctx, p.label, x, y + 1, { px: fpx, color: dark ? OUT : '#fff', sw: 0, maxW: w - 12 });
@@ -9114,7 +9120,7 @@ function drawSalvoTags(ctx, V) {
   if (fk) off.sort((a, b) => (b.f.pl.key === fk ? 1 : 0) - (a.f.pl.key === fk ? 1 : 0));   // (the followed duck's arrow is never the one that did not fit)
   const drawChip = (label, x, y, fill, dark, f) => {
     const w = edgeChipWidth(ctx, label);
-    if (f && SV.phase === 'flight' && n > 1) S.buttons.push({ id: 'svt' + f.pl.key, x: x - w / 2, y: y - 18, w, h: 36, fn: () => toggleFollow(SV, f) });
+    if (f && SV.phase === 'flight' && n > 1) S.buttons.push(tagButton('svt' + f.pl.key, x, y, w, 36, () => toggleFollow(SV, f)));
     if (f && f.pl.key === fk) { rr(ctx, x - w / 2 - 6, y - 24, w + 12, 48, 15); ctx.lineWidth = 5; ctx.strokeStyle = '#4ad7ff'; ctx.stroke(); }
     rr(ctx, x - w / 2, y - 18, w, 36, 12); fillStroke(ctx, fill, 3.5);
     txt(ctx, label, x, y + 1, { px: 24, color: dark ? OUT : '#fff', sw: 0, maxW: w - 16 });
@@ -10280,7 +10286,7 @@ function drawDerbyTags(ctx, V) {
   for (const p of placed) if (p.lvl > 0) { ctx.beginPath(); ctx.moveTo(p.x, p.y + p.h / 2); ctx.lineTo(p.f.sx, p.f.sy - px * 0.4); ctx.lineWidth = 2.5; ctx.strokeStyle = OUT; ctx.stroke(); }
   for (const p of placed) {
     const { x, y, w, h, tm } = p, dark = inkOn(tm.color) === OUT;
-    if (ph === 'run' && n > 1) S.buttons.push({ id: 'dbt' + p.f.pl.key, x: x - w / 2, y: y - h / 2, w, h, fn: () => derbyFollow(p.f) });
+    if (ph === 'run' && n > 1) S.buttons.push(tagButton('dbt' + p.f.pl.key, x, y, w, h, () => derbyFollow(p.f)));
     if (p.fol) { rr(ctx, x - w / 2 - 6, y - h / 2 - 6, w + 12, h + 12, 13); ctx.lineWidth = 5; ctx.strokeStyle = '#4ad7ff'; ctx.stroke(); }
     rr(ctx, x - w / 2, y - h / 2, w, h, 9); fillStroke(ctx, tm.color, 3);
     txt(ctx, p.label, x, y + 1, { px: fpx, color: dark ? OUT : '#fff', sw: 0, maxW: w - 12 });
