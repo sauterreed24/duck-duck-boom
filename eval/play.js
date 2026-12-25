@@ -69,13 +69,15 @@ async function smallPrint() {
   check('one-by-one: a replay does not change how many ducks are still to go', rep.replay && rep.before === '2 to go' && rep.during === rep.before, rep.before + ' / in the replay: ' + rep.during);
   const front = await g.page.evaluate(names => {
     S.settings.salvo = true; S.roster = names.map((name, i) => ({ name, team: i % 3, checked: true, day: '2026-05-13' }));
-    const out = { hidden: 0, lost: 0, early: 0 };
+    const out = { hidden: 0, lost: 0, early: 0, lag: 0 }; let lag = 0;
     for (const seed of [79, 80, 92, 100]) {
       S.dbg.seed = seed; S.race = null; createRace(); go('reveal'); let prev = null; S.race.lastWin = 1e9;
       for (let i = 0; i < 20000 && !(S.race.idx > 0 && SV.phase === 'result'); i++) {
         EVAL.step(false); if (Big.enabled && Iris.t < 0 && S.rt - Big.lastPress > 0.5) primary();
         if (S.screen !== 'launch' || SV.phase !== 'flight' || !SV.lead) { prev = null; continue; }
         if (SV.lead && !SV.lead.vis && !SV.lead.done && SV.pb) { S.race.lastWin = SV.lead.seenX + 1; EVAL.step(false); if (!SV.lead.vis && SV.pb.fired.has('lw')) out.early++; SV.pb.fired.delete('lw'); S.race.lastWin = 1e9; }
+        // (a duck clear of the named leader by more than 40 ft: how many frames in a row until the header agrees)
+        lag = Math.max(...SV.fl.map(salvoSeenX)) - salvoSeenX(SV.lead) > 40 ? lag + 1 : 0; out.lag = Math.max(out.lag, lag);
         if (prev && !prev.vis && !prev.done) { out.hidden++; if (SV.lead !== prev && prev.seenX > (SV.lead.done ? SV.lead.x : SV.lead.seenX) + 1) out.lost++; }
         prev = SV.lead;
       }
@@ -83,6 +85,7 @@ async function smallPrint() {
     return out;
   }, NAMES);
   check('the salvo: a leader out of sight for a moment does not lose the lead to a duck further back', front.hidden > 30 && front.lost === 0 && front.early === 0, front.hidden + ' frames with the leader hidden, lead lost ' + front.lost + ', a line to beat called early ' + front.early);
+  check('the salvo: whoever is in front by more than 40 ft is named as in front within a sixth of a second', front.lag <= 10, 'longest wait ' + front.lag + ' frames');
   // a bonus shot: the button still says so after a replay, a legendary duck makes one entry in the Waddle, not one a
   // shot, and a leader's own shorter bonus shot is not a rival's defeat (nor is there a "next volley" after the last)
   const bon = await g.page.evaluate(() => {
@@ -104,6 +107,19 @@ async function smallPrint() {
     return out;
   });
   check('bonus shots: the button after a replay, one legendary entry a show, and no defeat by your own duck', bon.label === 'BONUS SHOT' && bon.legends.one === 1 && bon.legends.salvo === 1 && !bon.said.length, bon.label + ', legendary entries ' + bon.legends.one + ' and ' + bon.legends.salvo + ', ' + (bon.said.join(' / ') || 'no such line'));
+  // ordinary names (a first and last name of up to 17 letters) are never cut short: over the ducks and on the arrows,
+  // boards, results, panorama and roster; and a message in flight lies clear of the chips that carry the race
+  // (eval/names.js measures the same over many shows)
+  const N = require('./names'), cuts = [], thin = [];
+  // (the game embeds no font: played in this machine's own and in a wide one)
+  const wide = await openGame({ date: DAY, font: 'DejaVu Sans' });
+  for (const [font, page] of [['', g.page], ['wide font, ', wide.page]]) for (const o of [{ game: 'salvo', n: 12, seed: 5 }, { game: 'race', n: 12, seed: 9 }, { game: 'salvo', n: 24, seed: 7 }]) { const r = await N.playShow(g.page, Object.assign({ day: '2026-05-13', every: 20 }, o)); for (const at of ['reveal', 'over the ducks', 'boards', 'results', 'panorama']) if (!r.t[at] || r.t[at][1] < 10) thin.push(font + o.game + ' ' + o.n + ', ' + at + ' ' + (r.t[at] ? r.t[at][1] : 0)); for (const at in r.t) if (r.t[at][0]) cuts.push(font + o.game + ' ' + o.n + ', ' + at + ' ' + r.t[at][0]); cuts.push(...r.ex); }
+  const wr = await N.roster(wide.page), wa = await N.roster(wide.page, true); errExtra += wide.errors.length; await wide.close();
+  const ros = await N.roster(g.page), ammo = await N.roster(g.page, true);
+  const ph = await openGame({ date: DAY, device: require('playwright').devices['iPhone 13 landscape'] }), pr = await N.roster(ph.page); errExtra += ph.errors.length; await ph.close();
+  check('ordinary names are written whole, everywhere: ducks, arrows, boards, results, panorama, roster', !cuts.length && !thin.length && !ros.cut.length && !ammo.cut.length && !pr.cut.length && !wr.cut.length && !wa.cut.length && ros.boxes === 40 && ros.rows === 1 && ammo.rows === 1 && pr.px >= 34, cuts.concat(ros.cut, ammo.cut, pr.cut, wr.cut, wa.cut).slice(0, 6).join(' | ') + (thin.length ? ' too few names seen: ' + thin.join(', ') : '') + ' smallest roster print on a phone ' + pr.px);
+  const m1 = await N.messages(g.page, { game: 'salvo', n: 6, day: DAY, seed: 7 }), m2 = await N.messages(g.page, { game: 'classic', n: 4, day: DAY, seed: 7 });
+  check('a message in flight lies clear of who is in front and how far there is to go', m1.shown >= 10 && m2.shown >= 10 && m1.over + m2.over === 0, 'salvo ' + m1.over + ' of ' + m1.shown + ', one-by-one ' + m2.over + ' of ' + m2.shown);
   errExtra += g.errors.length;
   await g.close();
 }

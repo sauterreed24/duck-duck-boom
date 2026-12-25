@@ -20,7 +20,7 @@ with cannon distances).
   serves `main`), so every round also looks at the phone: touch only, small screen, upright and sideways.
 - **Evaluate:** `node eval/run.js` (train seeds, ~2 min), `node eval/run.js --set holdout`, `node eval/run.js --quick`,
   `node eval/play.js` (scripted playthroughs incl. a touch-only phone host, ~5 min), `node eval/race.js` (the Duck
-  Race's playthroughs, ~15 min), `node eval/phone.js`, `node eval/bests.js` (check 18, ~10 min a seed set). `node eval/polish.js` (check 19, ~5 min a seed set). `node eval/truth.js` (check 21, under a minute). `node eval/finish.js` (check 22, under a minute a seed set). `node eval/lead.js` (check 23, under half a minute). `DDB_GAME=path/to/copy.html` evaluates a candidate copy.
+  Race's playthroughs, ~15 min), `node eval/phone.js`, `node eval/bests.js` (check 18, ~10 min a seed set). `node eval/polish.js` (check 19, ~5 min a seed set). `node eval/truth.js` (check 21, under a minute). `node eval/names.js` (check 24, 15 s). `node eval/finish.js` (check 22, under a minute a seed set). `node eval/lead.js` (check 23, under half a minute). `DDB_GAME=path/to/copy.html` evaluates a candidate copy.
   `npm test` runs the two playthrough suites; `npm run scorecard` the scorecard (`npm ci` first on a new machine).
   In the browser console, `DDB.selfTest()` and `DDB.balance(10000)` are the game's own tests (the scorecard run runs
   the self test too).
@@ -75,7 +75,9 @@ measured, train seeds (held-out in brackets where it was run).
 | 21 | One story (`eval/truth.js`, round 16; under a minute a seed set): UFO close-ups that are still in on the duck half a second after it drops back out; ducks carried 20 ft or more while hidden (UFO, wormhole) whose new distance was on screen before they came back; lead lines on Bill's bar once that duck is no longer in front, seconds in all | readability / drama | all with room; 0; 0 | 0/23; 112/112; 1.9 s (held-out 0/10; 66/66; one said too late) | **22/23; 0/112; 0.0 s** (10/10; 0/66; none); Bill's lines a show 13.07 both (12.80 → 12.78) |
 | 22 | The last act (`eval/finish.js`, round 17): over the 3 s after the river's winner crosses, share of the time all of it is clear of the leaderboard / it wears its player's name, by field size (2, 4, 8, 12, 30 ducks); Bill's longest silence in a two-duck cannon flight (median / p90 / worst) | experience | whole and named ≥ 0.9; silence p90 ≤ 3 s | train 0.30, 0.22, 0.20, 0.17, 0.15 / 0.36, 0.28, 0.26, 0.21, 0.17; 0.8 / 4.2 / 7.7 s (held-out 0.11 to 0.26 / 0.16 to 0.31; 0.5 / 4.0 / 9.2 s) | 1.00 / 1.00 at every size on both seed sets; 0.5 / 2.1 / 4.6 s (held-out 0.5 / 2.1 / 6.7 s) |
 | 23 | The leader (`eval/lead.js`, round 18): cannon flights in which the lead (crown, header, LEADS!, Bill) went to a duck behind where the old leader was last seen, because that one was out of sight for a moment; seconds it stood | readability | 0; ≤ 0.5 s | train 16 in 80 shows, 17.2 s (held-out 9 in 60, 13.4 s) | 0; 0.0 s (0; 0.1 s) |
-| 8 | Robustness: page errors; `eval/play.js` (25 checks since session 5, 27 since round 10, 30 since round 18); `eval/race.js` (47 checks since session 6, 53 since round 9); `eval/fuzz.js` (the random host, round 9); `DDB.selfTest()` (57 checks, run by `eval/run.js` since session 6); one-by-one shows reach the crowning; the same suites on GitHub for every pull request | robustness | 0; all; all; pass; all; green | 0; 16/16; n/a; pass; 2/2; no automatic run | 0; **27/27**; 53/53; pass (58 checks since round 11, 60 since round 12, 62 since round 14); 2/2; green (four jobs); random host: see round 9 |
+| 24 | Your own name (`eval/names.js`, round 19; about 15 s a seed set): first and last names of up to 17 letters drawn cut short ("▲ Alan Turi… · 504 ft up"), 5 shows each of salvo 12, salvo 24 and river 12, every 24th frame; roster boxes a name does not fit; messages (T, M, N, R in flight) lying over the live chips under the counter | readability | 0; 0 of 40; 0 of 40 | train 1,102; 6; 40 (held-out 1,213; 6; 40) | **0; 0; 0** (0; 0; 0) |
+| 25 | Header and board agree (round 19, the `eval/play.js` guard): seconds a cannon show the "IN FRONT" header, counter and crown name another duck than the one clear in front by more than 40 ft, 12 / 40 ducks; lead changes a show | readability | ≤ 0.2 s; no more flips | train 0.39 / 0.97 s; 3.3 / 5.2 (held-out 0.47 / 1.19; 2.8 / 5.3) | 0.03 / 0.10 s; 3.3 / 5.2 (0.06 / 0.17; 2.8 / 5.6) |
+| 8 | Robustness: page errors; `eval/play.js` (25 checks since session 5, 27 since round 10, 30 since round 18, 33 since round 19); `eval/race.js` (47 checks since session 6, 53 since round 9); `eval/fuzz.js` (the random host, round 9); `DDB.selfTest()` (57 checks, run by `eval/run.js` since session 6); one-by-one shows reach the crowning; the same suites on GitHub for every pull request | robustness | 0; all; all; pass; all; green | 0; 16/16; n/a; pass; 2/2; no automatic run | 0; **27/27**; 53/53; pass (58 checks since round 11, 60 since round 12, 62 since round 14); 2/2; green (four jobs); random host: see round 9 |
 | 9 | Contrast: worst text-on-team-colour pair drawn in a flight (WCAG ratio) | accessibility | ≥ 3.0 | 2.25 (white on orange) | **4.36** |
 | 10 | Events told: distance-changing events whose duck got a call-out drawn while it was in the picture, a big impact caption naming it, or a Bill line naming it, within ~2 s (6 rendered shows) | readability (guard) | no worse | 0.982 (0.966) | 0.982 (0.966) |
 | 11 | Results readability: highlight rows (and the copied results' highlight) that say whose duck each mentioned duck is; rows cut off (2-line limit) | experience | ≥ 0.95; 0 cut | 0.00, 0.00; 0 cut | **1.00, 1.00** (1.00); 0 cut (also with 40-character names). Award cards naming another duck that say whose: 0/15 → **15/15** (16/16), 0 cut |
@@ -890,6 +892,34 @@ fixed:
   their times. While others still race only the podium's tags carry a time (every time is on the board): here 1.38 to 1.35,
   main 1.34. The glide and the camera's rest made no difference (five settings tried). Lesson: run race.js on the last
   tweak too, not on the copy before it.
+
+### Session 11, round 19 (2026-12-25): your own name, whole
+Toured what recent rounds had not: Christmas, all seasons, weathers and house rules in both games, a marathon, results,
+panorama, Waddle of Fame, roster, settings, phone. Pacing measured: no dead air worth a change. What stood out, all of it
+about finding yourself:
+- **Ordinary names were cut short** where they matter most: on six in ten arrows for a duck off the top of the picture
+  (the arrow is all there is to see of it), on six in ten river panorama tags, in the results list, on Bill's pick's tag
+  and river row, on landing call-outs and in the roster's boxes. Old fixed widths; every one now holds a first and last
+  name of 17 letters. Longer names still give way before a distance does.
+- **A message in flight covered the race**: pressing T, M, N or R put it over "IN FRONT" and "CHASING ... to go". It now
+  sits under them.
+- **The header lagged behind the board**: a duck shot 200 to 400 ft clear, and for up to half a second the header, the
+  counter and the crown still named the old leader. The half-second hold is for ducks neck and neck; a duck clear by 40 ft
+  (the board's own rule) now counts after a tenth.
+- `eval/play.js` part 8 has three new checks, each failing on round 18's game. Distances and flight frames identical.
+- Independent review caught a regression in the first version: the roster's smaller print for longer names also won on
+  phones (38 to 22 px, where every name already fitted), and the new check could not see a cut name with words before it
+  ("IN FRONT: Kath..."). Both fixed and guarded (the phone's roster is opened too, every place must show some names). With
+  Bonus Ammo on the roster is tight; ordinary names now fit there too, in smaller print. Lesson: the harness's `device` takes a
+  Playwright device object, not its name; with a name it quietly opens a desktop page.
+- **GitHub caught the bigger mistake: the game embeds no font.** Widths were set by this container's Inter; GitHub's
+  machine draws names about 10% wider (DejaVu Sans Bold), and there names were still cut. Real screens have their own
+  (Segoe UI Black, Arial Rounded, SF Rounded). Every width is now set by the wide font, and where a box cannot grow the
+  name shrinks only as far as it must (measured, not by letters). `openGame({ font })` plays the game in a named font,
+  `node eval/names.js train 3 "DejaVu Sans"` measures it, and the play.js check plays both. In that font: old 2,014 cuts
+  in 7 shows, now 0 (held-out 0). Lesson: any layout number tuned here needs a look in the wide font too.
+- Left alone: in turbo a reign in front can now last a third of a second (3 in 20 shows; real overtakes); wider arrows
+  lie over a duck a little more often with 38-letter names at forty ducks.
 
 ## Playtest notes
 (None yet. Add what the owner says after trying it, with dates.)

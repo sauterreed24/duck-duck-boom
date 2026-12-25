@@ -1,11 +1,23 @@
 // Loads index.html in headless Chromium with the in-page bot (bot.js) and returns a page you can call EVAL.* on.
 const path = require('path');
 const fs = require('fs');
+const os = require('os');
+const url = require('url');
 const { chromium } = require('playwright');
 
 // DDB_GAME=path/to/variant.html evaluates a candidate copy instead of the game itself
 const GAME = 'file://' + path.resolve(process.env.DDB_GAME || path.join(__dirname, '..', 'index.html'));
 const BOT = fs.readFileSync(path.join(__dirname, 'bot.js'), 'utf8');
+
+// (opts.font: the same game in another font. It embeds none, so names are as wide as the machine's own font makes them:
+// 'DejaVu Sans' is about the widest a real screen shows, and what GitHub's machines have)
+function inFont(family) {
+  const q = s => '"' + s + '"', src = fs.readFileSync(url.fileURLToPath(GAME), 'utf8');
+  const out = src.replace(/^const FONT = .*$/m, "const FONT = '" + q(family) + "';").replace(/--font: *[^;]*;/, '--font: ' + q(family) + ';');
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'ddb-')), 'index.html');
+  fs.writeFileSync(file, out);
+  return 'file://' + file;
+}
 
 async function openGame(opts) {
   opts = opts || {};
@@ -20,7 +32,7 @@ async function openGame(opts) {
   if (opts.date) await page.clock.setFixedTime(new Date(opts.date + 'T10:00:00'));
   if (opts.init) await page.addInitScript(opts.init);   // (e.g. a stand-in for a browser API Chromium doesn't have)
   if (!opts.live) await page.addInitScript(BOT);
-  await page.goto(GAME + (opts.query || ''));
+  await page.goto((opts.font ? inFont(opts.font) : GAME) + (opts.query || ''));
   await page.waitForFunction(() => typeof S !== 'undefined');
   return { browser, ctx, page, errors, close: async () => { await ctx.close(); if (!opts.browser) await browser.close(); } };
 }
