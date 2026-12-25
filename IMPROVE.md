@@ -20,7 +20,7 @@ with cannon distances).
   serves `main`), so every round also looks at the phone: touch only, small screen, upright and sideways.
 - **Evaluate:** `node eval/run.js` (train seeds, ~2 min), `node eval/run.js --set holdout`, `node eval/run.js --quick`,
   `node eval/play.js` (scripted playthroughs incl. a touch-only phone host, ~5 min), `node eval/race.js` (the Duck
-  Race's playthroughs, ~15 min), `node eval/phone.js`, `node eval/bests.js` (check 18, ~10 min a seed set). `node eval/polish.js` (check 19, ~5 min a seed set). `node eval/truth.js` (check 21, under a minute). `node eval/names.js` (check 24, 15 s). `node eval/finish.js` (check 22, under a minute a seed set). `node eval/lead.js` (check 23, under half a minute). `DDB_GAME=path/to/copy.html` evaluates a candidate copy.
+  Race's playthroughs, ~15 min), `node eval/phone.js`, `node eval/bests.js` (check 18, ~10 min a seed set). `node eval/polish.js` (check 19, ~5 min a seed set). `node eval/truth.js` (check 21, under a minute). `node eval/names.js` (check 24, 15 s). `node eval/finish.js` (check 22, under a minute a seed set). `node eval/lead.js` (check 23, under half a minute). `node eval/cheer.js` (check 26, about a minute; also part 9 of `eval/play.js`). `DDB_GAME=path/to/copy.html` evaluates a candidate copy.
   `npm test` runs the two playthrough suites; `npm run scorecard` the scorecard (`npm ci` first on a new machine).
   In the browser console, `DDB.selfTest()` and `DDB.balance(10000)` are the game's own tests (the scorecard run runs
   the self test too).
@@ -77,7 +77,8 @@ measured, train seeds (held-out in brackets where it was run).
 | 23 | The leader (`eval/lead.js`, round 18): cannon flights in which the lead (crown, header, LEADS!, Bill) went to a duck behind where the old leader was last seen, because that one was out of sight for a moment; seconds it stood | readability | 0; ≤ 0.5 s | train 16 in 80 shows, 17.2 s (held-out 9 in 60, 13.4 s) | 0; 0.0 s (0; 0.1 s) |
 | 24 | Your own name (`eval/names.js`, round 19; about 15 s a seed set): first and last names of up to 17 letters drawn cut short ("▲ Alan Turi… · 504 ft up"), 5 shows each of salvo 12, salvo 24 and river 12, every 24th frame; roster boxes a name does not fit; messages (T, M, N, R in flight) lying over the live chips under the counter | readability | 0; 0 of 40; 0 of 40 | train 1,102; 6; 40 (held-out 1,213; 6; 40) | **0; 0; 0** (0; 0; 0) |
 | 25 | Header and board agree (round 19, the `eval/play.js` guard): seconds a cannon show the "IN FRONT" header, counter and crown name another duck than the one clear in front by more than 40 ft, 12 / 40 ducks; lead changes a show | readability | ≤ 0.2 s; no more flips | train 0.39 / 0.97 s; 3.3 / 5.2 (held-out 0.47 / 1.19; 2.8 / 5.3) | 0.03 / 0.10 s; 3.3 / 5.2 (0.06 / 0.17; 2.8 / 5.6) |
-| 8 | Robustness: page errors; `eval/play.js` (25 checks since session 5, 27 since round 10, 30 since round 18, 33 since round 19); `eval/race.js` (47 checks since session 6, 53 since round 9); `eval/fuzz.js` (the random host, round 9); `DDB.selfTest()` (57 checks, run by `eval/run.js` since session 6); one-by-one shows reach the crowning; the same suites on GitHub for every pull request | robustness | 0; all; all; pass; all; green | 0; 16/16; n/a; pass; 2/2; no automatic run | 0; **27/27**; 53/53; pass (58 checks since round 11, 60 since round 12, 62 since round 14); 2/2; green (four jobs); random host: see round 9 |
+| 26 | Something to do in flight (`eval/cheer.js`, round 20; about a minute): what the big button does while the ducks are out (~30 s of a cannon show, ~60 s of a river); presses that change a distance or a time (6 shows, 3 modes); cheers whose call-out is up for a third of a second, one press every 0.4 s; call-outs that jump more than 45 px from one frame to the next; a host still hammering Space as the last duck lands: how long the winner's card stays | experience / robustness | something; 0; ≥ 0.9; 0; 1.4–2.5 s | nothing (greyed out); 0; –; –; – | cheers; 0; 104 of 112 (105 in the wide font); 0; 1.6 s |
+| 8 | Robustness: page errors; `eval/play.js` (25 checks since session 5, 27 since round 10, 30 since round 18, 33 since round 19, 45 since round 20); `eval/race.js` (47 checks since session 6, 53 since round 9); `eval/fuzz.js` (the random host, round 9); `DDB.selfTest()` (57 checks, run by `eval/run.js` since session 6); one-by-one shows reach the crowning; the same suites on GitHub for every pull request | robustness | 0; all; all; pass; all; green | 0; 16/16; n/a; pass; 2/2; no automatic run | 0; **27/27**; 53/53; pass (58 checks since round 11, 60 since round 12, 62 since round 14); 2/2; green (four jobs); random host: see round 9 |
 | 9 | Contrast: worst text-on-team-colour pair drawn in a flight (WCAG ratio) | accessibility | ≥ 3.0 | 2.25 (white on orange) | **4.36** |
 | 10 | Events told: distance-changing events whose duck got a call-out drawn while it was in the picture, a big impact caption naming it, or a Bill line naming it, within ~2 s (6 rendered shows) | readability (guard) | no worse | 0.982 (0.966) | 0.982 (0.966) |
 | 11 | Results readability: highlight rows (and the copied results' highlight) that say whose duck each mentioned duck is; rows cut off (2-line limit) | experience | ≥ 0.95; 0 cut | 0.00, 0.00; 0 cut | **1.00, 1.00** (1.00); 0 cut (also with 40-character names). Award cards naming another duck that say whose: 0/15 → **15/15** (16/16), 0 cut |
@@ -172,6 +173,7 @@ enforce the phone autoplay rule, so the session 4 fix could not be shown failing
 | Goals and progression (a returning player's own story) | 1 (round 12: river personal bests, D2 over D1) | 1 | Found by playing as a returning player and comparing the two games: the cannon had it, the river never did. A feature one game has and the other lacks is a cheap place to look |
 | Polish at the big moments (what the audience reads as the winner appears) | 6 (round 13: confetti off the winner's name, honest ties; round 14: the crowning's words over its confetti, every name on the panorama; round 15: the show's words over its confetti, finished tags with whole names) | 5 + 1 trial | Found by screenshotting each phase of a show on desktop and phone and asking what is in the way at the moment people look. Each needed the review's second pass (the river caption's full width, a run of three ties): measure the widest case, not the typical one. Round 14: where every part of the screen has words, change what is drawn on top, not where the confetti goes; a fix that changes how a screen looks (the panorama's tall poles) is a trial. Round 15: test with a roster of real first and last names, not the short sample names: both of its finds were hidden by short names |
 | Drama (when the audience learns something) | 3 (round 16: the UFO close-up sees the duck come back, the board keeps the secret, lead lines leave when untrue) | 3 | Found by watching a close-up frame by frame: each part was right alone, but the board, the header and the camera told the ending at different times |
+| Something for the host to do (audience energy, no effect on results) | 2 (round 20: CHEER! on the big button in flight; following a duck in the cannon game, as on the river) | 2 | Found by asking what the one control does in each phase: for the longest one, nothing. The first version looked right in still frames and jumped about in motion: the review counted frame-to-frame moves |
 | Tuning / mechanics / balance | 0 | 0 | Balance changes would make old pond records incomparable: owner decision |
 
 ## Playbook (confirmed in session 2 unless marked provisional)
@@ -920,6 +922,29 @@ about finding yourself:
   in 7 shows, now 0 (held-out 0). Lesson: any layout number tuned here needs a look in the wide font too.
 - Left alone: in turbo a reign in front can now last a third of a second (3 in 20 shows; real overtakes); wider arrows
   lie over a duck a little more often with 38-letter names at forty ducks.
+
+### Session 12, round 20 (2026-12-25): cheer them on
+Toured both games from the title to the crowning asking what the host can do in each phase. In the longest one, the
+flight, the big red button said IN FLIGHT and did nothing, for half a minute in the cannon and a minute on the river;
+and only the river let anybody pick a duck to watch.
+- **CHEER!** The big button (and Space) cheers while ducks are out, in all three modes: "GO, SAM!" by the player's first
+  name (the whole name when two share it), hearts, the duck's quack, a bit of crowd. The cheers go round the flock,
+  every tenth is a roar with confetti, and Bill has six lines about it (once a flight, when he has nothing better).
+  `Big.enabled` stays false in flight: nothing that presses only a live button sees a difference.
+- **Follow a duck in the cannon game too:** a click or tap on a duck, its tag, its edge arrow or its board row. A ring,
+  its tag always up, every cheer, a call-out and a word from Bill when it lands. The camera is left alone: in the
+  cannon it tells the whole flock's story.
+- **Only noise:** the same distances and times with 60 to 120 cheers a flight as with none, in every mode.
+- **A host still hammering Space as the last duck lands** used to be harmless (a dead button). Now those presses are
+  swallowed until they pause for 0.9 s, or for 1.5 s at the most, so the winner's card is not skipped by accident.
+- Independent review found nine things; all fixed. The big one: call-outs were placed afresh every frame and **jumped up
+  to 557 px** (about 100 jumps in 700 frames) in a tight flock. A cheer now keeps its place beside its duck, moves only
+  after something has covered it for 0.3 s, and glides there: 0 jumps. Also: the self test in mid-flight left the button
+  dead; cheers crowded out event call-outs (events now get their place first); the follow tip could show on the title;
+  long names lost their last word; a slow click on a moving duck was lost on the river (an old one); a mouse at rest kept
+  pointing at a duck long gone. Two of the new checks did not prove what they said and were rewritten (each now fails
+  on the version before the fix).
+- Lesson: judge anything that is placed every frame by its frame-to-frame movement, not by screenshots.
 
 ## Playtest notes
 (None yet. Add what the owner says after trying it, with dates.)
