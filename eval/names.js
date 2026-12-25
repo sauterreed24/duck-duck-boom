@@ -4,7 +4,7 @@
 // for ducks out of the picture, on the boards, the results, the panorama, the Waddle of Fame and the roster.
 // Shows are played with 40 such names; every text the canvas draws is read back, and a name ending in "…" is a cut.
 // It also measures how often a message (the T, M, N and R keys) lies over the live chips under the distance counter.
-//    node eval/names.js [train|holdout] [shows]   (DDB_GAME picks a copy)
+//    node eval/names.js [train|holdout] [shows] [font]   (e.g. 'DejaVu Sans', wide; DDB_GAME picks a copy)
 const { openGame, seedSet } = require('./harness');
 const NAMES = ['Ada Lovelace', 'Margaret Hamilton', 'Katherine Johnson', 'Grace Hopper', 'Alan Turing', 'Hedy Lamarr', 'Dorothy Vaughan', 'Edsger Dijkstra', 'Barbara Liskov', 'Tim Berners-Lee', 'Radia Perlman', 'Donald Knuth', 'Linus Torvalds', 'Frances Allen', 'Ken Thompson', 'Dennis Ritchie', 'Joan Clarke', 'John Backus', 'Karen Jones', 'Vint Cerf', 'Annie Easley', 'Larry Page', 'Mary Keller', 'Niklaus Wirth', 'Jean Bartik', 'Tony Hoare', 'Lynn Conway', 'Bjarne Stroustrup', 'Sophie Wilson', 'James Gosling', 'Guido van Rossum', 'Leslie Lamport', 'Shafi Goldwasser', 'Judea Pearl', 'Yoshua Bengio', 'Manuel Blum', 'Robin Milner', 'Butler Lampson', 'Alan Kay', 'John McCarthy'];
 
@@ -18,7 +18,7 @@ const playShow = (page, o) => page.evaluate(({ o, NAMES }) => {
       if (W && this.canvas === CV) {
         const s = String(str), i = s.indexOf('…'), at = W.place;
         const t = W.t[at] = W.t[at] || [0, 0];
-        if (i > 0) { const head = s.slice(0, i).trimEnd(); if (NAMES.some(n => { for (let k = n.length - 1; k > 2; k--) if (head.endsWith(n.slice(0, k).trimEnd())) return !/[A-Za-z]/.test(head.charAt(head.length - n.slice(0, k).trimEnd().length - 1)); return false; })) { t[0]++; if (W.ex.length < 6 && !W.ex.includes(s)) W.ex.push(s); } }
+        if (i > 0) { const head = s.slice(0, i).trimEnd(); if (NAMES.some(n => { for (let k = n.length - 1; k > 2; k--) if (head.endsWith(n.slice(0, k).trimEnd())) return !/[A-Za-z]/.test(head.charAt(head.length - n.slice(0, k).trimEnd().length - 1)); return false; })) { t[0]++; if (W.ex.length < 40 && !W.ex.includes(s)) W.ex.push(s); } }
         else if (NAMES.some(n => s.includes(n))) t[1]++;
       }
       return orig.apply(this, arguments);
@@ -69,8 +69,8 @@ const messages = (page, o) => page.evaluate(({ o, NAMES }) => {
   return out;
 }, { o, NAMES });
 
-async function part(jobs) {
-  const g = await openGame({ date: '2026-06-17' }), res = [];
+async function part(jobs, font) {
+  const g = await openGame({ date: '2026-06-17', font }), res = [];
   for (const j of jobs) res.push({ j, r: j.kind === 'roster' ? await roster(g.page, j.ammo) : j.kind === 'messages' ? await messages(g.page, j) : await playShow(g.page, j) });
   const errors = g.errors.length;
   await g.close();
@@ -78,18 +78,18 @@ async function part(jobs) {
 }
 
 async function main() {
-  const set = process.argv[2] || 'train', k = +process.argv[3] || 3;
+  const set = process.argv[2] || 'train', k = +process.argv[3] || 3, font = process.argv[4];
   const jobs = [['salvo', 12], ['salvo', 24], ['race', 12]].map(([game, n]) => seedSet(set, n).slice(0, k).map(c => ({ game, n, day: c.day, seed: c.seed, every: 24 })));
   const c0 = seedSet(set, 6)[0];
   jobs[0].push({ kind: 'roster' }, { kind: 'roster', ammo: true }); jobs[0].push({ kind: 'messages', game: 'salvo', n: 6, day: c0.day, seed: c0.seed });
   jobs[1].push({ game: 'classic', n: 5, day: c0.day, seed: c0.seed, every: 24 });
   jobs[2].push({ kind: 'messages', game: 'classic', n: 4, day: c0.day, seed: c0.seed });
-  const parts = await Promise.all(jobs.map(part));
+  const parts = await Promise.all(jobs.map(j => part(j, font)));
   const tot = {}; let ex = [], errors = 0;
   for (const p of parts) { errors += p.errors; for (const { j, r } of p.res) { if (j.kind) { console.log((j.kind === 'roster' ? 'roster' + (j.ammo ? ' with Bonus Ammo' : '') + ': names that do not fit ' + r.cut.length + ' of ' + r.boxes : 'messages in flight (' + j.game + '): over a live chip ' + r.over + ' of ' + r.shown)); continue; } ex = ex.concat(r.ex); for (const at in r.t) { const t = tot[j.game + ', ' + at] = tot[j.game + ', ' + at] || [0, 0]; t[0] += r.t[at][0]; t[1] += r.t[at][1]; } } }
   let cut = 0;
   for (const at in tot) { cut += tot[at][0]; if (tot[at][0] + tot[at][1]) console.log(at.padEnd(24), 'cut', tot[at][0], 'of', tot[at][0] + tot[at][1]); }
-  console.log(set + ': ordinary names drawn cut short ' + cut + (ex.length ? '  e.g. ' + ex.slice(0, 5).join(' | ') : '') + '; page errors ' + errors);
+  console.log(set + (font ? ', ' + font : '') + ': ordinary names drawn cut short ' + cut + (ex.length ? '  e.g. ' + ex.slice(0, 5).join(' | ') : '') + '; page errors ' + errors);
 }
 module.exports = { playShow, roster, messages };
 if (require.main === module) main().catch(e => { console.error(e); process.exit(1); });

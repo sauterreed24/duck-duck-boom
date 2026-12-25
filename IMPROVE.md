@@ -910,8 +910,14 @@ about finding yourself:
 - Independent review caught a regression in the first version: the roster's smaller print for longer names also won on
   phones (38 to 22 px, where every name already fitted), and the new check could not see a cut name with words before it
   ("IN FRONT: Kath..."). Both fixed and guarded (the phone's roster is opened too, every place must show some names). With
-  Bonus Ammo on the roster is tight; ordinary names now fit there too, at 18 px. Lesson: the harness's `device` takes a
+  Bonus Ammo on the roster is tight; ordinary names now fit there too, in smaller print. Lesson: the harness's `device` takes a
   Playwright device object, not its name; with a name it quietly opens a desktop page.
+- **GitHub caught the bigger mistake: the game embeds no font.** Widths were set by this container's Inter; GitHub's
+  machine draws names about 10% wider (DejaVu Sans Bold), and there names were still cut. Real screens have their own
+  (Segoe UI Black, Arial Rounded, SF Rounded). Every width is now set by the wide font, and where a box cannot grow the
+  name shrinks only as far as it must (measured, not by letters). `openGame({ font })` plays the game in a named font,
+  `node eval/names.js train 3 "DejaVu Sans"` measures it, and the play.js check plays both. In that font: old 2,014 cuts
+  in 7 shows, now 0 (held-out 0). Lesson: any layout number tuned here needs a look in the wide font too.
 - Left alone: in turbo a reign in front can now last a third of a second (3 in 20 shows; real overtakes); wider arrows
   lie over a duck a little more often with 38-letter names at forty ducks.
 
