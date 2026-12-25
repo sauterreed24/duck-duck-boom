@@ -564,6 +564,7 @@ C.LINES = {
   salvoSoloChase: ['{duck} at {distance}. {gap} to catch {leader}!', '{gap} short of the lead, and {duck} is still moving!', 'Can {duck} catch {leader}? {gap} to go!', '{duck} keeps coming: {gap} behind {leader} now!'],
   salvoSoloLead: ['{duck} goes past {leader}! A new leader, and it is still moving!', 'And {duck} takes the lead! {leader}, I am so sorry.', 'Past {leader}! {duck} has the lead!'],
   // the chase: the duck in front has stopped, somebody is still coming
+  salvoFollowDown: ['{duck} is down at {distance}. {player}, you watched every foot of that.', '{distance} for {duck}! {player}, that is a solid quarterly result.', '{duck} stops at {distance}. {player}, nobody cheered harder.', 'And {duck} is down: {distance}! {player}, take a bow. A small one.', '{distance}! {duck} has landed, and {player} can finally blink again.'],
   salvoNearMiss: ['{duck} stops {gap} short of {leader}! So close!', 'Oh, SO close! {duck} comes up {gap} short!', '{gap}! That is all {duck} needed!', '{duck} runs out of puff {gap} behind {leader}!', 'Agonizing! {duck} stops {gap} short!'],
   salvoHeldOn: ['{duck} holds on! {margin} to spare!', 'And {duck} survives the late charge by {margin}!', 'Phew! {duck} keeps it by {margin}!', '{duck} hangs on by {margin}! Somebody breathe!'],
   // two ducks come to rest in the same spot: the second one ends up on top
@@ -847,6 +848,7 @@ Object.assign(C.LINES, {
   drLate: ['{duck} is home in {time}: {rank} on the board!', 'A late swim, and {duck} slots in {rank} with {time}!'],
   drFollowHome: ['{duck} is home in {place}! {player}, you watched every paddle of that.', '{place} for {duck}! {player}, that is a solid quarterly result.', '{duck} crosses in {place}. {player}, nobody cheered harder.', 'And {duck} is home, {place}! {player}, take a bow. A small one.', '{duck} finishes {place}! {player}, put that in the team newsletter.', '{place}! {duck} gets home, and {player} can finally blink again.'],
   drCrown: ['The river has spoken! The Golden Loaf goes to {duck}!', 'Your champion of the river: {duck}!', '{duck} takes home the Golden Loaf! Fastest duck on the water today!', 'All hail {duck}, the fastest paddler in the building!', '{duck} wins the Golden Loaf! {player}, block out your calendar for the victory lap.', "The Golden Loaf swims home with {duck}!", "Fastest on the water today: {duck}! The Golden Loaf is yours!", "{duck} rules the river! Towel off, it is victory lap time."],
+  cheers: ['That is {n} cheers! The ducks cannot hear you. Keep going!', 'What a crowd! It changes nothing out there, and it is wonderful.', 'Somebody is off mute, and I love it!', 'Listen to that crowd! The ducks are pretending not to notice.', '{n} cheers and counting! Building management has been informed.', 'What a racket! The geese have filed a complaint.'],
   drLast: ['And here comes {duck} to bring it home. Every paddle counts!', 'Last across is {duck}. The river thanks you for your visit.', '{duck} completes the set! Everybody is home.', '{duck} brings up the rear, and looks great doing it.', '{duck} rolls in last, which is still on time by duck standards.', 'And here is {duck}! Fashionably late, as is tradition.', '{duck} is home! The minutes will show that {duck} attended.', 'Last but not least: {duck}! Well, technically least. But we love you, {duck}.'],
   drStill: ['Still {n} ducks out on the river!', '{n} ducks still paddling for the line!', 'The loaf is gone, but {n} ducks are still racing for pride!', 'There are {n} ducks still swimming, and every one of them counts!', '{n} ducks are still out there, taking the scenic route on purpose.', 'The loaf is claimed, but {n} ducks are still giving it everything. Respect!'],
   drWave: ['Here comes a wave! Who can surf?', 'WAVE! Hang ten, everybody! Or hang webbed.', 'Big wave rolling down the river! Catch it if you can!', 'Wave incoming! Like a calendar invite, nobody saw it coming!', 'Big wave! Surf it, ducks! This is your team-building exercise!', "Wave coming through! Paddles up, everybody!", "WAVE! Look sharp, ducks!", "A wave is rolling in! Free ride for anyone brave enough!", "Here comes a big one! Brace, ducks, brace!"],
@@ -2735,7 +2737,7 @@ function runSelfTest() {
     check("every results story says whose duck it names, once", !bad, bad);
   }
   // salvo playback and the host handoff. Anything this block writes to storage is put back afterwards.
-  const keep = { race: S.race, turbo: S.turbo, current: Store.get('current', null), last: Store.get('last', null), phase: L.phase, pl: L.pl, q: L.q, tl: L.tl, pb: L.pb, result: L.result, replay: L.replay, drum: L.drum, photo: L.photo, quietLand: L.quietLand, screen: S.screen, bigLabel: Big.label, bigEnabled: Big.enabled, sv: { phase: SV.phase, fl: SV.fl, replay: SV.replay, pb: SV.pb, result: SV.result, drumOn: SV.drumOn, pt: SV.pt } };
+  const keep = { race: S.race, turbo: S.turbo, current: Store.get('current', null), last: Store.get('last', null), phase: L.phase, pl: L.pl, q: L.q, tl: L.tl, pb: L.pb, result: L.result, replay: L.replay, drum: L.drum, photo: L.photo, quietLand: L.quietLand, screen: S.screen, bigLabel: Big.label, bigEnabled: Big.enabled, bigCheer: Big.cheer, bigTarget: Big.target, sv: { phase: SV.phase, fl: SV.fl, replay: SV.replay, pb: SV.pb, result: SV.result, drumOn: SV.drumOn, pt: SV.pt } };
   try {
     const fakeTl = dist => ({ final: dist, maxAlt: 40, airtime: 2, nDist: 0, special: null, hat: null, events: [], gags: [] });
     const duck = (name) => ({ name, rarity: 'common', pitch: 1 });
@@ -2981,7 +2983,7 @@ function runSelfTest() {
     Object.assign(RS, rsKeep); Big.lastPress = -9;
   } finally {
     S.race = keep.race; S.turbo = keep.turbo; S.screen = keep.screen;
-    Big.label = keep.bigLabel; Big.enabled = keep.bigEnabled;
+    Big.label = keep.bigLabel; Big.enabled = keep.bigEnabled; Big.cheer = keep.bigCheer; Big.target = keep.bigTarget;
     L.phase = keep.phase; L.pl = keep.pl; L.q = keep.q; L.tl = keep.tl; L.pb = keep.pb; L.result = keep.result; L.replay = keep.replay; L.drum = keep.drum; L.photo = keep.photo; L.quietLand = keep.quietLand;
     SV.phase = keep.sv.phase; SV.fl = keep.sv.fl; SV.replay = keep.sv.replay; SV.pb = keep.sv.pb; SV.result = keep.sv.result; SV.drumOn = keep.sv.drumOn; SV.pt = keep.sv.pt;
     if (keep.current) Store.set('current', keep.current); else Store.del('current');
@@ -4967,6 +4969,7 @@ const Particles = {
         case 'feather': { ctx.translate(x, y); ctx.rotate(p.rot || 0); ctx.globalAlpha = 1 - k * k; ell(ctx, 0, 0, p.r || 10, (p.r || 10) * 0.38); fillStroke(ctx, p.color || '#fff', 2.5); break; }
         case 'confetti': { ctx.translate(x, y); ctx.rotate(p.rot || 0); ctx.globalAlpha = k > 0.85 ? (1 - k) / 0.15 : 1; ctx.fillStyle = p.color; ctx.fillRect(-(p.r || 8), -(p.r || 8) * 0.45, (p.r || 8) * 2, (p.r || 8) * 0.9); break; }
         case 'spark': { ctx.globalAlpha = 1 - k; circ(ctx, x, y, (p.r || 5) * (1 - k * 0.5)); ctx.fillStyle = p.color || '#ffd23f'; ctx.fill(); break; }
+        case 'heart': { const q = (p.r || 12) * (0.7 + 0.5 * Math.min(1, k * 4)); ctx.translate(x, y); ctx.globalAlpha = 1 - k * k; ctx.beginPath(); ctx.moveTo(0, q); ctx.bezierCurveTo(-q * 1.7, -q * 0.2, -q * 0.8, -q * 1.3, 0, -q * 0.4); ctx.bezierCurveTo(q * 0.8, -q * 1.3, q * 1.7, -q * 0.2, 0, q); ctx.closePath(); fillStroke(ctx, p.color || '#ff5f7e', 2.5); break; }
         case 'star': { ctx.globalAlpha = 1 - k; starPath(ctx, x, y, (p.r || 10), p.rot || 0); fillStroke(ctx, p.color || '#ffd23f', 2.5); break; }
         case 'dust': { ctx.globalAlpha = 0.6 * (1 - k); circ(ctx, x, y, (p.r || 14) * (0.5 + k)); ctx.fillStyle = p.color || '#cdb894'; ctx.fill(); break; }
         case 'blob': { ctx.globalAlpha = 1 - k; circ(ctx, x, y, p.r || 6); ctx.fillStyle = p.color || '#6b4423'; ctx.fill(); break; }
@@ -5281,9 +5284,16 @@ function button(ctx, id, x, y, w, h, label, o) {
 }
 function hitButton(x, y) { for (let i = S.buttons.length - 1; i >= 0; i--) { const b = S.buttons[i]; if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) return b; } return null; }
 
+// a name tag as a button, centred on x, y: what a mouse clicks is the tag; a finger gets at least 24 px of the phone's own
+function tagButton(id, x, y, w, h, fn) {
+  const m = S.touch ? 24.5 / (VIEW.scale || 1) : 0, bw = Math.max(w, m), bh = Math.max(h, m);
+  return { id, x: x - bw / 2, y: y - bh / 2, w: bw, h: bh, fn };
+}
+
 /* ---------- the big red button (primary action on every screen) ---------- */
-const Big = { open: 0, target: 0, lid: 0.988, label: '', enabled: false, press: 0, x: 960, y: 992, changedAt: -9, lastPress: -9 };
-function setBig(label, enabled) { if (label !== Big.label || !!enabled !== Big.enabled) Big.changedAt = S.rt; Big.label = label; Big.enabled = !!enabled; Big.target = enabled ? 1 : 0; }
+const Big = { open: 0, target: 0, lid: 0.988, label: '', enabled: false, press: 0, x: 960, y: 992, changedAt: -9, lastPress: -9, cheer: false, mashAt: -9 };
+// (cheer: the button has nothing to move along, a flight or a race is on, so a press cheers instead: see cheer())
+function setBig(label, enabled, cheer) { if (label !== Big.label || !!enabled !== Big.enabled) Big.changedAt = S.rt; Big.label = label; Big.enabled = !!enabled; Big.cheer = !!cheer; Big.target = enabled || cheer ? 1 : 0; }
 // the title screen's right-hand button starts at x=1460; the label must not steal its clicks
 function bigHitLimit() { return S.screen === 'title' ? 1450 : 1912; }
 function bigLabelBox(ctx) {
@@ -5306,16 +5316,16 @@ function drawBig(ctx, dt) {
   // where Bill's caption bar can show, the open cover tips back to end just below it (0.59 of its height)
   const barScreen = S.screen === 'launch' || S.screen === 'reveal' || (S.screen === 'results' && RS.page === 0);
   Big.lid = approach(Big.lid, barScreen ? 0.59 : 0.988, 8, dt);
-  const hov = S.hover === 'big';
-  drawBigButton(ctx, Big.x, Big.y, { open: Big.open, lid: Big.lid, enabled: Big.enabled && Big.open > 0.8, hover: hov, press: Big.press > 0 }, S.rt);
+  const hov = S.hover === 'big', on = Big.enabled || Big.cheer;
+  drawBigButton(ctx, Big.x, Big.y, { open: Big.open, lid: Big.lid, enabled: on && Big.open > 0.8, hover: hov, press: Big.press > 0 }, S.rt);
   const pill = bigLabelBox(ctx);
   if (pill) {
-    ctx.globalAlpha = Big.enabled ? 1 : 0.85;
-    rr(ctx, pill.x, pill.y, pill.w, pill.h, 18); fillStrokeLifted(ctx, Big.enabled ? '#fff8e6' : '#d8d2c4', 5, 5);
-    txt(ctx, Big.label, pill.x + pill.w / 2, pill.y + pill.h / 2 + 1, { px: 34, color: Big.enabled ? '#c22f1f' : '#6b6577', sw: 0, maxW: pill.w - 28 });
+    ctx.globalAlpha = on ? 1 : 0.85;
+    rr(ctx, pill.x, pill.y, pill.w, pill.h, 18); fillStrokeLifted(ctx, on ? '#fff8e6' : '#d8d2c4', 5, 5);
+    txt(ctx, Big.label, pill.x + pill.w / 2, pill.y + pill.h / 2 + 1, { px: 34, color: on ? '#c22f1f' : '#6b6577', sw: 0, maxW: pill.w - 28 });
     ctx.globalAlpha = 1;
     // keyboard hint (only while SPACE would actually do something: "IN FLIGHT / or press SPACE" was a fib)
-    if (Big.enabled && !S.touch) txt(ctx, 'or press SPACE', pill.x + pill.w / 2, pill.y + pill.h + 22, { px: 20, color: '#fff', sw: 4 });
+    if (on && !S.touch) txt(ctx, 'or press SPACE', pill.x + pill.w / 2, pill.y + pill.h + 22, { px: 20, color: '#fff', sw: 4 });
   }
   const hit = bigHitRect(ctx);
   S.buttons.push({ id: 'big', x: hit.x, y: hit.y, w: hit.w, h: hit.h, fn: () => primary(true) });
@@ -6888,7 +6898,7 @@ function startFlight(replay) {
     if (e.id === 'ufo' && e.data.dx && Math.abs(e.data.dx) > 120) L.pb.cutAt.push({ t: e.t + 1.75, color: '#2b9b5c' });
   }
   L.phase = 'flight'; L.pt = 0;
-  setBig(replay ? 'REPLAY' : 'IN FLIGHT', false);
+  cheerButton(replay); L.cheers = 0; L.cheerAt = null;
   boomFX(tl.special === 'misfire');
   // the final-duck drumroll is decided at launch, so skips and late players can't make it wrong
   if (!replay) L.drum = isLastShot() && S.race.queue.length > 1;
@@ -7585,7 +7595,7 @@ function drawLaunchActors(ctx, V, t) {
     const sx = V.sx(s.x) + besideFlag, sy = V.sy(s.y) - px * (pose === 'swim' ? 0.18 : 0.45) * (s.y <= SIM.groundY(s.x) + 2 ? 1 : 0.35);
     if (pose !== 'swim' && pose !== 'space' && pose !== 'stuck') drawGroundShadow(ctx, V, s.x + besideFlag / V.z, s.y, px);
     if (pose === 'swim') { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, 1920, V.sy(SIM.groundY(s.x)) + 2); ctx.clip(); }
-    drawDuck(ctx, d, sx, sy, px, duckDrawOpts(L.pl, { pose, rot, flap, flags, squash, squashW: squashNow(L.squash, L.squashDepth), hat: hatGone ? null : undefined, mouth: pose === 'scared' ? 0.8 : 0 }));
+    drawDuck(ctx, d, sx, sy, px * cheerPuff(L.cheerAt), duckDrawOpts(L.pl, { pose, rot, flap, flags, squash, squashW: squashNow(L.squash, L.squashDepth), hat: hatGone ? null : undefined, mouth: pose === 'scared' ? 0.8 : 0 }));
     if (pose === 'swim') ctx.restore();
     if (pose === 'dizzy' && (done || s.mode !== SIM.MODE.air)) for (let i = 0; i < 3; i++) { const a = S.time * 3 + i * 2.1; starPath(ctx, sx + Math.cos(a) * px * 0.4, sy - px * 0.55 + Math.sin(a) * px * 0.12, 11, a); fillStroke(ctx, '#ffd23f', 3); }
     if (pose === 'sleep' && done && fx.chance(0.02)) Particles.add({ type: 'zzz', ws: true, x: s.x + 4, y: s.y + 10, vx: 3, vy: 5, life: 2.2, px: 30 });
@@ -7789,6 +7799,7 @@ function drawLaunchHUD(ctx, V, t) {
   Caps.drawBigs(ctx, L.duckScreen && (ph === 'flight' || ph === 'result') ? L.duckScreen.y : null, 1040);
   // after landing the bubble goes up-left of the duck, unless NEW LEADER / RECORD is up there: then it sits low as before
   const bannerLive = Caps.bigs.some(b => b.fixedY && S.rt >= b.t0 && S.rt < b.t0 + b.dur);
+  drawCheerCall(ctx);
   if (L.duckScreen && (ph === 'flight' || ph === 'result' || ph === 'idle')) Caps.drawBubble(ctx, L.duckScreen.x, L.duckScreen.y, ph !== 'flight' && L.duckScreen.x > 640 && !bannerLive);
   // the landed duck's own name plate goes back on top of the bubble's tail
   if (L.curLabel && ph !== 'flight') drawFlag(ctx, ...L.curLabel, { t: S.time, px: 26, maxW: 320, labelOnly: true });
@@ -8053,7 +8064,7 @@ function salvoLoad(first) {
     const vol = salvoVolley();
     L.phase = 'salvo'; L.pt = 0; L.pl = null; L.q = null; L.tl = null; L.pb = null; L.result = null; L.drum = false; L.replay = false; L.photo = false; L.duckScreen = null; L.curLabel = null;
     L.barrel = 45; L.squash = 0;
-    SV.replay = false; SV.result = null; SV.tags = []; SV.pb = null; SV.lead = null; SV.front = null; SV.drumOn = false; SV.ticks = -1; SV.sndAt = {};
+    SV.replay = false; SV.result = null; SV.tags = []; SV.pb = null; SV.lead = null; SV.front = null; SV.drumOn = false; SV.ticks = -1; SV.sndAt = {}; SV.follow = null;
     SV.bonus = false; SV.late = false;
     if (!vol.length) { SV.fl = []; SV.phase = 'idle'; SV.pt = 0; if (standings().length) setBig('SEE RESULTS', true); else { Store.del('current'); S.race = null; go('title'); } return; }
     SV.fl = vol.map((q, i) => ({ q, i, pl: R.players[q.p], tl: null, fired: new Set(), hideGag: new Set(), gagOn: {}, prevY: 0, landed: false, squash: 0, done: false, x: 0, y: 0, vis: 1, lastSmoke: 0, doneAt: -1 }));
@@ -8290,7 +8301,7 @@ function salvoCountdown() {
 function salvoFire(replay) {
   const R = S.race;
   SV.replay = !!replay;
-  for (const f of SV.fl) { f.fired = new Set(); f.hideGag = new Set(); f.gagOn = {}; f.prevY = f.tl.y[0]; f.landed = false; f.squash = 0; f.done = false; f.doneAt = -1; f.x = f.seenX = f.tl.x[0]; f.y = f.tl.y[0]; f.vis = 1; f.rank = 0; }
+  for (const f of SV.fl) { f.fired = new Set(); f.hideGag = new Set(); f.gagOn = {}; f.prevY = f.tl.y[0]; f.landed = false; f.squash = 0; f.done = false; f.doneAt = -1; f.cheers = 0; f.cheerAt = null; f.x = f.seenX = f.tl.x[0]; f.y = f.tl.y[0]; f.vis = 1; f.rank = 0; }
   salvoStacks(SV.fl);
   const photoT = replay && SV.photoT != null ? SV.photoT : salvoPhotoT(SV.fl);   // a replay keeps the first showing's photo finish
   if (!replay) SV.photoT = photoT;
@@ -8301,7 +8312,7 @@ function salvoFire(replay) {
   SV.pend = null;
   SV.phase = 'flight'; SV.pt = 0; SV.tags = []; SV.seen = new Set(); SV.lead = null; SV.front = null; SV.leadSince = 0; SV.soloMark = null; SV.soloAhead = null; SV.lineAt = S.rt; SV.drumOn = false; SV.lastMover = false; SV.chase = null; SV.nearN = 0; SV.stackN = 0; SV.lateStack = null; SV.reignN = 0; SV.leadSim = 0;
   if (!replay) SV.result = null;   // after a replay the winner card comes back
-  setBig(replay ? 'REPLAY' : 'IN FLIGHT', false);
+  cheerButton(replay);
   // BOOM: the biggest one Thunderbill has
   const normal = SV.fl.filter(f => f.tl.special !== 'misfire');
   if (normal.length) {
@@ -8317,6 +8328,7 @@ function salvoFire(replay) {
   if (replay) Caps.big('INSTANT REPLAY', { px: 64, color: '#ffffff', y: 520, delay: 0.1 });
   else say(SV.fl.length > 1 ? 'salvoLaunch' : 'launch', { n: SV.fl.length, duck: SV.fl[0].pl.duck.name }, { delay: 0.5, prio: 1 });
   if (SV.fl.length > 2) SFX.play('cheer', 1.6);
+  if (SV.fl.length > 3) followTip(() => L.phase === 'salvo' && SV.phase === 'flight' && !SV.follow);
 }
 function salvoSkip() {
   if (SV.phase === 'load') { SV.pt = 1e6; return; }
@@ -8586,6 +8598,8 @@ function updateSalvoFlight(dt) {
       }
       // a quiet flight (no call-out yet, Bill never got to it) still gets its moment as it comes to rest (what it
       // says depends on whether its name tag is showing: see drawSalvoTags)
+      // (the duck somebody follows says how far it got, and Bill has a word for whoever was watching it)
+      else if (f.pl.key === SV.follow && tl.final > 0) { salvoTag(f, 'DOWN AT ' + fmtFt(tl.final) + '!', { color: '#4ad7ff', px: 34, dur: 2.4 }); if (!SV.replay && n > 3 && f !== SV.lead && pb.dur - pb.T > 2) salvoSay('salvoFollowDown', { duck: d.name, player: f.pl.name, distance: fmtFt(tl.final) }, { prio: 1, about: f.pl, stale: flightOver }, 0.8); }
       else if (!SV.replay && n > 2 && SV.seen && !SV.seen.has(f.pl.key) && s.vis && tl.final > 0) salvoTag(f, f.pl.name + ' · ' + fmtFt(tl.final), { color: '#ffffff', dur: 1.8, land: { name: f.pl.name, ft: fmtFt(tl.final) } });
     } else { moving++; lastMover = f; }
   }
@@ -8845,6 +8859,8 @@ function drawSalvo(ctx, dt) {
   if (SV.phase === 'flight' && SV.spotK > 0.01) { const h = 64 * easeOut(clamp(SV.spotK, 0, 1)); ctx.fillStyle = 'rgba(20,18,28,0.88)'; ctx.fillRect(0, 0, 1920, h); ctx.fillRect(0, 1080 - h, 1920, h); }
   drawSalvoHUD(ctx, V, t);
 }
+// the duck under the pointer in flight (itself, its name tag, its arrow or its row on the board): its key
+function salvoHover() { return SV.phase === 'flight' && !S.touch && S.hover && /^sv[dtf]/.test(S.hover) ? S.hover.slice(3) : null; }
 function drawSalvoActors(ctx, V, t) {
   SV.drawN = (SV.drawN || 0) + 1;   // this frame: which ducks are in the picture (f.sxN) and wear their name tag (f.tagN)
   const n = SV.fl.length, ph = SV.phase, pace = PACE();
@@ -8900,9 +8916,9 @@ function drawSalvoActors(ctx, V, t) {
   ART.cannon(ctx, V, cannonSt);
   const resting = ph !== 'flight';
   const order = SV.fl.slice().sort((a, b) => (a.done ? 0 : 1) - (b.done ? 0 : 1) || (a.done ? (a.stackLvl || 0) - (b.stackLvl || 0) : 0) || a.x - b.x);   // movers on top (and a stacked duck over the one under it)
-  const tags = [];
+  const tags = [], hk = salvoHover(), px0 = px;
   for (const f of order) {
-    const tl = f.tl;
+    const tl = f.tl, px = px0 * cheerPuff(f.cheerAt);
     if (!tl) continue;
     const ft = resting ? tl.endT : Math.min(t, tl.endT);
     const s = sampleTL(tl, ft), d = f.pl.duck, done = resting || f.done;
@@ -8941,6 +8957,10 @@ function drawSalvoActors(ctx, V, t) {
       if (lift) { for (let b = f.stackOn; b; b = b.stackOn) if (resting && SV.result && SV.result.best === b && SV.result.leaderInVolley) { hop = happyHop(); break; } rot = (f.i % 2 ? 0.1 : -0.1) * clamp(lift / (px * STACK_H), 0, 1); }
       const sx = sxw, sy = V.sy(s.y) - px * (pose === 'swim' ? 0.18 : 0.45) * (s.y <= SIM.groundY(s.x) + 2 ? 1 : 0.35) - hop - lift;
       if (pose !== 'swim' && pose !== 'space' && pose !== 'stuck' && !lift) drawGroundShadow(ctx, V, s.x + (sx - V.sx(s.x)) / V.z, s.y, px);
+      // a ring round the duck somebody follows (a fainter one under the pointer), and a click on a duck follows it
+      const fol = f.pl.key === SV.follow, r = px0 * 0.66;
+      if (fol || f.pl.key === hk) { circ(ctx, sx, sy, r); ctx.lineWidth = fol ? 6 : 4; ctx.strokeStyle = 'rgba(74,215,255,' + (fol ? 0.6 + 0.35 * Math.sin(S.time * 6) : 0.45).toFixed(2) + ')'; ctx.stroke(); }
+      if (ph === 'flight' && SV.fl.length > 1 && sx > 20 && sx < 1480 && sy < 900) S.buttons.push({ id: 'svd' + f.pl.key, x: sx - r, y: sy - r, w: r * 2, h: r * 2, fn: () => toggleFollow(SV, f) });
       if (pose === 'swim') { ctx.save(); ctx.beginPath(); ctx.rect(0, 0, 1920, V.sy(SIM.groundY(s.x)) + 2); ctx.clip(); }
       drawDuck(ctx, d, sx, sy, px, duckDrawOpts(f.pl, { pose, rot, flap, flags, squash, squashW: squashNow(f.squash, f.squashDepth), hat: hatGone ? null : undefined, mouth: pose === 'scared' ? 0.8 : 0 }));
       if (pose === 'swim') ctx.restore();
@@ -8992,7 +9012,8 @@ function drawSalvoTags(ctx, V) {
   if (SV.phase === 'flight' && SV.chase) hud.push({ x: 960, y: 196, w: 720, h: 44 });   // (the chase chip under it)
   const inHud = (x, y, w, h) => hud.some(p => Math.abs(p.x - x) < (p.w + w) / 2 && Math.abs(p.y - y) < (p.h + h) / 2);
   // movers and the leader get their tag first (best spot); the rest fit in around them
-  const order = tags.filter(g => !g.off).sort((a, b) => ((b.f.pl.key === leadKey ? 2 : 0) + (b.done ? 0 : 1)) - ((a.f.pl.key === leadKey ? 2 : 0) + (a.done ? 0 : 1)) || b.sx - a.sx);
+  const fk = SV.follow || null, hk = salvoHover(), mine = g => (g.f.pl.key === fk || g.f.pl.key === hk ? 1 : 0);   // (a followed duck's tag comes before anybody's)
+  const order = tags.filter(g => !g.off).sort((a, b) => mine(b) - mine(a) || ((b.f.pl.key === leadKey ? 2 : 0) + (b.done ? 0 : 1)) - ((a.f.pl.key === leadKey ? 2 : 0) + (a.done ? 0 : 1)) || b.sx - a.sx);
   for (const g of order) {
     // a duck out of the picture (or behind the board) gets an arrow on the edge instead (below), not a squeezed-in tag too
     if (!g.done && g.s && g.s.vis) { const ax = V.sx(g.s.x), ay = V.sy(g.s.y); if (ay < 96 || ax < 20 || ax > 1470) continue; }
@@ -9005,7 +9026,7 @@ function drawSalvoTags(ctx, V) {
     const w = Math.min(cap, ctx.measureText(label).width + 22), h = fpx + 12;
     let x = clamp(g.sx, w / 2 + 6, 1480 - w / 2), y = g.sy - px * 0.62 - h / 2, lvl = 0;
     while (lvl < 7 && placed.some(p => Math.abs(p.x - x) < (p.w + w) / 2 + 4 && Math.abs(p.y - y) < (p.h + h) / 2 + 2)) { y -= h + 3; lvl++; }
-    const keep = isLead || (!g.done && movers <= 3);   // the leader and the last few ducks still going always keep their tag
+    const keep = isLead || mine(g) || (!g.done && movers <= 3);   // the leader and the last few ducks still going always keep their tag
     const drop = () => { f.tagOffAt = S.rt; };
     if (lvl >= 7 && placed.some(p => Math.abs(p.x - x) < (p.w + w) / 2 + 4 && Math.abs(p.y - y) < (p.h + h) / 2 + 2)) { drop(); continue; }   // a crowd with no room left: the board has everybody
     if (!keep && f.tagOffAt != null && S.rt - f.tagOffAt < 0.4) continue;   // once dropped, stays off a moment (no flicker)
@@ -9030,6 +9051,8 @@ function drawSalvoTags(ctx, V) {
   for (const p of placed) if (p.lvl > 0) { ctx.beginPath(); ctx.moveTo(p.x, p.below ? p.y - p.h / 2 : p.y + p.h / 2); ctx.lineTo(p.g.sx, p.below ? p.g.sy + px * 0.35 : p.g.sy - px * 0.5); ctx.lineWidth = 2.5; ctx.strokeStyle = OUT; ctx.stroke(); }
   for (const p of placed) {
     const { x, y, w, h, tm } = p, dark = inkOn(tm.color) === OUT;
+    if (SV.phase === 'flight' && n > 1) S.buttons.push(tagButton('svt' + p.g.f.pl.key, x, y, w, h, () => toggleFollow(SV, p.g.f)));
+    if (p.g.f.pl.key === fk) { rr(ctx, x - w / 2 - 6, y - h / 2 - 6, w + 12, h + 12, 13); ctx.lineWidth = 5; ctx.strokeStyle = '#4ad7ff'; ctx.stroke(); }
     rr(ctx, x - w / 2, y - h / 2, w, h, 9); fillStroke(ctx, tm.color, 3);
     txt(ctx, p.label, x, y + 1, { px: fpx, color: dark ? OUT : '#fff', sw: 0, maxW: w - 12 });
     if (p.isLead) { const cy = p.below ? y : y - h / 2 - 16; ctx.save(); ctx.translate(p.below ? x - w / 2 - 24 : x, cy + Math.sin(S.time * 5) * 2); ctx.beginPath(); ctx.moveTo(-17, 9); ctx.lineTo(-19, -9); ctx.lineTo(-8, 0); ctx.lineTo(0, -12); ctx.lineTo(8, 0); ctx.lineTo(19, -9); ctx.lineTo(17, 9); ctx.closePath(); fillStroke(ctx, '#ffd23f', 3.5); ctx.restore(); }   // (beside a tag that hangs below the duck)
@@ -9051,10 +9074,10 @@ function drawSalvoTags(ctx, V) {
   // a big flock gets a handful of call-outs at a time (the oldest keep their spot); the board and Bill have the rest
   const maxCalls = n > 24 ? 4 : n > 12 ? 6 : 99;
   let calls = 0;
-  for (const g of SV.tags) {
+  for (const g of eventsFirst(SV.tags)) {
     const f = g.f;
-    if (f.sx == null || f.sxN !== SV.drawN || f.sy > 900) continue;   // (a duck out of the picture: no call-out left at its old spot)
-    if (calls >= maxCalls) break;
+    if (f.sx == null || (!g.cheer && (f.sxN !== SV.drawN || f.sy > 900))) continue;   // (a duck out of the picture: no call-out left at its old spot; a cheer waits at the edge)
+    if (calls >= maxCalls && !g.cheer) continue;
     if (bigNow.includes(String(g.text).trim().toUpperCase())) continue;
     const k = (S.rt - g.t0) / g.dur;
     if (k < 0 || k > 1) continue;
@@ -9067,10 +9090,11 @@ function drawSalvoTags(ctx, V) {
     const cw = Math.min(most, ctx.measureText(shown).width) + 16, chh = g.px * 1.1, cx = clamp(f.sx, cw / 2 + 8, 1480 - cw / 2);   // all of it on screen, clear of the board
     let y = Math.min((f.tagY != null ? f.tagY : f.sy - px) - 26 - k * 46, 806 - chh / 2 - 8 - k * 46);   // never down behind Bill's caption bar (its top edge is at 806)
     const hit = () => cps.some(o => Math.abs(o.x - cx) < (o.w + cw) / 2 && Math.abs(o.y - y) < (o.h + chh) / 2);
-    for (let tries = 0; tries < 6 && hit(); tries++) y -= chh * 0.55;
-    if (y < 120 || hit()) continue;   // no clear spot: the board and the name tags carry the story
+    if (g.cheer) { y = cheerY(g, f.sy, y, f.sy + px * 0.75, 120, 770, yy => { y = yy; return hit(); }); if (y == null) continue; }
+    else for (let tries = 0; tries < 6 && hit(); tries++) y -= chh * 0.55;
+    if (!g.cheer && (y < 120 || hit())) continue;   // no clear spot: the board and the name tags carry the story
     cps.push({ x: cx, y, w: cw, h: chh, text: shown, src: g.text });
-    calls++;
+    if (!g.cheer) calls++;   // (a cheer is an extra: placed last, so it takes no event's place)
     ctx.save(); ctx.globalAlpha = clamp(a, 0, 1); ctx.translate(cx, y); ctx.scale(0.85 + 0.15 * easeBack(clamp(k / 0.15, 0, 1)), 0.85 + 0.15 * easeBack(clamp(k / 0.15, 0, 1))); ctx.rotate(-0.05);
     txt(ctx, shown, 0, 0, { px: g.px, color: g.color, sw: g.px * 0.22, maxW: most });
     ctx.restore();
@@ -9091,10 +9115,13 @@ function drawSalvoTags(ctx, V) {
     ctx.font = font(24);   // (edgeChipWidth's font) the altitude and the arrow stay whole; a long name gives way
     // (a chip up top already sits at the right-hand end when its duck is off to the right: no ▶ needed there)
     const label = fitTail(ctx, (up ? '▲ ' : left ? '◀ ' : '') + f.pl.name, up ? ' · ' + fmtInt(Math.max(0, s.y)) + ' ft up' : right ? ' ▶' : '', EDGE_CHIP_W - 24);
-    off.push({ up, left, sx, sy, label, tm, dark: inkOn(tm.color) === OUT });
+    off.push({ f, up, left, sx, sy, label, tm, dark: inkOn(tm.color) === OUT });
   }
-  const drawChip = (label, x, y, fill, dark) => {
+  if (fk) off.sort((a, b) => (b.f.pl.key === fk ? 1 : 0) - (a.f.pl.key === fk ? 1 : 0));   // (the followed duck's arrow is never the one that did not fit)
+  const drawChip = (label, x, y, fill, dark, f) => {
     const w = edgeChipWidth(ctx, label);
+    if (f && SV.phase === 'flight' && n > 1) S.buttons.push(tagButton('svt' + f.pl.key, x, y, w, 36, () => toggleFollow(SV, f)));
+    if (f && f.pl.key === fk) { rr(ctx, x - w / 2 - 6, y - 24, w + 12, 48, 15); ctx.lineWidth = 5; ctx.strokeStyle = '#4ad7ff'; ctx.stroke(); }
     rr(ctx, x - w / 2, y - 18, w, 36, 12); fillStroke(ctx, fill, 3.5);
     txt(ctx, label, x, y + 1, { px: 24, color: dark ? OUT : '#fff', sw: 0, maxW: w - 16 });
   };
@@ -9103,7 +9130,7 @@ function drawSalvoTags(ctx, V) {
   const upFit = edgeChipFit(ups.length, top, 40, 800);
   for (let i = 0; i < upFit.shown; i++) {
     const c = ups[i], w = edgeChipWidth(ctx, c.label);
-    drawChip(c.label, clamp(c.sx, w / 2 + 12, 1470 - w / 2), top + i * 40, c.tm.color, c.dark);
+    drawChip(c.label, clamp(c.sx, w / 2 + 12, 1470 - w / 2), top + i * 40, c.tm.color, c.dark, c.f);
   }
   if (upFit.more) {
     const label = '+' + upFit.more + ' more', w = edgeChipWidth(ctx, label);
@@ -9120,7 +9147,7 @@ function drawSalvoTags(ctx, V) {
   if (sides.length > sideShown && sideShown) sideShown--;
   for (let i = 0; i < sideShown; i++) {
     const c = sides[i], w = edgeChipWidth(ctx, c.label);
-    drawChip(c.label, c.left ? w / 2 + 12 : 1470 - w / 2, sideYs[i], c.tm.color, c.dark);
+    drawChip(c.label, c.left ? w / 2 + 12 : 1470 - w / 2, sideYs[i], c.tm.color, c.dark, c.f);
   }
   const sideMore = sides.length - sideShown;
   if (sideMore && sideYs.length) {
@@ -9278,10 +9305,16 @@ function drawSalvoBoard(ctx) {
       rr(ctx, x + 8, ry + 4, w - 16, rh - 3, Math.min(14, rh / 3)); ctx.fillStyle = 'rgba(31,26,46,0.18)'; ctx.fill();
       rr(ctx, x + 8, ry + 1, w - 16, rh - 3, Math.min(14, rh / 3)); ctx.fillStyle = '#fff8e6'; ctx.fill();
     }
+    const vf = inVol.get(pl.key);
+    if (vf && flying && SV.fl.length > 1) {
+      if (S.hover === 'svf' + pl.key && pl.key !== SV.follow) { rr(ctx, x + 8, ry + 1, w - 16, rh - 3, Math.min(14, rh / 3)); ctx.fillStyle = 'rgba(74,215,255,0.22)'; ctx.fill(); }
+      S.buttons.push({ id: 'svf' + pl.key, x: x + 8, y: ry, w: w - 16, h: rh, fn: () => toggleFollow(SV, vf) });
+    }
     const hl = (flying && SV.lead && SV.lead.pl.key === pl.key) || (!flying && e.rank === 1 && !e.wait && standings().length > 0);
     if (hl) { rr(ctx, x + 8, ry + 1, w - 16, rh - 3, Math.min(14, rh / 3)); ctx.fillStyle = 'rgba(255,210,63,0.5)'; ctx.fill(); }
     else if (!flying && !e.wait && (ph === 'result' || ph === 'idle') && (e.rank === 2 || e.rank === 3) && total > 3) { rr(ctx, x + 8, ry + 1, w - 16, rh - 3, Math.min(14, rh / 3)); ctx.fillStyle = e.rank === 2 ? 'rgba(190,200,214,0.6)' : 'rgba(222,160,110,0.5)'; ctx.fill(); }
     else if (e.pl.key === best && !flying) { rr(ctx, x + 8, ry + 1, w - 16, rh - 3, Math.min(14, rh / 3)); ctx.fillStyle = 'rgba(155,229,139,0.4)'; ctx.fill(); }
+    if (pl.key === SV.follow) { rr(ctx, x + 8, ry + 1, w - 16, rh - 3, Math.min(14, rh / 3)); ctx.lineWidth = 4; ctx.strokeStyle = '#2a9fd0'; ctx.stroke(); }   // (still there when all are down: where did mine end up?)
     const cy = ry + rh / 2;
     txt(ctx, e.wait ? '·' : String(e.rank), x + 30, cy, { px: npx + 2, color: OUT, sw: 0 });
     let nx = x + 56;
@@ -9477,7 +9510,7 @@ function derbyCountdown() {
   SFX.play('fuse', DB.cdT);
 }
 function derbyResetDucks() {
-  for (const f of DB.fl) { f.x = 0; f.h = 0; f.st = 0; f.v = 0; f.since = 0; f.done = false; f.place = 0; f.rank = 0; f.fired = 0; f.gagN = 0; f.wake = 0; f.doneAt = -1; f.pb = false; f.tangled = false; f.hPrev = 0; f.drawT = 0; f.vh = 0; }
+  for (const f of DB.fl) { f.x = 0; f.h = 0; f.st = 0; f.v = 0; f.since = 0; f.done = false; f.place = 0; f.rank = 0; f.fired = 0; f.gagN = 0; f.wake = 0; f.doneAt = -1; f.pb = false; f.tangled = false; f.cheers = 0; f.cheerAt = null; f.hPrev = 0; f.drawT = 0; f.vh = 0; }
   DB.home = 0; DB.tags = []; DB.lead = null; DB.front = null; DB.frontSince = 0; DB.said = {}; DB.duel = {}; DB.seen = new Set(); DB.winner = null; DB.lastCall = 0; DB.callN = 0; DB.rate = 1;
 }
 function derbyGo(replay) {
@@ -9486,7 +9519,7 @@ function derbyGo(replay) {
   derbyResetDucks();
   DB.T = 0; DB.phase = 'run'; DB.pt = 0; DB.lineAt = S.rt; DB.drumOn = false;
   if (!replay) DB.result = null;
-  setBig(replay ? 'REPLAY' : 'RACING', false);
+  cheerButton(replay);
   // Ol' Thunderbill is the starting gun
   SFX.play('boom'); Shake.add(n > 3 ? 12 : 8);
   const m = cannonMuzzle(62), a = 62 * DEG;
@@ -9498,7 +9531,7 @@ function derbyGo(replay) {
   if (replay) Caps.big('INSTANT REPLAY', { px: 64, color: '#ffffff', y: 400, delay: 0.1 });
   else if (n > 1) say('drGo', { n }, { delay: 0.4, prio: 1 });
   else say('drGoSolo', { duck: DB.fl[0].pl.duck.name }, { delay: 0.4, prio: 1 });
-  if (n > 3 && !S.followTip) { S.followTip = true; setTimeout(() => { if (DB.phase === 'run' && !DB.follow) Toast.show((S.touch ? 'Tap' : 'Click') + ' a duck, or its name on the leaderboard, to follow it.', 4500); }, 4000); }
+  if (n > 3) followTip(() => L.phase === 'derby' && DB.phase === 'run' && !DB.follow);
   if (n > 2) SFX.play('cheer', 1.4);
   SFX.play('splash');
 }
@@ -9598,9 +9631,7 @@ function derbyCamRest(dt) {
 }
 function derbyFollowed() { return DB.follow && DB.phase === 'run' ? DB.fl.find(f => f.pl.key === DB.follow) || null : null; }
 function derbyFollow(f) {
-  if (!f || DB.follow === f.pl.key) { DB.follow = null; SFX.play('flip'); return; }
-  DB.follow = f.pl.key; SFX.play('flip');
-  Toast.show('Following ' + f.pl.name + "'s duck, " + f.pl.duck.name + '. ' + (S.touch ? 'Tap' : 'Click') + ' it again to let go.');
+  toggleFollow(DB, f);
 }
 function derbyCam(dt) {
   const cam = DB.cam, L0 = DB.crs.ft, n = DB.fl.length;
@@ -10126,7 +10157,7 @@ function drawDerbyActors(ctx, V, t) {
   const up = [];
   const winKey = DB.result && DB.result.best ? DB.result.best.pl.key : DB.winner ? DB.winner.pl.key : null;
   const drawOne = f => {
-    const d = f.pl.duck, sz = base * lerp(0.84, 1, f.lane.u), wy = f.lane.y, sx = V.sx(f.x + derbyPark(f)) + derbySkew(wy);
+    const d = f.pl.duck, sz = base * lerp(0.84, 1, f.lane.u) * cheerPuff(f.cheerAt), wy = f.lane.y, sx = V.sx(f.x + derbyPark(f)) + derbySkew(wy);
     f.sx = sx; f.sz = sz;
     if (sx < -140 || sx > 2060) { f.sy = null; return; }
     const pre = ph === 'lineup' || ph === 'armed' || ph === 'countdown';
@@ -10176,7 +10207,7 @@ function drawDerbyTags(ctx, V) {
   // for each of them is a dozen tags that come and go inside a second: the first three ducks of each call-out wear
   // their names for it (the call-out itself is still drawn over every one of them)
   const called = new Set(), perCall = {};
-  for (const g of DB.tags) { if (n > 16 && ph === 'run') { perCall[g.text] = (perCall[g.text] || 0) + 1; if (perCall[g.text] > 3) continue; } called.add(g.f); }
+  for (const g of DB.tags) { if (g.cheer) { called.add(g.f); continue; } if (n > 16 && ph === 'run') { perCall[g.text] = (perCall[g.text] || 0) + 1; if (perCall[g.text] > 3) continue; } called.add(g.f); }
   const hud = [{ x: 255, y: 73, w: 480, h: 128 }, { x: 995, y: 86, w: 980, h: 150 }];
   if (DB.moreChip && ph === 'run' && n > 10) hud.push(DB.moreChip);   // (a small field is drawn exactly as it always was)
   const placed = [];
@@ -10255,7 +10286,7 @@ function drawDerbyTags(ctx, V) {
   for (const p of placed) if (p.lvl > 0) { ctx.beginPath(); ctx.moveTo(p.x, p.y + p.h / 2); ctx.lineTo(p.f.sx, p.f.sy - px * 0.4); ctx.lineWidth = 2.5; ctx.strokeStyle = OUT; ctx.stroke(); }
   for (const p of placed) {
     const { x, y, w, h, tm } = p, dark = inkOn(tm.color) === OUT;
-    if (ph === 'run' && n > 1) S.buttons.push({ id: 'dbt' + p.f.pl.key, x: x - w / 2, y: y - h / 2, w, h, fn: () => derbyFollow(p.f) });
+    if (ph === 'run' && n > 1) S.buttons.push(tagButton('dbt' + p.f.pl.key, x, y, w, h, () => derbyFollow(p.f)));
     if (p.fol) { rr(ctx, x - w / 2 - 6, y - h / 2 - 6, w + 12, h + 12, 13); ctx.lineWidth = 5; ctx.strokeStyle = '#4ad7ff'; ctx.stroke(); }
     rr(ctx, x - w / 2, y - h / 2, w, h, 9); fillStroke(ctx, tm.color, 3);
     txt(ctx, p.label, x, y + 1, { px: fpx, color: dark ? OUT : '#fff', sw: 0, maxW: w - 12 });
@@ -10266,10 +10297,10 @@ function drawDerbyTags(ctx, V) {
   const cps = placed.map(p => ({ x: p.x, y: p.y, w: p.w, h: p.h })).concat(hud);
   const maxCalls = n > 24 ? 5 : n > 12 ? 7 : 99;
   let calls = 0;
-  for (const g of DB.tags) {
+  for (const g of eventsFirst(DB.tags)) {
     const f = g.f;
-    if (f.sy == null || f.sx < 0 || f.sx > 1490) continue;
-    if (calls >= maxCalls) break;
+    if (f.sy == null || (!g.cheer && (f.sx < 0 || f.sx > 1490))) continue;
+    if (calls >= maxCalls && !g.cheer) continue;
     const k = (S.rt - g.t0) / g.dur;
     if (k < 0 || k > 1) continue;
     const a = k < 0.12 ? k / 0.12 : k > 0.75 ? (1 - k) / 0.25 : 1;
@@ -10277,10 +10308,11 @@ function drawDerbyTags(ctx, V) {
     const cw = Math.min(420, ctx.measureText(g.text).width) + 16, chh = g.px * 1.3, cx = clamp(f.sx, cw / 2 + 8, 1480 - cw / 2);
     let y = (f.tagY != null ? f.tagY : f.sy - px * 0.7) - 24 - k * 40;
     const hits = () => cps.some(o => Math.abs(o.x - cx) < (o.w + cw) / 2 && Math.abs(o.y - y) < (o.h + chh) / 2);
-    for (let tries = 0; tries < 6 && hits(); tries++) y -= chh * 0.55;
-    if (y < 150 || hits()) continue;
+    if (g.cheer) { y = cheerY(g, f.sy, y, f.sy + px * 0.6, 150, 770, yy => { y = yy; return hits(); }); if (y == null) continue; }
+    else for (let tries = 0; tries < 6 && hits(); tries++) y -= chh * 0.55;
+    if (!g.cheer && (y < 150 || hits())) continue;
     cps.push({ x: cx, y, w: cw, h: chh });
-    calls++;
+    if (!g.cheer) calls++;
     const sc = 0.85 + 0.15 * easeBack(clamp(k / 0.15, 0, 1));
     ctx.save(); ctx.globalAlpha = clamp(a, 0, 1); ctx.translate(cx, y); ctx.scale(sc, sc); ctx.rotate(-0.05);
     txt(ctx, g.text, 0, 0, { px: g.px, color: g.color, sw: g.px * 0.22, maxW: 420 });
@@ -10536,11 +10568,128 @@ function showLabel(c) { return (c.day === todayKey() ? "Today's show" : 'Unfinis
 function viewLastResults(c) { S.race = tidyShow(c); if (isDerby(S.race) && !S.race.ft) S.race.ft = C.DERBY_OLD_FT[S.race.len || 'classic'];   // (a race swum before the rivers grew)
   refreshWorld(); RS.back = true; RS.page = 2; RS.t = 0; RS.ru = null; go('results'); }
 function stopShowAudio() { SFX.stopLong(0.08); Voice.stop(); }
+/* ---------- cheering: what the big button does while the ducks are out there ----------
+   A press calls out "GO, SAM!" over a duck, with hearts, its own quack and a bit of crowd. The duck somebody follows
+   gets every cheer; with nobody followed they go round the flock, whoever has had the fewest first. It is only noise:
+   the flights and the swims were worked out before the first press, so no cheer changes a distance or a time. */
+const CHEER_ROAR = 10;   // (every tenth cheer of a flight brings the house down)
+// "GO, SAM!" for Sam Lee, unless another Sam is in the show or the first word is no name to call out ("Dr.", "J.")
+function cheerName(pl) {
+  const first = s => String(s).trim().split(/\s+/)[0], me = first(pl.name), low = me.toLowerCase();
+  const plain = me.length > 1 && !/[.,\d]/.test(me) && !/^(dr|mr|mrs|ms|mx|sir|the|van|von|de)$/.test(low);
+  const others = S.race ? S.race.players.filter(p => p.key !== pl.key && first(p.name).toLowerCase() === low).length : 0;
+  return (plain && !others ? me : String(pl.name).trim()).toUpperCase();
+}
+// (a name too long for its call-out is cut before the "!", and two that start the same keep their last word: twinCut)
+function cheerText(f) {
+  const nm = cheerName(f.pl), tail = '!' + (f.cheers > 1 ? ' ×' + f.cheers : '');
+  CTX.font = font(20);
+  if (CTX.measureText('GO, ' + nm + tail).width <= 412) return 'GO, ' + nm + tail;
+  return 'GO, ' + ellipsize(CTX, String(f.pl.name).trim(), (412 - CTX.measureText('GO, ' + tail).width) / 1.25).toUpperCase() + tail;   // (measured in small letters; capitals are wider)
+}
+// call-outs in the order they get their place: whatever happened to a duck first, then the cheers around it
+function eventsFirst(tags) { return tags.some(g => g.cheer) ? tags.filter(g => !g.cheer).concat(tags.filter(g => g.cheer)) : tags; }
+// where a cheer's call-out goes: the clear spot closest to its duck, over it (up) or under it (down). It then keeps
+// that place beside the duck: it moves only when something has been on top of it for a moment, and glides there.
+// taken(y): is something there already? Answers null while there is no room at all within reach.
+function cheerY(g, sy, up, down, lo, hi, taken) {
+  const free = y => y >= lo && y <= hi && !taken(y), at = clamp(sy, 60, 840);   // (a duck off the top or the bottom: its cheer waits at that edge)
+  up = Math.min(up + at - sy, hi); down = Math.max(down + at - sy, lo); sy = at;
+  if (g.to != null && free(sy + g.to)) g.badAt = null;
+  else if (g.to != null && g.badAt == null) g.badAt = S.rt;
+  else if (g.to == null || (S.rt - g.badAt > 0.3 && S.rt - g.t0 < g.dur * 0.7)) {
+    const from = g.to != null ? sy + g.to : up;
+    for (let i = 0; i < 60; i++) {
+      const y = [from - i * 11, from + i * 11].find(y => y >= sy - 370 && y <= sy + 330 && (y <= up || y >= down) && free(y));
+      if (y != null) { g.to = y - sy; g.badAt = null; break; }
+    }
+    if (g.to == null) return null;
+    if (g.off == null) g.off = g.to;
+  }
+  g.off += clamp(approach(g.off, g.to, 9, S.fdt || 0) - g.off, -1500 * (S.fdt || 0), 1500 * (S.fdt || 0));
+  return clamp(sy + g.off, lo, hi);
+}
+// whose turn it is: G is the salvo (SV) or the river (DB)
+function cheerPick(G, moving, inPicture) {
+  const fol = G.follow && moving.find(f => f.pl.key === G.follow);
+  if (fol) return fol;
+  const seen = moving.filter(inPicture), list = seen.length ? seen : moving, n = f => f.cheers || 0;
+  return list.sort((a, b) => n(a) - n(b) || (a.rank || 99) - (b.rank || 99))[0] || null;
+}
+function cheerHearts(x, y, vx, vy, layer) {
+  for (let i = 0; i < 6; i++) Particles.add({ type: 'heart', ws: layer !== 'screen', layer, x: x + fx.range(-3, 3) * (layer === 'screen' ? 8 : 1), y: y + fx.range(0, 4), vx: vx + fx.range(-14, 14) * (layer === 'screen' ? 6 : 1), vy: layer === 'screen' ? -fx.range(60, 170) : vy + fx.range(14, 40), drag: 0.8, life: fx.range(0.7, 1.2), r: fx.range(9, 15), color: fx.pick(['#ff5f7e', '#ff8ec7', '#ffd23f']) });
+}
+function cheer() {
+  Big.mashAt = S.rt;
+  let pl = null, G = null, f = null;
+  if (L.phase === 'salvo' && SV.phase === 'flight' && SV.pb) {
+    G = SV;
+    f = cheerPick(SV, SV.fl.filter(x => !x.done && SV.pb.simT >= x.tl.launchT), x => x.vis && x.sxN === SV.drawN && x.sx > 20 && x.sx < 1470 && x.sy > 96 && x.sy < 900);
+    if (f && f.vis) { const s = f.s || {}; cheerHearts(f.x, f.y + 6, (s.vx || 0) * 0.7, (s.vy || 0) * 0.3, 'world'); }
+  } else if (L.phase === 'derby' && DB.phase === 'run') {
+    G = DB;
+    f = cheerPick(DB, DB.fl.filter(x => !x.done), x => x.sy != null && x.sx > 20 && x.sx < 1480);
+    if (f) cheerHearts(f.x + derbySkew(f.lane.y) / DB.cam.z, -(f.lane.y) + 60, (f.v || 0) * 0.7, 30, 'river');
+  } else if (L.phase === 'flight' && L.pb && L.pl) {
+    pl = L.pl; L.cheers = (L.cheers || 0) + 1; L.cheerAt = S.rt;
+    const p = L.duckScreen || { x: 960, y: 420 };   // (its call-out: drawCheerCall)
+    cheerHearts(p.x, p.y, 0, 0, 'screen');
+  }
+  if (f) {
+    pl = f.pl; f.cheers = (f.cheers || 0) + 1; f.cheerAt = S.rt;
+    // one call-out per duck, three at a time, and the newest finds its place on the screen first
+    G.tags = [{ f, cheer: true, text: cheerText(f), t0: S.rt, dur: 1.5, color: '#ff9bd0', px: 36, land: null }].concat(G.tags.filter(g => !g.cheer || g.f !== f));
+    let k = 0; G.tags = G.tags.filter(g => !g.cheer || ++k <= 3);
+  }
+  Big.cheers = (Big.cheers || 0) + 1;
+  const roar = Big.cheers % CHEER_ROAR === 0;
+  if (pl) SFX.play('quack', pl.duck.pitch, 1);
+  if (roar) {
+    SFX.play('cheer', 1.8); Big.cheerSnd = S.rt + 1;
+    for (const [x, a0] of [[110, -1.2], [1390, -1.95]]) burst('confetti', 16, { x, y: 800, a0, spread: 0.35, sp0: 260, sp1: 620, l0: 1.1, l1: 1.9, r0: 7, r1: 11, colors: ['#ffd23f', '#e8412c', '#4ad7ff', '#ff6fb5', '#5cbf4a'], extra: { layer: 'screen', g: 420, drag: 1.2 } });
+    // Bill has noticed (once a flight, and only when he has nothing better to say)
+    if (!Big.cheerSaid && Caps.free()) { const v = { n: Big.cheers }; if (G === SV ? salvoSay('cheers', v, { prio: 0, stale: flightOver }, 1) : G === DB ? !DB.winner && derbySay('cheers', v, { prio: 0, stale: () => DB.phase !== 'run' }, 1) : say('cheers', v, { prio: 0 })) Big.cheerSaid = true; }
+  } else if (!(S.rt < (Big.cheerSnd || -9))) { Big.cheerSnd = S.rt + 0.7; SFX.play('cheer', 0.5); }
+}
+// one-by-one mode has no call-outs of its own: the cheer rides along with the duck, under it while it is up in the sky
+// (its speech bubble and the big captions are above) and well over it near the ground
+function drawCheerCall(ctx) {
+  const k = L.cheerAt != null ? (S.rt - L.cheerAt) / 1.4 : 9, p = L.duckScreen;
+  if (L.phase !== 'flight' || L.replay || k < 0 || k > 1 || !p || !L.cheers) return;
+  const text = cheerText({ pl: L.pl, cheers: L.cheers });
+  ctx.font = font(40);
+  const w = Math.min(560, ctx.measureText(text).width) + 20, x = clamp(p.x, 160 + w / 2, 1480 - w / 2), y = p.y < 500 ? Math.max(p.y, 250) + 150 : Math.min(p.y, 740) - 190 - k * 20;
+  ctx.save(); ctx.globalAlpha = k > 0.75 ? (1 - k) / 0.25 : 1; ctx.translate(x, y); ctx.scale(0.85 + 0.15 * easeBack(clamp(k / 0.12, 0, 1)), 0.85 + 0.15 * easeBack(clamp(k / 0.12, 0, 1))); ctx.rotate(-0.05);
+  txt(ctx, text, 0, 0, { px: 40, color: '#ff9bd0', sw: 9, maxW: 560 });
+  ctx.restore();
+}
+// the button at the start of a flight or a race: cheers from zero (a replay is only watched)
+function cheerButton(replay) { Big.cheers = 0; Big.cheerSaid = false; Big.cheerSnd = -9; setBig(replay ? 'REPLAY' : 'CHEER!', false, !replay); }
+// how much bigger a duck is drawn just after its cheer (a quick puff of pride)
+function cheerPuff(at) { const k = at != null ? (S.rt - at) / 0.4 : 1; return k >= 0 && k < 1 ? 1 + 0.2 * Math.sin(k * Math.PI) : 1; }
+// pick one duck to watch (a click on it, its name tag or its row on the board; again to let go). Same in both games.
+function toggleFollow(G, f) {
+  SFX.play('flip');
+  if (!f || G.follow === f.pl.key) { G.follow = null; return; }
+  G.follow = f.pl.key;
+  // (short enough to stay clear of the leaderboard: the duck's own name is on it)
+  Toast.show((G.replay ? 'Following ' : 'Cheering for ') + (f.pl.name.length > 24 ? Array.from(f.pl.name).slice(0, 23).join('').trim() + '…' : f.pl.name) + "'s duck. " + (S.touch ? 'Tap' : 'Click') + ' it again to let go.', 2600);
+}
+function followTip(on) {   // (once a visit, a few seconds into the first flight or race with a crowd in it)
+  if (S.followTip) return;
+  S.followTip = true;
+  setTimeout(() => { if (S.screen === 'launch' && !S.paused && on()) Toast.show((S.touch ? 'Tap' : 'Click') + ' a duck, or its name on the leaderboard, to follow it.', 4500); }, 4000);
+}
 function primary(fromPointer) {
   if (Modal.isOpen) return;
   if (Iris.t >= 0) return;
   // a double-click (or Space mashed) shouldn't skip a whole screen: a second press right after one that counted is ignored
   if (S.rt - Big.lastPress < 0.35) return;
+  if (Big.cheer && S.screen === 'launch') { Big.lastPress = S.rt; Big.press = 0.15; cheer(); return; }
+  // still cheering as the last duck comes home: that run of presses must not send the winner's card away. The button
+  // takes them for cheers until they pause for a moment (or, for somebody who never stops, until the card has been up
+  // a good while)
+  if (S.screen === 'launch' && S.rt - Big.mashAt < 0.9) { Big.mashAt = S.rt; if (!Big.enabled || S.rt - Big.changedAt < 1.5) return; }
   if (fromPointer && !Big.enabled) { if (S.screen === 'roster' && !Modal.isOpen && !S.roster.some(p => p.checked)) { Big.lastPress = S.rt; rosterHint(); } return; }   // (a click on the greyed-out button: what's missing)
   Big.lastPress = S.rt;
   Big.press = 0.15;
@@ -11588,8 +11737,13 @@ function primeAudio() {
 }
 CV.addEventListener('pointermove', e => { const p = toLogical(e); S.mouse = p; const b = hitButton(p.x, p.y); S.hover = b ? b.id : null; CV.style.cursor = b ? 'pointer' : 'default'; });
 CV.addEventListener('pointerleave', () => { S.hover = null; });
-CV.addEventListener('pointerdown', e => { S.tapped = e.pointerType === 'touch'; if (e.pointerType === 'touch' && !S.touch) { S.touch = true; document.body.classList.add('touch'); resize(); } primeAudio(); const p = toLogical(e); const b = hitButton(p.x, p.y); S.pressed = b ? b.id : null; });
-CV.addEventListener('pointerup', e => { const p = toLogical(e); const b = hitButton(p.x, p.y); if (b && b.id === S.pressed && b.fn) b.fn(); S.pressed = null; if (e.pointerType === 'touch') S.hover = null; });   // (a finger lifted is not hovering)
+CV.addEventListener('pointerdown', e => { S.tapped = e.pointerType === 'touch'; if (e.pointerType === 'touch' && !S.touch) { S.touch = true; document.body.classList.add('touch'); resize(); } primeAudio(); const p = toLogical(e); const b = hitButton(p.x, p.y); S.pressed = b ? b.id : null; S.pressedAt = b ? { x: p.x, y: p.y, fn: b.fn } : null; });
+CV.addEventListener('pointerup', e => {
+  const p = toLogical(e), b = hitButton(p.x, p.y), d = S.pressedAt;
+  if (b && b.id === S.pressed && b.fn) b.fn();
+  // a duck moves on between the press and the release: a click that stayed put was meant for it
+  else if (d && (/^sv[dtf]/.test(S.pressed || '') ? SV.phase === 'flight' : /^db[dtf]/.test(S.pressed || '') && DB.phase === 'run') && Math.hypot(p.x - d.x, p.y - d.y) < 30) d.fn();
+  S.pressed = null; S.pressedAt = null; if (e.pointerType === 'touch') S.hover = null; });   // (a finger lifted is not hovering)
 document.addEventListener('pointerdown', () => primeAudio(), { capture: true });
 // on a phone, a finger going down doesn't count as a gesture that may start sound: lifting it (or the click after) does
 ['pointerup', 'touchend', 'click'].forEach(ev => document.addEventListener(ev, () => primeAudio(), { capture: true, passive: true }));
@@ -11665,6 +11819,8 @@ function draw(dt) {
   if (S.screen === 'results' && RS.page === 0 && S.race) drawPodium(ctx, standings(), true);   // (the podium's words: over the confetti)
   if (S.screen === 'reveal' || S.screen === 'results') Caps.drawBigs(ctx);
   drawBig(ctx, dt);
+  // a duck flies on from under a mouse that rests: it is not pointed at any more
+  if (S.hover && S.mouse && /^(sv|db)[dtf]/.test(S.hover)) { const b = hitButton(S.mouse.x, S.mouse.y); S.hover = b ? b.id : null; CV.style.cursor = b ? 'pointer' : 'default'; }
   // Bill's lower third sits above the big button so the opened SAFETY lid never covers his words
   if (S.screen === 'launch' || S.screen === 'reveal' || S.screen === 'results') Caps.drawBar(ctx);
   // a photo finish gets one soft camera flash (a single quick fade, never repeated)
