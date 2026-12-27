@@ -10,10 +10,12 @@
 //   7. trial ?try=previously: the next show opens with the last real show's best story
 //   8. small print: a replay's "to go" count, and a leader out of sight keeps the lead
 //   9. the big button cheers in flight, and a click follows a duck (eval/cheer.js)
+//  10. name tags and call-outs hold still from frame to frame (eval/steady.js)
 // Prints PASS/FAIL per check; exit code 1 on any failure.
 //   node eval/play.js   (DDB_ONLY=small: only part 8, a few seconds)
 const { openGame } = require('./harness');
 const { cheerChecks } = require('./cheer');
+const { steadyChecks } = require('./steady');
 
 const NAMES = ['Ada', 'Bo', 'Cy', 'Dee', 'Eli', 'Fay', 'Gus', 'Hal', 'Ivy', 'Jo', 'Kit', 'Lu'];
 const DAY = '2026-06-17', SEED = 0x5EED1234;
@@ -358,6 +360,7 @@ async function main() {
   }
   await smallPrint();
   errExtra += await cheerChecks(check);
+  errExtra += await steadyChecks(check);
 
   check('no page errors in any playthrough', errs + errExtra === 0, (errs + errExtra) + ' errors');
   const fails = checks.filter(c => !c.ok).length;

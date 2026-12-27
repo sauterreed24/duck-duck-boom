@@ -182,7 +182,7 @@
     // and the share of that time its middle is under another duck's tag (what the tags cost: a duck you cannot see or
     // click). For the picture: labels that vanish in under a second (flicker), how many are up at once, how many sit
     // two or more steps above their duck (stacked), and labels drawn over each other.
-    const lab = o.labels ? { d: {}, last: null, secs: 0, flick: 0, callS: 0, anonS: 0, tagS: 0, tagMax: 0, stackS: 0, stackMax: 0, overlaps: 0, undrawn: 0 } : null;
+    const lab = o.labels ? { d: {}, last: null, secs: 0, flick: 0, callS: 0, anonS: 0, tagS: 0, tagMax: 0, stackS: 0, stackMax: 0, overlaps: 0, pairs: {}, crossS: 0, undrawn: 0 } : null;
     // the river map's header line: the distance to go on the left, the clock on the right, IN FRONT between them.
     // hud.gap is the least room ever drawn between IN FRONT and either neighbour (negative: drawn over each other).
     const FT = CanvasRenderingContext2D.prototype, oft = FT.fillText, hud = { gap: null, n: 0, togo: null, clock: null };
@@ -224,7 +224,14 @@
       lab.secs += dt; lab.tagS += tags.length * dt; lab.stackS += st * dt;
       if (tags.length > lab.tagMax) lab.tagMax = tags.length;
       if (st > lab.stackMax) lab.stackMax = st;
-      for (let i = 0; i < tags.length; i++) for (let j = i + 1; j < tags.length; j++) { const a = tags[i], b = tags[j]; if (Math.abs(a.x - b.x) < (a.w + b.w) / 2 - 1 && Math.abs(a.y - b.y) < (a.h + b.h) / 2 - 1) lab.overlaps++; }
+      // (since round 21 a tag that changes places glides there, so two that swap cross for a moment, 'crossS' in all; what
+      // must not happen is a tag that stays over another, for longer than a glide takes: 'overlaps', in frames)
+      const pairs = {};
+      for (let i = 0; i < tags.length; i++) for (let j = i + 1; j < tags.length; j++) {
+        const a = tags[i], b = tags[j]; if (!(Math.abs(a.x - b.x) < (a.w + b.w) / 2 - 1 && Math.abs(a.y - b.y) < (a.h + b.h) / 2 - 1)) continue;
+        const k = [a.f.pl.key, b.f.pl.key].sort().join('|'); pairs[k] = (lab.pairs[k] || 0) + dt; lab.crossS += dt; if (pairs[k] > 0.4 + 1e-6) lab.overlaps++;
+      }
+      lab.pairs = pairs;
       return out;
     };
     try {
@@ -267,7 +274,7 @@
         saved: S.history.some(r => r.id === R.id),
         hud: { gap: hud.gap == null ? null : Math.round(hud.gap), n: hud.n },
         labels: lab ? {
-          secs: lab.secs, flick: lab.flick, tagMean: lab.secs ? lab.tagS / lab.secs : 0, tagMax: lab.tagMax, stackMean: lab.secs ? lab.stackS / lab.secs : 0, stackMax: lab.stackMax, overlaps: lab.overlaps, undrawn: lab.undrawn, callS: lab.callS, anonS: lab.anonS,
+          secs: lab.secs, flick: lab.flick, tagMean: lab.secs ? lab.tagS / lab.secs : 0, tagMax: lab.tagMax, stackMean: lab.secs ? lab.stackS / lab.secs : 0, stackMax: lab.stackMax, overlaps: lab.overlaps, cross: lab.tagS ? lab.crossS / lab.tagS : 0, undrawn: lab.undrawn, callS: lab.callS, anonS: lab.anonS,
           ducks: st.map(e => { const d = lab.d[e.pl.key] || { vis: 0, tag: 0, gapMax: 0, spells: 0, under: 0 }; return { k: e.pl.key, vis: d.vis, share: d.vis ? d.tag / d.vis : 0, gap: d.gapMax, spells: d.spells, under: d.under }; }),
         } : null,
       };

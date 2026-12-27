@@ -72,6 +72,8 @@ function labelStats(r) {
     flick: L.flick, tagMean: r1(L.tagMean), tagMax: L.tagMax, stackMean: r2(L.stackMean), stackMax: L.stackMax, overlaps: L.overlaps, undrawn: L.undrawn,
     // the share of call-out time (SPLASH! and the like) drawn over a duck that wears no name tag
     anon: Math.round((L.anonS || 0) / Math.max(1e-9, L.callS || 0) * 100) / 100,
+    // how much of the time a tag is up another one crosses it (tags that change places glide past each other)
+    cross: Math.round((L.cross || 0) * 1000) / 1000,
     // the share of all duck-time in the picture spent with the duck's middle under another duck's tag
     under: Math.round(d.reduce((a, x) => a + x.under, 0) / Math.max(1e-9, d.reduce((a, x) => a + x.vis, 0)) * 1000) / 1000,
   };
