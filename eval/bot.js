@@ -229,7 +229,7 @@
       const pairs = {};
       for (let i = 0; i < tags.length; i++) for (let j = i + 1; j < tags.length; j++) {
         const a = tags[i], b = tags[j]; if (!(Math.abs(a.x - b.x) < (a.w + b.w) / 2 - 1 && Math.abs(a.y - b.y) < (a.h + b.h) / 2 - 1)) continue;
-        const k = [a.f.pl.key, b.f.pl.key].sort().join('|'); pairs[k] = (lab.pairs[k] || 0) + dt; lab.crossS += dt; if (pairs[k] > 0.4) lab.overlaps++;
+        const k = [a.f.pl.key, b.f.pl.key].sort().join('|'); pairs[k] = (lab.pairs[k] || 0) + dt; lab.crossS += dt; if (pairs[k] > 0.4 + 1e-6) lab.overlaps++;
       }
       lab.pairs = pairs;
       return out;

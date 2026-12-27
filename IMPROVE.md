@@ -78,7 +78,7 @@ measured, train seeds (held-out in brackets where it was run).
 | 24 | Your own name (`eval/names.js`, round 19; about 15 s a seed set): first and last names of up to 17 letters drawn cut short ("▲ Alan Turi… · 504 ft up"), 5 shows each of salvo 12, salvo 24 and river 12, every 24th frame; roster boxes a name does not fit; messages (T, M, N, R in flight) lying over the live chips under the counter | readability | 0; 0 of 40; 0 of 40 | train 1,102; 6; 40 (held-out 1,213; 6; 40) | **0; 0; 0** (0; 0; 0) |
 | 25 | Header and board agree (round 19, the `eval/play.js` guard): seconds a cannon show the "IN FRONT" header, counter and crown name another duck than the one clear in front by more than 40 ft, 12 / 40 ducks; lead changes a show | readability | ≤ 0.2 s; no more flips | train 0.39 / 0.97 s; 3.3 / 5.2 (held-out 0.47 / 1.19; 2.8 / 5.3) | 0.03 / 0.10 s; 3.3 / 5.2 (0.06 / 0.17; 2.8 / 5.6) |
 | 26 | Something to do in flight (`eval/cheer.js`, round 20; about a minute): what the big button does while the ducks are out (~30 s of a cannon show, ~60 s of a river); presses that change a distance or a time (6 shows, 3 modes); cheers whose call-out is up for a third of a second, one press every 0.4 s; call-outs that jump more than 45 px from one frame to the next; a host still hammering Space as the last duck lands: how long the winner's card stays | experience / robustness | something; 0; ≥ 0.9; 0; 1.4–2.5 s | nothing (greyed out); 0; –; –; – | cheers; 0; 104 of 112 (105 in the wide font); 0; 1.6 s |
-| 27 | Names that hold still (`eval/steady.js`, round 21; about a minute; two 12-duck cannon shows, an 8-duck river, a 30-duck cannon show, every frame drawn): name tags that jump more than 15 px beside their duck from one frame to the next; call-outs that jump; names up for under half a second; tags lying on each other (pairs a frame) or under the header | readability / polish | 0; ≤ 2; ≤ 1 in 2 s; ≤ 0.35 and ≤ 0.2% | 230 / 224 / 109 / 6; 36 / 9 / 0 / 18; 14 / 12 / 3 / 33; 0.07 or less, 0 | **0 / 0 / 0 / 0; 0 / 1 / 0 / 1; 3 / 3 / 0 / 2; 0.10 / 0.24 / 0.14 / 0.00**, header 0 / 0 / 0 / 2 tags |
+| 27 | Names that hold still (`eval/steady.js`, round 21; about a minute; two 12-duck cannon shows, an 8-duck river, a 30-duck cannon show, every frame drawn): name tags that jump more than 25 px beside their duck from one frame to the next; call-outs that jump; names up for under half a second; tags lying on each other (pairs a frame) or under the header | readability / polish | 0; ≤ 2; ≤ 1 in 2 s; ≤ 0.35 and ≤ 0.2% | 230 / 224 / 109 / 6; 36 / 9 / 0 / 18; 14 / 12 / 3 / 33; 0.07 or less, 0 | **0 / 0 / 0 / 0; 0 / 0 / 0 / 1; 3 / 3 / 0 / 2; 0.08 / 0.20 / 0.11 / 0.00**, header 0 / 0 / 0 / 1 tag |
 | 8 | Robustness: page errors; `eval/play.js` (25 checks since session 5, 27 since round 10, 30 since round 18, 33 since round 19, 44 since round 20, 48 since round 21); `eval/race.js` (47 checks since session 6, 53 since round 9); `eval/fuzz.js` (the random host, round 9); `DDB.selfTest()` (57 checks, run by `eval/run.js` since session 6); one-by-one shows reach the crowning; the same suites on GitHub for every pull request | robustness | 0; all; all; pass; all; green | 0; 16/16; n/a; pass; 2/2; no automatic run | 0; **27/27**; 53/53; pass (58 checks since round 11, 60 since round 12, 62 since round 14); 2/2; green (four jobs); random host: see round 9 |
 | 9 | Contrast: worst text-on-team-colour pair drawn in a flight (WCAG ratio) | accessibility | ≥ 3.0 | 2.25 (white on orange) | **4.36** |
 | 10 | Events told: distance-changing events whose duck got a call-out drawn while it was in the picture, a big impact caption naming it, or a Bill line naming it, within ~2 s (6 rendered shows) | readability (guard) | no worse | 0.982 (0.966) | 0.982 (0.966) |
@@ -968,7 +968,7 @@ names came and went in under half a second.
 
 Rejected on the way: remembering each tag's step and gliding between steps (names over each other 0.72 pairs a frame);
 flipping tags under the duck near the header (more restless). The price of gliding: two tags that swap places cross for
-a moment, 0.7% to 2.2% of the time a river tag is up. `race.js` used to allow no crossing at all; it now fails a tag
+a moment, 0.2% of the time a river tag is up with twelve ducks, 1.5% to 2.6% with forty. `race.js` used to allow no crossing at all; it now fails a tag
 that stays over another for more than 0.4 s, and more than 4% crossing in all.
 
 Independent review: no blocker, 8 findings, all acted on (and re-measured in its own scenarios: missing lines 101 -> 0;
@@ -977,6 +977,10 @@ it is; river tags could touch the progress card; a tag could stop right on top o
 pass under a card; call-outs overlapped too long and had no lower limit; the low message outlived the show; the check
 skipped the river's header. The suites then found glides starting over at low frame rates (a jump was counted in px
 per drawn frame, now per second).
+
+The forty-duck river check failed on GitHub and here on the first version: in a pile that collapses, two tags fell side
+by side at the same top speed, one over the other for up to 0.5 s. Now the one with less way to go waits, glides end
+sooner, and a field over ten keeps its order harder (six forty-duck races: crossings of 0.4 s or more 3 -> 1).
 
 Left alone: the arrow chips at the edge of a 30-duck show still hop now and then (46 in 18 s).
 

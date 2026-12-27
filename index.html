@@ -9021,13 +9021,16 @@ function settleTags(tags, top, hold) {
     if (p.hang != null && p.y > p.y0) p.y = Math.max(p.y, Math.min(p.hang, p.y0 + (p.y - p.y0) * 3));   // (pushed down onto its own duck: on past it)
     for (let j = 0; j < i; j++) { const r = room(p, tags[j]); if (r) tags[j].y = Math.max(tags[j].y, p.y + r); }
   }
+  // (two on their way in the same direction, one over the other: the one with less way to go waits, so the other is past it at once)
+  const at = p => p.sy + p.f.tagDy + p.f.tagRes;   // (where it was drawn last)
+  for (const p of tags) p.wait = !!p.f.tagRes && tags.some(q => q !== p && p.f.tagRes * q.f.tagRes > 0 && Math.abs(q.f.tagRes) > Math.abs(p.f.tagRes) && Math.abs(p.x - q.x) < (p.w + q.w) / 2 && Math.abs(at(p) - at(q)) < (p.h + q.h) / 2);
   for (const p of tags) { p.lvl = p.y0 - p.y > 8 ? Math.max(1, Math.round((p.y0 - p.y) / (p.h + 3))) : 0; tagGlide(p); }
 }
 // a tag that has to be somewhere else at once gets there gliding: what is left of the way (f.tagRes) melts off
 function tagGlide(p) {
   const f = p.f, dy = p.y - p.sy, dt = S.fdt && f.tagAt != null ? clamp(S.rt - f.tagAt, 0, 0.1) : 0;   // (by the clock, so a frame that was not drawn costs nothing)
   let r = f.tagRes || 0; f.tagAt = S.rt;
-  r -= Math.sign(r) * Math.min(Math.abs(r), 960 * dt, Math.max(Math.abs(r) * (1 - Math.exp(-15 * dt)), 130 * dt));
+  if (!p.wait) r -= Math.sign(r) * Math.min(Math.abs(r), 960 * dt, Math.max(Math.abs(r) * (1 - Math.exp(-20 * dt)), 240 * dt));
   if (f.tagDy == null) r = 0; else if (Math.abs(dy - f.tagDy) > Math.max(7, 420 * dt)) r += f.tagDy - dy;
   f.tagDy = dy; f.tagRes = Math.abs(r) < 0.5 ? 0 : r; p.y += f.tagRes;
 }
@@ -10332,7 +10335,7 @@ function drawDerbyTags(ctx, V) {
     }
     if (DB.turns) { DB.turns = null; DB.turnAt = null; for (const f of DB.fl) { f.lbAt = null; f.lbOn = null; f.lbLvl = null; f.clr = null; f.topAt = null; } }
   }
-  settleTags(placed, p => tagTop(hud, p, 150), 0.55);
+  settleTags(placed, p => tagTop(hud, p, 150), DB.fl.length > 10 ? 0.8 : 0.55);
   for (const p of placed) p.f.tagY = p.y - p.h / 2;
   for (const f of DB.fl) if (f.tagY == null) tagForget(f);
   for (const p of placed) if (p.lvl > 0) { ctx.beginPath(); ctx.moveTo(p.x, p.y + p.h / 2); ctx.lineTo(p.f.sx, p.f.sy - px * 0.4); ctx.lineWidth = 2.5; ctx.strokeStyle = OUT; ctx.stroke(); }
