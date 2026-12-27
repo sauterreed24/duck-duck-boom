@@ -9021,18 +9021,26 @@ function settleTags(tags, top, hold) {
     if (p.hang != null && p.y > p.y0) p.y = Math.max(p.y, Math.min(p.hang, p.y0 + (p.y - p.y0) * 3));   // (pushed down onto its own duck: on past it)
     for (let j = 0; j < i; j++) { const r = room(p, tags[j]); if (r) tags[j].y = Math.max(tags[j].y, p.y + r); }
   }
-  // (two on their way in the same direction, one over the other: the one with less way to go waits, so the other is past it at once)
-  const at = p => p.sy + p.f.tagDy + p.f.tagRes;   // (where it was drawn last)
-  for (const p of tags) p.wait = !!p.f.tagRes && tags.some(q => q !== p && p.f.tagRes * q.f.tagRes > 0 && Math.abs(q.f.tagRes) > Math.abs(p.f.tagRes) && Math.abs(p.x - q.x) < (p.w + q.w) / 2 && Math.abs(at(p) - at(q)) < (p.h + q.h) / 2);
+  // two on their way in the same direction, one over the other: the one with less way to go waits a moment, so that the
+  // other is past it at once; and whoever has been over another for a while (f.tagX: since when) hurries
+  const at = p => p.sy + p.f.tagDy + (p.f.tagRes || 0);   // (where it was drawn last)
+  for (const p of tags) {
+    const f = p.f, on = f.tagDy == null ? [] : tags.filter(q => q !== p && q.f.tagDy != null && Math.abs(p.x - q.x) < (p.w + q.w) / 2 && Math.abs(at(p) - at(q)) < (p.h + q.h) / 2);
+    f.tagX = on.length ? f.tagX || S.rt : 0;
+    const t = f.tagX ? S.rt - f.tagX : 0;
+    p.hurry = t > 0.15; p.wait = !p.hurry && on.some(q => f.tagRes * q.f.tagRes > 0 && Math.abs(q.f.tagRes) > Math.abs(f.tagRes));
+  }
   for (const p of tags) { p.lvl = p.y0 - p.y > 8 ? Math.max(1, Math.round((p.y0 - p.y) / (p.h + 3))) : 0; tagGlide(p); }
 }
 // a tag that has to be somewhere else at once gets there gliding: what is left of the way (f.tagRes) melts off
 function tagGlide(p) {
   const f = p.f, dy = p.y - p.sy, dt = S.fdt && f.tagAt != null ? clamp(S.rt - f.tagAt, 0, 0.1) : 0;   // (by the clock, so a frame that was not drawn costs nothing)
   let r = f.tagRes || 0; f.tagAt = S.rt;
-  if (!p.wait) r -= Math.sign(r) * Math.min(Math.abs(r), 960 * dt, Math.max(Math.abs(r) * (1 - Math.exp(-20 * dt)), 240 * dt));
-  if (f.tagDy == null) r = 0; else if (Math.abs(dy - f.tagDy) > Math.max(7, 420 * dt)) r += f.tagDy - dy;
-  f.tagDy = dy; f.tagRes = Math.abs(r) < 0.5 ? 0 : r; p.y += f.tagRes;
+  if (!p.wait) r -= Math.sign(r) * Math.min(Math.abs(r), (p.hurry ? 1080 : 960) * dt, Math.max(Math.abs(r) * (1 - Math.exp((p.hurry ? -45 : -20) * dt)), (p.hurry ? 480 : 240) * dt));
+  // (a jump is one beside the duck and on the screen: a duck that bounces past a tag that stays put is none)
+  const d1 = f.tagDy == null ? 0 : dy - f.tagDy, d2 = f.tagDy == null ? 0 : p.y - f.tagTo, d = Math.abs(d1) < Math.abs(d2) ? d1 : d2;
+  if (f.tagDy == null) r = 0; else if (Math.abs(d) > Math.max(7, 420 * dt)) r -= d;
+  f.tagDy = dy; f.tagTo = p.y; f.tagRes = Math.abs(r) < 0.5 ? 0 : r; p.y += f.tagRes;
 }
 // how high a tag may go: clear of the cards up top (hud), already making way while it drifts towards one from the side
 function tagTop(hud, p, least) {
@@ -9040,7 +9048,7 @@ function tagTop(hud, p, least) {
   for (const o of hud) { const gap = Math.abs(o.x - p.x) - (o.w + p.w) / 2; if (gap < 90) t = Math.max(t, least + (o.y + (o.h + p.h) / 2 + 2 - least) * (gap <= 0 ? 1 : 1 - gap / 90)); }
   return t;
 }
-function tagForget(f) { f.tagDy = f.tagAt = null; f.tagRes = 0; f.tagOn = null; }
+function tagForget(f) { f.tagDy = f.tagAt = null; f.tagRes = f.tagX = 0; f.tagOn = null; }
 function tagFresh(f) { return f.tagOn != null && S.rt - f.tagOn < 1.2 ? 1 : 0; }
 function drawSalvoTags(ctx, V) {
   const tags = SV.drawn || [], px = SV.px || 80, n = SV.fl.length;
