@@ -133,6 +133,7 @@
 
   #toast { position: absolute; left: 50%; top: 24px; transform: translateX(-50%); background: var(--ink); color: #fff; font-size: 26px; font-weight: 900; padding: 10px 22px; border-radius: 16px; pointer-events: none; transition: opacity .3s; opacity: 0; width: max-content; max-width: 1700px; white-space: normal; text-align: center; }
   #toast.on { opacity: 1; }
+  #toast.low { left: 32px; top: 940px; transform: none; max-width: 830px; }
   details.rmbox { margin: 14px 0 4px; } details.rmbox summary { cursor: pointer; font-weight: 900; font-size: 24px; }
 
   /* ---------- debug ---------- */
@@ -5266,7 +5267,8 @@ const Toast = {
     if (L.phase === 'derby') return DB.phase !== 'result' && DB.phase !== 'idle' ? '200px' : '150px';
     return L.phase === 'salvo' && SV.phase === 'flight' ? '224px' : L.phase === 'flight' ? '178px' : '150px';
   },
-  show(msg, ms) { if (!this.el) this.el = document.getElementById('toast'); this.el.textContent = msg; this.el.style.top = S.screen === 'launch' ? Toast.topPx() : '24px';
+  // low: in the empty strip under Bill, where it covers no duck and no name (on a phone the buttons are there)
+  show(msg, ms, low) { if (!this.el) this.el = document.getElementById('toast'); this.el.textContent = msg; low = !!low && !S.touch && S.screen === 'launch'; this.el.classList.toggle('low', low); this.el.style.top = low ? '' : S.screen === 'launch' ? Toast.topPx() : '24px';
     this.el.classList.add('on'); clearTimeout(this.timer); this.timer = setTimeout(() => this.el.classList.remove('on'), ms || 1800); },
 };
 
@@ -8997,6 +8999,46 @@ function edgeChipFit(n, y0, step, limit) {
   if (slots <= 1) return { shown: 0, more: n };
   return { shown: slots - 1, more: n - (slots - 1) };
 }
+// Name tags that hold still. Who wears a tag, and about where, is worked out afresh every frame: steps up from the duck,
+// past the tags already placed. Drawn like that, two ducks trading places made a whole stack of names hop, many times a
+// second. So the tags of a frame are settled together here before they are drawn: from the lowest up, each sits right
+// over its duck or on top of the ones it would cover. The order of a stack holds until one duck is clearly past the
+// other, tags about to meet make room for each other before they touch, and whatever still moves at once (a tag that
+// comes or goes, two that swap) glides.
+// A stack that would reach the header (or a duck that flies right under it) moves down as a whole, just enough.
+// tags: [{ x, y, w, h, y0: right over its duck, sy: its duck, f, first: keeps the lowest place, hang: where it hangs under its duck }]; top(p): how high p may
+// go; hold (0 to 1): how much a stack likes the order it is in. Sets y, and lvl (0: on its duck).
+function settleTags(tags, top, hold) {
+  const room = (p, q) => { const gap = Math.abs(p.x - q.x) - (p.w + q.w) / 2 - 4; return gap < 90 ? ((p.h + q.h) / 2 + 3) * (gap <= 0 ? 1 : 1 - gap / 90) : 0; };
+  for (const p of tags) p.key = (p.f.tagDy != null ? p.y0 + (p.sy + p.f.tagDy - p.y0) * hold : p.y) + (p.first ? p.h * 1.5 : 0);
+  tags.sort((a, b) => b.key - a.key);
+  for (let i = 0; i < tags.length; i++) {
+    const p = tags[i]; p.y = p.y0;
+    for (let j = 0; j < i; j++) { const r = room(p, tags[j]); if (r) p.y = Math.min(p.y, tags[j].y - r); }
+  }
+  for (let i = tags.length - 1; i >= 0; i--) {
+    const p = tags[i]; p.y = Math.max(p.y, top(p));
+    if (p.hang != null && p.y > p.y0) p.y = Math.max(p.y, Math.min(p.hang, p.y0 + (p.y - p.y0) * 3));   // (pushed down onto its own duck: on past it)
+    for (let j = 0; j < i; j++) { const r = room(p, tags[j]); if (r) tags[j].y = Math.max(tags[j].y, p.y + r); }
+  }
+  for (const p of tags) { p.lvl = p.y0 - p.y > 8 ? Math.max(1, Math.round((p.y0 - p.y) / (p.h + 3))) : 0; tagGlide(p); }
+}
+// a tag that has to be somewhere else at once gets there gliding: what is left of the way (f.tagRes) melts off
+function tagGlide(p) {
+  const f = p.f, dy = p.y - p.sy, dt = S.fdt && f.tagAt != null ? clamp(S.rt - f.tagAt, 0, 0.1) : 0;   // (by the clock, so a frame that was not drawn costs nothing)
+  let r = f.tagRes || 0; f.tagAt = S.rt;
+  r -= Math.sign(r) * Math.min(Math.abs(r), 960 * dt, Math.max(Math.abs(r) * (1 - Math.exp(-15 * dt)), 130 * dt));
+  if (f.tagDy == null) r = 0; else if (Math.abs(dy - f.tagDy) > Math.max(7, 420 * dt)) r += f.tagDy - dy;
+  f.tagDy = dy; f.tagRes = Math.abs(r) < 0.5 ? 0 : r; p.y += f.tagRes;
+}
+// how high a tag may go: clear of the cards up top (hud), already making way while it drifts towards one from the side
+function tagTop(hud, p, least) {
+  let t = least;
+  for (const o of hud) { const gap = Math.abs(o.x - p.x) - (o.w + p.w) / 2; if (gap < 90) t = Math.max(t, least + (o.y + (o.h + p.h) / 2 + 2 - least) * (gap <= 0 ? 1 : 1 - gap / 90)); }
+  return t;
+}
+function tagForget(f) { f.tagDy = f.tagAt = null; f.tagRes = 0; f.tagOn = null; }
+function tagFresh(f) { return f.tagOn != null && S.rt - f.tagOn < 1.2 ? 1 : 0; }
 function drawSalvoTags(ctx, V) {
   const tags = SV.drawn || [], px = SV.px || 80, n = SV.fl.length;
   const fpx = bigText() ? (n > 24 ? 26 : n > 12 ? 28 : 32) : n > 24 ? 20 : n > 12 ? 22 : 25;
@@ -9010,10 +9052,10 @@ function drawSalvoTags(ctx, V) {
   const hud = [{ x: 255, y: 73, w: 480, h: 128 }];
   if (SV.phase === 'flight') hud.push({ x: 960, y: 92, w: 790, h: 160 });
   if (SV.phase === 'flight' && SV.chase) hud.push({ x: 960, y: 196, w: 720, h: 44 });   // (the chase chip under it)
-  const inHud = (x, y, w, h) => hud.some(p => Math.abs(p.x - x) < (p.w + w) / 2 && Math.abs(p.y - y) < (p.h + h) / 2);
   // movers and the leader get their tag first (best spot); the rest fit in around them
   const fk = SV.follow || null, hk = salvoHover(), mine = g => (g.f.pl.key === fk || g.f.pl.key === hk ? 1 : 0);   // (a followed duck's tag comes before anybody's)
-  const order = tags.filter(g => !g.off).sort((a, b) => mine(b) - mine(a) || ((b.f.pl.key === leadKey ? 2 : 0) + (b.done ? 0 : 1)) - ((a.f.pl.key === leadKey ? 2 : 0) + (a.done ? 0 : 1)) || b.sx - a.sx);
+  // (a tag that only just came up goes before those, so that it stays long enough to read: tagFresh)
+  const order = tags.filter(g => !g.off).sort((a, b) => mine(b) - mine(a) || tagFresh(b.f) - tagFresh(a.f) || ((b.f.pl.key === leadKey ? 2 : 0) + (b.done ? 0 : 1)) - ((a.f.pl.key === leadKey ? 2 : 0) + (a.done ? 0 : 1)) || b.sx - a.sx);
   for (const g of order) {
     // a duck out of the picture (or behind the board) gets an arrow on the edge instead (below), not a squeezed-in tag too
     if (!g.done && g.s && g.s.vis) { const ax = V.sx(g.s.x), ay = V.sy(g.s.y); if (ay < 96 || ax < 20 || ax > 1470) continue; }
@@ -9025,27 +9067,28 @@ function drawSalvoTags(ctx, V) {
     const label = fitTail(ctx, (f.pl.key === pick ? '★ ' : '') + f.pl.name, g.done && f.tl ? ' · ' + fmtFt(f.tl.final) : '', cap - 22);   // a long name gives way, never the distance
     const w = Math.min(cap, ctx.measureText(label).width + 22), h = fpx + 12;
     let x = clamp(g.sx, w / 2 + 6, 1480 - w / 2), y = g.sy - px * 0.62 - h / 2, lvl = 0;
+    const y0 = y;
     while (lvl < 7 && placed.some(p => Math.abs(p.x - x) < (p.w + w) / 2 + 4 && Math.abs(p.y - y) < (p.h + h) / 2 + 2)) { y -= h + 3; lvl++; }
-    const keep = isLead || mine(g) || (!g.done && movers <= 3);   // the leader and the last few ducks still going always keep their tag
+    const fresh = tagFresh(f), keep = isLead || mine(g) || (!g.done && movers <= 3);   // the leader and the last few ducks still going always keep their tag
     const drop = () => { f.tagOffAt = S.rt; };
     if (lvl >= 7 && placed.some(p => Math.abs(p.x - x) < (p.w + w) / 2 + 4 && Math.abs(p.y - y) < (p.h + h) / 2 + 2)) { drop(); continue; }   // a crowd with no room left: the board has everybody
-    if (!keep && f.tagOffAt != null && S.rt - f.tagOffAt < 0.4) continue;   // once dropped, stays off a moment (no flicker)
-    let below = false;
-    if (inHud(x, y, w, h)) {
-      // up there it would sit under the HUD: the tag hangs below its duck instead (stacking downwards), so a duck
-      // flying high beside another no longer loses its name
-      const hits = yy => placed.some(p => Math.abs(p.x - x) < (p.w + w) / 2 + 4 && Math.abs(p.y - yy) < (p.h + h) / 2 + 2);
-      let yb = g.sy + px * 0.42 + h / 2, lb = 0;
-      while (lb < 4 && hits(yb)) { yb += h + 3; lb++; }
-      if (inHud(x, yb, w, h) || yb + h / 2 > 800 || (!keep && hits(yb))) { drop(); continue; }
-      y = yb; lvl = lb; below = true;
-    }
+    if (!keep && f.tagOffAt != null && S.rt - f.tagOffAt < 0.5) continue;   // once dropped, stays off a moment (no flicker)
     // a big flock packed together: a tag that would have to stack is shown only for the leaders (the rest are on the
     // board, and their own tags come back as soon as the pack spreads out)
-    if (n > 14 && lvl > 0 && !keep && (g.done || lvl > 1 || !(f.rank > 0 && f.rank <= 6))) { drop(); continue; }
-    placed.push({ x, y, w, h, label, tm, lvl, g, isLead, below }); f.tagN = SV.drawN;
-    f.tagY = below ? null : y - h / 2;   // (a call-out rises from the tag, or from the duck when its tag hangs below)
+    if (n > 14 && lvl > 0 && !keep && !(fresh && lvl <= 3) && (g.done || lvl > 1 || !(f.rank > 0 && f.rank <= 6))) { drop(); f.tagOkAt = null; continue; }
+    if (n > 14 && !keep && f.tagOn == null) { if (f.tagOkAt == null) f.tagOkAt = S.rt; if (S.rt - f.tagOkAt < 0.25) continue; }   // (room for a moment first: ducks passing each other don't blink)
+    if (f.tagOn == null) f.tagOn = S.rt;
+    placed.push({ x, y, y0, hang: g.sy + px * 0.42 + h / 2, sy: g.sy, f, first: mine(g) > 0, w, h, label, tm, lvl, g, isLead }); f.tagN = SV.drawN;
   }
+  settleTags(placed, p => tagTop(hud, p, 40), 0.65);
+  for (const p of placed) {
+    p.below = p.y > p.sy + px * 0.3;   // (up at the header a tag hangs under its duck; well under it, a line says whose it is)
+    if (p.below) p.lvl = p.y > p.hang + 8 ? 1 : 0;
+    p.f.tagY = p.below ? null : p.y - p.h / 2;   // (a call-out rises from the tag, or from the duck when its tag hangs below)
+    // the leader's crown sits on its tag, or beside it when there is something right above
+    p.side = p.below || placed.some(q => q !== p && Math.abs(q.x - p.x) < q.w / 2 + 20 && p.y - q.y > 0 && p.y - q.y < p.h + 24);
+  }
+  for (const f of SV.fl) if (f.tagN !== SV.drawN) tagForget(f);
   // two passes: every stacked tag's line down to its duck first, then all the tags on top (a line drawn after a
   // neighbouring tag used to cut straight through its name)
   for (const p of placed) if (p.lvl > 0) { ctx.beginPath(); ctx.moveTo(p.x, p.below ? p.y - p.h / 2 : p.y + p.h / 2); ctx.lineTo(p.g.sx, p.below ? p.g.sy + px * 0.35 : p.g.sy - px * 0.5); ctx.lineWidth = 2.5; ctx.strokeStyle = OUT; ctx.stroke(); }
@@ -9055,7 +9098,7 @@ function drawSalvoTags(ctx, V) {
     if (p.g.f.pl.key === fk) { rr(ctx, x - w / 2 - 6, y - h / 2 - 6, w + 12, h + 12, 13); ctx.lineWidth = 5; ctx.strokeStyle = '#4ad7ff'; ctx.stroke(); }
     rr(ctx, x - w / 2, y - h / 2, w, h, 9); fillStroke(ctx, tm.color, 3);
     txt(ctx, p.label, x, y + 1, { px: fpx, color: dark ? OUT : '#fff', sw: 0, maxW: w - 12 });
-    if (p.isLead) { const cy = p.below ? y : y - h / 2 - 16; ctx.save(); ctx.translate(p.below ? x - w / 2 - 24 : x, cy + Math.sin(S.time * 5) * 2); ctx.beginPath(); ctx.moveTo(-17, 9); ctx.lineTo(-19, -9); ctx.lineTo(-8, 0); ctx.lineTo(0, -12); ctx.lineTo(8, 0); ctx.lineTo(19, -9); ctx.lineTo(17, 9); ctx.closePath(); fillStroke(ctx, '#ffd23f', 3.5); ctx.restore(); }   // (beside a tag that hangs below the duck)
+    if (p.isLead) { const cy = p.side ? y : y - h / 2 - 16; ctx.save(); ctx.translate(p.side ? x - w / 2 - 24 : x, cy + Math.sin(S.time * 5) * 2); ctx.beginPath(); ctx.moveTo(-17, 9); ctx.lineTo(-19, -9); ctx.lineTo(-8, 0); ctx.lineTo(0, -12); ctx.lineTo(8, 0); ctx.lineTo(19, -9); ctx.lineTo(17, 9); ctx.closePath(); fillStroke(ctx, '#ffd23f', 3.5); ctx.restore(); }   // (beside a tag that hangs below the duck)
   }
   // event call-outs float up from the duck; each one moves up until it is clear of the name tags and the call-outs
   // already placed
@@ -9091,8 +9134,7 @@ function drawSalvoTags(ctx, V) {
     let y = Math.min((f.tagY != null ? f.tagY : f.sy - px) - 26 - k * 46, 806 - chh / 2 - 8 - k * 46);   // never down behind Bill's caption bar (its top edge is at 806)
     const hit = () => cps.some(o => Math.abs(o.x - cx) < (o.w + cw) / 2 && Math.abs(o.y - y) < (o.h + chh) / 2);
     if (g.cheer) { y = cheerY(g, f.sy, y, f.sy + px * 0.75, 120, 770, yy => { y = yy; return hit(); }); if (y == null) continue; }
-    else for (let tries = 0; tries < 6 && hit(); tries++) y -= chh * 0.55;
-    if (!g.cheer && (y < 120 || hit())) continue;   // no clear spot: the board and the name tags carry the story
+    else { y = calloutY(g, f.sy - k * 46, y, 120, 798 - chh / 2, chh * 3.3, yy => { y = yy; return hit(); }); if (y == null) continue; }   // no clear spot: the board and the name tags carry the story
     cps.push({ x: cx, y, w: cw, h: chh, text: shown, src: g.text });
     if (!g.cheer) calls++;   // (a cheer is an extra: placed last, so it takes no event's place)
     ctx.save(); ctx.globalAlpha = clamp(a, 0, 1); ctx.translate(cx, y); ctx.scale(0.85 + 0.15 * easeBack(clamp(k / 0.15, 0, 1)), 0.85 + 0.15 * easeBack(clamp(k / 0.15, 0, 1))); ctx.rotate(-0.05);
@@ -10227,7 +10269,7 @@ function drawDerbyTags(ctx, V) {
   // where a duck's tag would go: right above it, stepping up past the tags already placed (at most maxLvl steps).
   // A tag taking its turn (shy) is a guest in the bunch: it takes the lowest step where it sits over nobody else's
   // duck, if there is one, and then keeps that step (keep) while it can, so it neither hides a neighbour nor hops.
-  const spot = (f, maxLvl, shy, keep) => {
+  const spot = (f, maxLvl, shy, keep, squeeze) => {
     ctx.font = font(fpx);
     // (while others still race only the podium's tags carry a time: the wide ones pile up at the finish, and every time is on the board)
     const tail = (ph === 'result' || ph === 'idle' || (f.done && f.place <= 3)) && !DB.replay && f.tl ? ' · ' + fmtSecs(f.tl.time) : '';
@@ -10244,10 +10286,11 @@ function drawDerbyTags(ctx, V) {
       for (let l = 0; l <= maxLvl && lvl < 0; l++) if (free(l)) lvl = l;   // (the first free step, as ever)
       if (shy && lvl >= 0 && over(lvl)) for (let l = lvl + 1; l <= maxLvl; l++) if (free(l) && !over(l)) { lvl = l; break; }
     }
-    return lvl < 0 ? null : { x, y: y0 - lvl * (h + 3), w, h, label, tm: teamOf(f.pl), lvl, f, isLead: f.pl.key === leadKey && n > 1, fol: f.pl.key === fk };
+    if (lvl < 0 && squeeze) lvl = 0;
+    return lvl < 0 ? null : { x, y: y0 - lvl * (h + 3), y0, sy: f.sy, first: f.pl.key === fk || f.pl.key === hk, w, h, label, tm: teamOf(f.pl), lvl, f, isLead: f.pl.key === leadKey && n > 1, fol: f.pl.key === fk };
   };
   const put = (p, kind) => { p.kind = kind; placed.push(p); p.f.tagY = p.y - p.h / 2; return true; };
-  const place = (f, maxLvl, kind, shy, keep) => { const p = spot(f, maxLvl, shy, keep); return p ? put(p, kind) : false; };
+  const place = (f, maxLvl, kind, shy, keep, squeeze) => { const p = spot(f, maxLvl, shy, keep, squeeze); return p ? put(p, kind) : false; };
   if (ph === 'run' && n > 10) {
     const now = S.rt, K = n > 28 ? 6 : n > 16 ? 5 : 4, GATE = 2.6 / K;   // (K tags taking turns, 2.6 s each, one changing hands every GATE)
     const racing = f => inPic(f) && !f.done;
@@ -10280,9 +10323,18 @@ function drawDerbyTags(ctx, V) {
     for (const f of DB.fl) { if (f.tagY != null) { f.lbAt = now; if (f.lbOn == null) f.lbOn = now; } else { f.lbOn = null; f.lbLvl = null; } }
     for (const p of placed) p.f.lbLvl = p.lvl;
   } else {
-    for (const f of list) place(f, 6, 'news');
+    for (const f of list) {
+      if (place(f, 6, 'news')) { f.tagMiss = null; continue; }
+      // (no room right now: a tag that was up holds on for a moment, squeezed in, so it does not blink)
+      if (f.tagDy == null) continue;
+      if (f.tagMiss == null) f.tagMiss = S.rt;
+      if (S.rt - f.tagMiss < 0.6) place(f, 6, 'news', false, null, true);
+    }
     if (DB.turns) { DB.turns = null; DB.turnAt = null; for (const f of DB.fl) { f.lbAt = null; f.lbOn = null; f.lbLvl = null; f.clr = null; f.topAt = null; } }
   }
+  settleTags(placed, p => tagTop(hud, p, 150), 0.55);
+  for (const p of placed) p.f.tagY = p.y - p.h / 2;
+  for (const f of DB.fl) if (f.tagY == null) tagForget(f);
   for (const p of placed) if (p.lvl > 0) { ctx.beginPath(); ctx.moveTo(p.x, p.y + p.h / 2); ctx.lineTo(p.f.sx, p.f.sy - px * 0.4); ctx.lineWidth = 2.5; ctx.strokeStyle = OUT; ctx.stroke(); }
   for (const p of placed) {
     const { x, y, w, h, tm } = p, dark = inkOn(tm.color) === OUT;
@@ -10309,8 +10361,7 @@ function drawDerbyTags(ctx, V) {
     let y = (f.tagY != null ? f.tagY : f.sy - px * 0.7) - 24 - k * 40;
     const hits = () => cps.some(o => Math.abs(o.x - cx) < (o.w + cw) / 2 && Math.abs(o.y - y) < (o.h + chh) / 2);
     if (g.cheer) { y = cheerY(g, f.sy, y, f.sy + px * 0.6, 150, 770, yy => { y = yy; return hits(); }); if (y == null) continue; }
-    else for (let tries = 0; tries < 6 && hits(); tries++) y -= chh * 0.55;
-    if (!g.cheer && (y < 150 || hits())) continue;
+    else { y = calloutY(g, f.sy - k * 40, y, 150, 798 - chh / 2, chh * 3.3, yy => { y = yy; return hits(); }); if (y == null) continue; }
     cps.push({ x: cx, y, w: cw, h: chh });
     if (!g.cheer) calls++;
     const sc = 0.85 + 0.15 * easeBack(clamp(k / 0.15, 0, 1));
@@ -10545,6 +10596,7 @@ function go(screen) {
   S.screen = screen;
   Big.changedAt = S.rt;
   if (screen !== 'roster') Roster.hide();
+  if (screen !== 'launch' && Toast.el && Toast.el.classList.contains('low')) Toast.el.classList.remove('on');   // (it was about the ducks in flight)
   // leaving for the title cancels any screen wipe still waiting (e.g. one frozen by a pause)
   if (screen === 'title') { titleDuck = null; Iris.t = -1; Iris.mid = null; RS.back = false; S.race = null; L.phase = 'idle'; checkDayRollover(); refreshWorld(true); const c = savedShow(); setBig(c && c.day === todayKey() ? 'RESUME SHOW' : 'START', true); Caps.reset(); Particles.clear(); stopShowAudio(); }
   if (screen === 'roster') { checkDayRollover(); refreshWorld(true); Roster.show(); }
@@ -10587,8 +10639,26 @@ function cheerText(f) {
   if (CTX.measureText('GO, ' + nm + tail).width <= 412) return 'GO, ' + nm + tail;
   return 'GO, ' + ellipsize(CTX, String(f.pl.name).trim(), (412 - CTX.measureText('GO, ' + tail).width) / 1.25).toUpperCase() + tail;   // (measured in small letters; capitals are wider)
 }
-// call-outs in the order they get their place: whatever happened to a duck first, then the cheers around it
-function eventsFirst(tags) { return tags.some(g => g.cheer) ? tags.filter(g => !g.cheer).concat(tags.filter(g => g.cheer)) : tags; }
+// call-outs in the order they get their place: those that are up already keep theirs, then whatever happened just now,
+// then the cheers around them
+function eventsFirst(tags) { const ev = tags.filter(g => !g.cheer); return ev.filter(g => g.to != null).concat(ev.filter(g => g.to == null), tags.filter(g => g.cheer)); }
+// where the call-out of something that happened goes: at up, or as little higher as it takes to be clear (reach at the
+// most); null while there is no room (the board and the name tags carry the story). It keeps its place over its duck
+// (dsy: the duck, less how far the call-out has floated up) until something has covered it for a few frames.
+function calloutY(g, dsy, up, lo, hi, reach, taken) {
+  const free = y => y >= lo && y <= hi && !taken(y);
+  if (g.to != null && free(dsy + g.to)) g.badAt = null;
+  else if (g.to != null && g.badAt == null) g.badAt = S.rt;
+  if (g.to == null || (g.badAt != null && S.rt - g.badAt > 0.06)) {
+    const was = g.to; g.to = null; g.badAt = null;
+    for (let y = up; y >= up - reach; y -= 6) if (free(y)) { g.to = y - dsy; break; }
+    if (g.to == null) return null;
+    if (was == null) g.off = g.to;
+  }
+  const m = 840 * (S.fdt || 0);
+  g.off += clamp(approach(g.off, g.to, 13, S.fdt || 0) - g.off, -m, m);
+  return clamp(dsy + g.off, lo, hi);
+}
 // where a cheer's call-out goes: the clear spot closest to its duck, over it (up) or under it (down). It then keeps
 // that place beside the duck: it moves only when something has been on top of it for a moment, and glides there.
 // taken(y): is something there already? Answers null while there is no room at all within reach.
@@ -10673,12 +10743,12 @@ function toggleFollow(G, f) {
   if (!f || G.follow === f.pl.key) { G.follow = null; return; }
   G.follow = f.pl.key;
   // (short enough to stay clear of the leaderboard: the duck's own name is on it)
-  Toast.show((G.replay ? 'Following ' : 'Cheering for ') + (f.pl.name.length > 24 ? Array.from(f.pl.name).slice(0, 23).join('').trim() + '…' : f.pl.name) + "'s duck. " + (S.touch ? 'Tap' : 'Click') + ' it again to let go.', 2600);
+  Toast.show((G.replay ? 'Following ' : 'Cheering for ') + (f.pl.name.length > 24 ? Array.from(f.pl.name).slice(0, 23).join('').trim() + '…' : f.pl.name) + "'s duck. " + (S.touch ? 'Tap' : 'Click') + ' it again to let go.', 2600, true);
 }
 function followTip(on) {   // (once a visit, a few seconds into the first flight or race with a crowd in it)
   if (S.followTip) return;
   S.followTip = true;
-  setTimeout(() => { if (S.screen === 'launch' && !S.paused && on()) Toast.show((S.touch ? 'Tap' : 'Click') + ' a duck, or its name on the leaderboard, to follow it.', 4500); }, 4000);
+  setTimeout(() => { if (S.screen === 'launch' && !S.paused && on()) Toast.show((S.touch ? 'Tap' : 'Click') + ' a duck, or its name on the leaderboard, to follow it.', 4500, true); }, 4000);
 }
 function primary(fromPointer) {
   if (Modal.isOpen) return;
